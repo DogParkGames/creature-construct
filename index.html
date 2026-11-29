@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature Construct: The Draft League</title>
+<meta name="description" content="Creature Construct is a draft league. Buy your roster, draft your eleven, and play the season on one public table.">
+<meta property="og:title" content="Creature Construct: The Draft League">
+<meta property="og:description" content="Draft your eleven. Play the season. One public table.">
+<style>
+:root{
+  --bg:#14161c; --panel:#1e222c; --panel2:#262c3a; --ink:#e9edf3; --dim:#9aa5b1;
+  --gold:#f2c14e; --orange:#ff7a1a; --line:#39415a; --good:#7fc97f; --bad:#e88;
+  --bruiser:#e86a5e; --trickster:#c792ea; --wall:#6ea8ff; --sniper:#7fc97f; --showman:#f2c14e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Verdana,Geneva,sans-serif;font-size:15px;line-height:1.45}
+h1,h2,h3,.hd{font-family:"Arial Black","Arial Bold",Arial,sans-serif;letter-spacing:.04em}
+a{color:var(--gold)}
+header{background:#0c0e13;border-bottom:3px solid var(--gold);padding:14px 14px 10px;text-align:center}
+header h1{margin:0;font-size:26px;color:#fff}
+header h1 .cc{color:var(--gold)}
+.tagline{color:var(--dim);font-size:13px;margin-top:2px}
+.statusbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:3px 12px;font-size:12px;color:var(--ink)}
+.chip b{color:var(--gold)}
+nav.tabs{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;background:#0c0e13;padding:8px 6px;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
+nav.tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;font-weight:bold}
+nav.tabs button.on{background:var(--gold);color:#14161c;border-color:var(--gold)}
+main{max-width:1060px;margin:0 auto;padding:14px 10px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
+.card h2{margin:0 0 8px;font-size:18px;color:#fff}
+.card h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
+.small{font-size:12.5px;color:var(--dim)}
+.btn{background:var(--gold);color:#14161c;border:none;border-radius:8px;padding:9px 16px;font-weight:bold;cursor:pointer;font-size:14px}
+.btn.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn.og{background:var(--orange);color:#14161c}
+.btn:disabled{opacity:.45;cursor:default}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--gold);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+tr.me td{background:rgba(242,193,78,.09);font-weight:bold}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right}
+.type{font-size:11px;font-weight:bold;padding:2px 7px;border-radius:10px;color:#14161c;white-space:nowrap}
+.t-BRUISER{background:var(--bruiser)} .t-TRICKSTER{background:var(--trickster)} .t-WALL{background:var(--wall)}
+.t-SNIPER{background:var(--sniper)} .t-SHOWMAN{background:var(--showman)}
+.tchip{width:34px;height:33px;border-radius:50%;vertical-align:middle;margin-right:6px}
+.role{font-size:11px;color:var(--dim);letter-spacing:.04em}
+.ab{color:var(--dim);font-size:12px}
+.ab b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.fr{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
+.fr.sel{border-color:var(--gold)}
+.fr img{width:104px;height:101px;border-radius:50%}
+.fr .fn{font-weight:bold;margin-top:6px;font-size:14px}
+.fr .fh{color:var(--dim);font-size:12px}
+input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:9px 10px;font-size:14px;width:100%}
+.feed{background:#0c0e13;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;max-height:180px;overflow:auto}
+.feed div{padding:3px 0;border-bottom:1px solid #232838}
+.feed div:last-child{border-bottom:none}
+.win{color:var(--good);font-weight:bold}.loss{color:var(--bad);font-weight:bold}.draw{color:var(--gold);font-weight:bold}
+canvas{width:100%;background:#0c0e13;border:1px solid var(--line);border-radius:10px}
+.spotlbl{font-size:11px;color:var(--dim);letter-spacing:.05em}
+.kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:12px}
+footer{color:var(--dim);font-size:12px;text-align:center;padding:18px 10px 30px}
+.hidden{display:none}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.filters button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:4px 11px;font-size:12px;cursor:pointer}
+.filters button.on{background:var(--gold);color:#14161c;border-color:var(--gold)}
+@media (max-width:640px){ th,td{padding:5px 4px;font-size:12.5px} header h1{font-size:21px} }
+</style>
+</head>
+<body>
+<header>
+  <h1>CREATURE <span class="cc">CONSTRUCT</span></h1>
+  <div class="tagline">THE DRAFT LEAGUE &middot; buy your roster &middot; draft your eleven &middot; one public table</div>
+  <div class="statusbar" id="statusBar"></div>
+</header>
+<nav class="tabs" id="tabBar"></nav>
+<main id="main"></main>
+<footer>
+  Creature Construct is a parody league. All teams, players and events are fictional parody.<br>
+  A Dog Park Games build &middot; <a href="https://creature-construct.blogspot.com/">The League blog</a>
+  &middot; <button class="btn alt" style="padding:3px 10px;font-size:12px" onclick="CC.resetAll()">Start over</button>
+</footer>
+<script>
+"use strict";
+const POOL = [{"id": "00-00","name": "The Studio Head","team": "Hollyweird","home": "Hollywood","role": "OWNER","pos": "Owner","type": "SHOWMAN","atk": 40,"def": 41,"sco": 39,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "00-01","name": "The Agent","team": "Hollyweird","home": "Hollywood","role": "MANAGER","pos": "Manager","type": "BRUISER","atk": 42,"def": 29,"sco": 39,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "00-02","name": "The Publicist","team": "Hollyweird","home": "Hollywood","role": "COACH","pos": "Coach","type": "TRICKSTER","atk": 39,"def": 42,"sco": 29,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "00-03","name": "The Leading Man","team": "Hollyweird","home": "Hollywood","role": "CAPTAIN","pos": "Leading Man","type": "WALL","atk": 85,"def": 82,"sco": 73,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "00-04","name": "The Method Actor","team": "Hollyweird","home": "Hollywood","role": "STARTER","pos": "The Lead","type": "SNIPER","atk": 74,"def": 77,"sco": 64,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "00-05","name": "The Influencer","team": "Hollyweird","home": "Hollywood","role": "STARTER","pos": "The Fame","type": "SHOWMAN","atk": 75,"def": 55,"sco": 85,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "00-06","name": "The Stunt Double","team": "Hollyweird","home": "Hollywood","role": "STARTER","pos": "The Fall Guy","type": "BRUISER","atk": 78,"def": 79,"sco": 58,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "00-07","name": "The Paparazzo","team": "Hollyweird","home": "Hollywood","role": "STARTER","pos": "The Shot","type": "TRICKSTER","atk": 73,"def": 59,"sco": 83,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "00-08","name": "The Child Star","team": "Hollyweird","home": "Hollywood","role": "BENCH","pos": "Bench","type": "WALL","atk": 50,"def": 65,"sco": 70,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "00-09","name": "The Nepo Baby","team": "Hollyweird","home": "Hollywood","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 69,"def": 57,"sco": 59,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "00-10","name": "The Has-Been With a Podcast","team": "Hollyweird","home": "Hollywood","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 59,"def": 49,"sco": 77,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "01-00","name": "Elon Musk","team": "Space X","home": "Boca Chica, TX","role": "OWNER","pos": "Owner","type": "SNIPER","atk": 40,"def": 39,"sco": 41,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "01-01","name": "The Board","team": "Space X","home": "Boca Chica, TX","role": "MANAGER","pos": "Manager","type": "SHOWMAN","atk": 34,"def": 33,"sco": 43,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "01-02","name": "The FAA","team": "Space X","home": "Boca Chica, TX","role": "COACH","pos": "Coach","type": "BRUISER","atk": 40,"def": 33,"sco": 37,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "01-03","name": "Elon Musk","team": "Space X","home": "Boca Chica, TX","role": "CAPTAIN","pos": "Mission Commander","type": "TRICKSTER","atk": 87,"def": 78,"sco": 75,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "01-04","name": "The Chief Engineer","team": "Space X","home": "Boca Chica, TX","role": "STARTER","pos": "Flight Engineer","type": "WALL","atk": 84,"def": 67,"sco": 64,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "01-05","name": "The Test Pilot","team": "Space X","home": "Boca Chica, TX","role": "STARTER","pos": "Pilot","type": "SNIPER","atk": 67,"def": 77,"sco": 71,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "01-06","name": "The Tweet Department","team": "Space X","home": "Boca Chica, TX","role": "STARTER","pos": "Comms","type": "SHOWMAN","atk": 71,"def": 71,"sco": 73,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "01-07","name": "The Welder","team": "Space X","home": "Boca Chica, TX","role": "STARTER","pos": "Payload","type": "BRUISER","atk": 75,"def": 71,"sco": 69,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "01-08","name": "The Intern With the Camera","team": "Space X","home": "Boca Chica, TX","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 51,"def": 69,"sco": 65,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "01-09","name": "The Range Safety Officer","team": "Space X","home": "Boca Chica, TX","role": "BENCH","pos": "Bench","type": "WALL","atk": 62,"def": 59,"sco": 64,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "01-10","name": "The Mars Real Estate Agent","team": "Space X","home": "Boca Chica, TX","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 69,"def": 57,"sco": 59,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "02-00","name": "The Lobby","team": "Washingtons","home": "Washington, DC","role": "OWNER","pos": "Owner","type": "WALL","atk": 41,"def": 46,"sco": 33,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "02-01","name": "The Majority Leader","team": "Washingtons","home": "Washington, DC","role": "MANAGER","pos": "Manager","type": "SNIPER","atk": 34,"def": 32,"sco": 44,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "02-02","name": "The Spin Doctor","team": "Washingtons","home": "Washington, DC","role": "COACH","pos": "Coach","type": "SHOWMAN","atk": 44,"def": 30,"sco": 36,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "02-03","name": "The President","team": "Washingtons","home": "Washington, DC","role": "CAPTAIN","pos": "Commander in Chief","type": "BRUISER","atk": 88,"def": 71,"sco": 81,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "02-04","name": "The Senator","team": "Washingtons","home": "Washington, DC","role": "STARTER","pos": "The Vote","type": "TRICKSTER","atk": 91,"def": 66,"sco": 58,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "02-05","name": "The Governor","team": "Washingtons","home": "Washington, DC","role": "STARTER","pos": "The State","type": "WALL","atk": 64,"def": 76,"sco": 75,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "02-06","name": "The Cable News Host","team": "Washingtons","home": "Washington, DC","role": "STARTER","pos": "The Mic","type": "SNIPER","atk": 80,"def": 58,"sco": 77,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "02-07","name": "The Pollster","team": "Washingtons","home": "Washington, DC","role": "STARTER","pos": "The Numbers","type": "SHOWMAN","atk": 61,"def": 81,"sco": 73,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "02-08","name": "The Intern","team": "Washingtons","home": "Washington, DC","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 69,"def": 67,"sco": 49,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "02-09","name": "The Fact Checker","team": "Washingtons","home": "Washington, DC","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 61,"def": 58,"sco": 66,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "02-10","name": "The Guy Who Yells at Town Halls","team": "Washingtons","home": "Washington, DC","role": "BENCH","pos": "Bench","type": "WALL","atk": 58,"def": 70,"sco": 57,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "03-00","name": "The House","team": "Dice City","home": "the gambling capital","role": "OWNER","pos": "Owner","type": "TRICKSTER","atk": 34,"def": 44,"sco": 42,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "03-01","name": "The Pit Boss","team": "Dice City","home": "the gambling capital","role": "MANAGER","pos": "Manager","type": "WALL","atk": 41,"def": 39,"sco": 30,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "03-02","name": "The Odds Maker","team": "Dice City","home": "the gambling capital","role": "COACH","pos": "Coach","type": "SNIPER","atk": 34,"def": 44,"sco": 32,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "03-03","name": "The High Roller","team": "Dice City","home": "the gambling capital","role": "CAPTAIN","pos": "The High Roller","type": "SHOWMAN","atk": 74,"def": 84,"sco": 82,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "03-04","name": "The Card Counter","team": "Dice City","home": "the gambling capital","role": "STARTER","pos": "The Count","type": "BRUISER","atk": 77,"def": 64,"sco": 74,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "03-05","name": "The Slot Whisperer","team": "Dice City","home": "the gambling capital","role": "STARTER","pos": "The Reels","type": "TRICKSTER","atk": 60,"def": 76,"sco": 79,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "03-06","name": "The Elvis Impersonator","team": "Dice City","home": "the gambling capital","role": "STARTER","pos": "The King","type": "WALL","atk": 76,"def": 70,"sco": 69,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "03-07","name": "The Cocktail Server Who Sees Everything","team": "Dice City","home": "the gambling capital","role": "STARTER","pos": "The Eyes","type": "SNIPER","atk": 76,"def": 68,"sco": 71,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "03-08","name": "The Comped Whale","team": "Dice City","home": "the gambling capital","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 64,"def": 58,"sco": 63,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "03-09","name": "The Buffet Critic","team": "Dice City","home": "the gambling capital","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 59,"def": 70,"sco": 56,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "03-10","name": "The Guy Down to His Last Chip","team": "Dice City","home": "the gambling capital","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 51,"def": 68,"sco": 66,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "04-00","name": "The Grand Master","team": "Free Mastery","home": "the lodge","role": "OWNER","pos": "Owner","type": "WALL","atk": 43,"def": 35,"sco": 42,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "04-01","name": "The Worshipful Master","team": "Free Mastery","home": "the lodge","role": "MANAGER","pos": "Manager","type": "SNIPER","atk": 41,"def": 33,"sco": 36,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "04-02","name": "The Senior Warden","team": "Free Mastery","home": "the lodge","role": "COACH","pos": "Coach","type": "SHOWMAN","atk": 43,"def": 37,"sco": 30,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "04-03","name": "Name Withheld","team": "Free Mastery","home": "the lodge","role": "CAPTAIN","pos": "Withheld","type": "BRUISER","atk": 72,"def": 71,"sco": 97,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "04-04","name": "The Junior Warden","team": "Free Mastery","home": "the lodge","role": "STARTER","pos": "The Door, Inside","type": "TRICKSTER","atk": 75,"def": 82,"sco": 58,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "04-05","name": "The Tyler","team": "Free Mastery","home": "the lodge","role": "STARTER","pos": "The Door, Outside","type": "WALL","atk": 62,"def": 70,"sco": 83,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "04-06","name": "The Archivist of Secrets","team": "Free Mastery","home": "the lodge","role": "STARTER","pos": "The Records","type": "SNIPER","atk": 69,"def": 76,"sco": 70,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "04-07","name": "The Handshake Inspector","team": "Free Mastery","home": "the lodge","role": "STARTER","pos": "The Grip","type": "SHOWMAN","atk": 89,"def": 70,"sco": 56,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "04-08","name": "Member Withheld No. 1","team": "Free Mastery","home": "the lodge","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 56,"def": 63,"sco": 66,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "04-09","name": "Member Withheld No. 2","team": "Free Mastery","home": "the lodge","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 69,"def": 68,"sco": 48,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "04-10","name": "Member Withheld No. 3","team": "Free Mastery","home": "the lodge","role": "BENCH","pos": "Bench","type": "WALL","atk": 66,"def": 56,"sco": 63,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "05-00","name": "The Archbishop","team": "Arch Dio Cese","home": "the church","role": "OWNER","pos": "Owner","type": "SHOWMAN","atk": 42,"def": 42,"sco": 36,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "05-01","name": "The Monsignor","team": "Arch Dio Cese","home": "the church","role": "MANAGER","pos": "Manager","type": "BRUISER","atk": 34,"def": 38,"sco": 38,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "05-02","name": "The Choir Director","team": "Arch Dio Cese","home": "the church","role": "COACH","pos": "Coach","type": "TRICKSTER","atk": 39,"def": 32,"sco": 39,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "05-03","name": "The Cardinal","team": "Arch Dio Cese","home": "the church","role": "CAPTAIN","pos": "The Cardinal","type": "WALL","atk": 67,"def": 103,"sco": 70,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "05-04","name": "The Parish Priest","team": "Arch Dio Cese","home": "the church","role": "STARTER","pos": "The Parish","type": "SNIPER","atk": 58,"def": 72,"sco": 85,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "05-05","name": "The Nun With the Ruler","team": "Arch Dio Cese","home": "the church","role": "STARTER","pos": "The Classroom","type": "SHOWMAN","atk": 76,"def": 67,"sco": 72,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "05-06","name": "The Altar Server Captain","team": "Arch Dio Cese","home": "the church","role": "STARTER","pos": "The Altar","type": "BRUISER","atk": 55,"def": 75,"sco": 85,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "05-07","name": "The Bingo Caller","team": "Arch Dio Cese","home": "the church","role": "STARTER","pos": "The Hall","type": "TRICKSTER","atk": 71,"def": 61,"sco": 83,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "05-08","name": "The Bell Ringer","team": "Arch Dio Cese","home": "the church","role": "BENCH","pos": "Bench","type": "WALL","atk": 56,"def": 65,"sco": 64,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "05-09","name": "The Incense Guy","team": "Arch Dio Cese","home": "the church","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 74,"def": 61,"sco": 50,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "05-10","name": "The Church Basement Cook","team": "Arch Dio Cese","home": "the church","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 62,"def": 61,"sco": 62,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "06-00","name": "The Crown Itself","team": "The Royales","home": "the palace","role": "OWNER","pos": "Owner","type": "WALL","atk": 49,"def": 34,"sco": 37,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "06-01","name": "The Butler","team": "The Royales","home": "the palace","role": "MANAGER","pos": "Manager","type": "SNIPER","atk": 36,"def": 37,"sco": 37,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "06-02","name": "The Protocol Officer","team": "The Royales","home": "the palace","role": "COACH","pos": "Coach","type": "SHOWMAN","atk": 44,"def": 38,"sco": 28,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "06-03","name": "The Heir","team": "The Royales","home": "the palace","role": "CAPTAIN","pos": "The Heir","type": "BRUISER","atk": 84,"def": 78,"sco": 78,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "06-04","name": "The Spare","team": "The Royales","home": "the palace","role": "STARTER","pos": "The Spare","type": "TRICKSTER","atk": 60,"def": 83,"sco": 72,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "06-05","name": "The Duchess","team": "The Royales","home": "the palace","role": "STARTER","pos": "The Duchess","type": "WALL","atk": 76,"def": 67,"sco": 72,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "06-06","name": "The Palace Guard","team": "The Royales","home": "the palace","role": "STARTER","pos": "The Guard","type": "SNIPER","atk": 73,"def": 65,"sco": 77,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "06-07","name": "The Corgi","team": "The Royales","home": "the palace","role": "STARTER","pos": "The MVP","type": "SHOWMAN","atk": 63,"def": 77,"sco": 75,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "06-08","name": "The Footman","team": "The Royales","home": "the palace","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 62,"def": 68,"sco": 55,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "06-09","name": "The Cousin Nobody Mentions","team": "The Royales","home": "the palace","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 61,"def": 59,"sco": 65,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "06-10","name": "A Source Close To The Family","team": "The Royales","home": "the palace","role": "BENCH","pos": "Bench","type": "WALL","atk": 74,"def": 56,"sco": 55,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "07-00","name": "The Franchise","team": "Snack Attack","home": "the food court","role": "OWNER","pos": "Owner","type": "BRUISER","atk": 42,"def": 40,"sco": 38,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "07-01","name": "The Shift Manager","team": "Snack Attack","home": "the food court","role": "MANAGER","pos": "Manager","type": "TRICKSTER","atk": 28,"def": 36,"sco": 46,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "07-02","name": "The Celebrity Chef","team": "Snack Attack","home": "the food court","role": "COACH","pos": "Coach","type": "WALL","atk": 31,"def": 32,"sco": 47,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "07-03","name": "The Head Chef","team": "Snack Attack","home": "the food court","role": "CAPTAIN","pos": "The Head Chef","type": "SNIPER","atk": 69,"def": 90,"sco": 81,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "07-04","name": "The Barista","team": "Snack Attack","home": "the food court","role": "STARTER","pos": "The Counter","type": "SHOWMAN","atk": 78,"def": 80,"sco": 57,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "07-05","name": "The Pitmaster","team": "Snack Attack","home": "the food court","role": "STARTER","pos": "The Pit","type": "BRUISER","atk": 66,"def": 71,"sco": 78,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "07-06","name": "The Food Truck","team": "Snack Attack","home": "the food court","role": "STARTER","pos": "The Truck","type": "TRICKSTER","atk": 70,"def": 78,"sco": 67,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "07-07","name": "The Sommelier","team": "Snack Attack","home": "the food court","role": "STARTER","pos": "The Cellar","type": "WALL","atk": 85,"def": 67,"sco": 63,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "07-08","name": "The Health Inspector","team": "Snack Attack","home": "the food court","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 58,"def": 64,"sco": 63,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "07-09","name": "The Yelp Reviewer","team": "Snack Attack","home": "the food court","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 58,"def": 69,"sco": 58,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "07-10","name": "The Guy Who Orders For The Table","team": "Snack Attack","home": "the food court","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 67,"def": 67,"sco": 51,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "08-00","name": "The Bull","team": "Wall Street","home": "the financial district","role": "OWNER","pos": "Owner","type": "TRICKSTER","atk": 37,"def": 38,"sco": 45,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "08-01","name": "The Fund Manager","team": "Wall Street","home": "the financial district","role": "MANAGER","pos": "Manager","type": "WALL","atk": 34,"def": 31,"sco": 45,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "08-02","name": "The Analyst","team": "Wall Street","home": "the financial district","role": "COACH","pos": "Coach","type": "SNIPER","atk": 32,"def": 38,"sco": 40,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "08-03","name": "The Wolf","team": "Wall Street","home": "the financial district","role": "CAPTAIN","pos": "The Wolf","type": "SHOWMAN","atk": 80,"def": 78,"sco": 82,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "08-04","name": "The Day Trader","team": "Wall Street","home": "the financial district","role": "STARTER","pos": "The Desk","type": "BRUISER","atk": 67,"def": 72,"sco": 76,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "08-05","name": "The Banker","team": "Wall Street","home": "the financial district","role": "STARTER","pos": "The Vault","type": "TRICKSTER","atk": 60,"def": 83,"sco": 72,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "08-06","name": "The Bear","team": "Wall Street","home": "the financial district","role": "STARTER","pos": "The Short","type": "WALL","atk": 73,"def": 66,"sco": 76,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "08-07","name": "The Whistleblower","team": "Wall Street","home": "the financial district","role": "STARTER","pos": "The Hotline","type": "SNIPER","atk": 67,"def": 82,"sco": 66,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "08-08","name": "The Auditor","team": "Wall Street","home": "the financial district","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 64,"def": 66,"sco": 55,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "08-09","name": "The Guy Who Bought The Top","team": "Wall Street","home": "the financial district","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 64,"def": 56,"sco": 65,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "08-10","name": "The Intern With The Coffee","team": "Wall Street","home": "the financial district","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 52,"def": 66,"sco": 67,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "09-00","name": "The Network","team": "The Newsfeed","home": "the newsroom","role": "OWNER","pos": "Owner","type": "SNIPER","atk": 40,"def": 43,"sco": 37,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "09-01","name": "The Editor","team": "The Newsfeed","home": "the newsroom","role": "MANAGER","pos": "Manager","type": "SHOWMAN","atk": 34,"def": 42,"sco": 34,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "09-02","name": "The Producer","team": "The Newsfeed","home": "the newsroom","role": "COACH","pos": "Coach","type": "BRUISER","atk": 37,"def": 41,"sco": 32,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "09-03","name": "The Anchor","team": "The Newsfeed","home": "the newsroom","role": "CAPTAIN","pos": "The Anchor","type": "TRICKSTER","atk": 79,"def": 74,"sco": 87,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "09-04","name": "The Weatherman","team": "The Newsfeed","home": "the newsroom","role": "STARTER","pos": "The Forecast","type": "WALL","atk": 85,"def": 70,"sco": 60,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "09-05","name": "The Field Reporter","team": "The Newsfeed","home": "the newsroom","role": "STARTER","pos": "The Scene","type": "SNIPER","atk": 67,"def": 79,"sco": 69,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "09-06","name": "The Columnist","team": "The Newsfeed","home": "the newsroom","role": "STARTER","pos": "The Column","type": "SHOWMAN","atk": 58,"def": 74,"sco": 83,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "09-07","name": "The Cameraman","team": "The Newsfeed","home": "the newsroom","role": "STARTER","pos": "The Lens","type": "BRUISER","atk": 89,"def": 58,"sco": 68,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "09-08","name": "The Teleprompter","team": "The Newsfeed","home": "the newsroom","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 66,"def": 68,"sco": 51,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "09-09","name": "The Retraction","team": "The Newsfeed","home": "the newsroom","role": "BENCH","pos": "Bench","type": "WALL","atk": 65,"def": 61,"sco": 59,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "09-10","name": "The Comments Section","team": "The Newsfeed","home": "the newsroom","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 72,"def": 51,"sco": 62,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "10-00","name": "The Label","team": "Hit Factory","home": "the charts","role": "OWNER","pos": "Owner","type": "SHOWMAN","atk": 48,"def": 36,"sco": 36,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "10-01","name": "The Tour Manager","team": "Hit Factory","home": "the charts","role": "MANAGER","pos": "Manager","type": "BRUISER","atk": 38,"def": 34,"sco": 38,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "10-02","name": "The Producer","team": "Hit Factory","home": "the charts","role": "COACH","pos": "Coach","type": "TRICKSTER","atk": 31,"def": 46,"sco": 33,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "10-03","name": "The Pop Star","team": "Hit Factory","home": "the charts","role": "CAPTAIN","pos": "The Headliner","type": "WALL","atk": 75,"def": 80,"sco": 85,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "10-04","name": "The Rapper","team": "Hit Factory","home": "the charts","role": "STARTER","pos": "The Mic","type": "SNIPER","atk": 74,"def": 67,"sco": 74,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "10-05","name": "The Country Star","team": "Hit Factory","home": "the charts","role": "STARTER","pos": "The Road","type": "SHOWMAN","atk": 84,"def": 56,"sco": 75,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "10-06","name": "The DJ","team": "Hit Factory","home": "the charts","role": "STARTER","pos": "The Decks","type": "BRUISER","atk": 92,"def": 62,"sco": 61,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "10-07","name": "The Ghostwriter","team": "Hit Factory","home": "the charts","role": "STARTER","pos": "The Credits","type": "TRICKSTER","atk": 62,"def": 76,"sco": 77,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "10-08","name": "The One-Hit Wonder","team": "Hit Factory","home": "the charts","role": "BENCH","pos": "Bench","type": "WALL","atk": 73,"def": 55,"sco": 57,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "10-09","name": "The Backup Dancer","team": "Hit Factory","home": "the charts","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 64,"def": 63,"sco": 58,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "10-10","name": "The Sample Clearance Guy","team": "Hit Factory","home": "the charts","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 58,"def": 59,"sco": 68,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "11-00","name": "The Commissioner","team": "Goat Farm","home": "every stadium","role": "OWNER","pos": "Owner","type": "BRUISER","atk": 40,"def": 38,"sco": 42,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "11-01","name": "The GM","team": "Goat Farm","home": "every stadium","role": "MANAGER","pos": "Manager","type": "TRICKSTER","atk": 35,"def": 33,"sco": 42,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "11-02","name": "The Coach","team": "Goat Farm","home": "every stadium","role": "COACH","pos": "Coach","type": "WALL","atk": 30,"def": 34,"sco": 46,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "11-03","name": "The GOAT","team": "Goat Farm","home": "every stadium","role": "CAPTAIN","pos": "The GOAT","type": "SNIPER","atk": 79,"def": 73,"sco": 88,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "11-04","name": "The Quarterback","team": "Goat Farm","home": "every stadium","role": "STARTER","pos": "The Pocket","type": "SHOWMAN","atk": 65,"def": 71,"sco": 79,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "11-05","name": "The Striker","team": "Goat Farm","home": "every stadium","role": "STARTER","pos": "The Box","type": "BRUISER","atk": 67,"def": 74,"sco": 74,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "11-06","name": "The Heavyweight","team": "Goat Farm","home": "every stadium","role": "STARTER","pos": "The Ring","type": "TRICKSTER","atk": 71,"def": 86,"sco": 58,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "11-07","name": "The Rookie","team": "Goat Farm","home": "every stadium","role": "STARTER","pos": "The Debut","type": "WALL","atk": 62,"def": 71,"sco": 82,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "11-08","name": "The Benchwarmer","team": "Goat Farm","home": "every stadium","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 72,"def": 51,"sco": 62,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "11-09","name": "The Mascot","team": "Goat Farm","home": "every stadium","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 65,"def": 55,"sco": 65,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "11-10","name": "The Ref","team": "Goat Farm","home": "every stadium","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 60,"def": 67,"sco": 58,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}}];
+</script>
+<script>
+/* Creature Construct engine: draft, duels, season. Pure logic, no DOM. */
+const CC = (() => {
+const TEAMS = ["Hollyweird","Space X","Washingtons","Dice City","Free Mastery","Arch Dio Cese","The Royales","Snack Attack","Wall Street","The Newsfeed","Hit Factory","Goat Farm"];
+const HOMES = {"Hollyweird":"Hollywood","Space X":"Boca Chica, TX","Washingtons":"Washington, DC","Dice City":"the gambling capital","Free Mastery":"the lodge","Arch Dio Cese":"the church","The Royales":"the palace","Snack Attack":"the food court","Wall Street":"the financial district","The Newsfeed":"the newsroom","Hit Factory":"the charts","Goat Farm":"every stadium"};
+const WHEEL = ["BRUISER","TRICKSTER","WALL","SNIPER","SHOWMAN"];
+const BEATS = {BRUISER:"TRICKSTER", TRICKSTER:"WALL", WALL:"SNIPER", SNIPER:"SHOWMAN", SHOWMAN:"BRUISER"};
+const SPOTS = ["OWNER","MANAGER","COACH","CAPTAIN","STARTER 1","STARTER 2","STARTER 3","STARTER 4","BENCH 1","BENCH 2","BENCH 3"];
+const QUOTA = {OWNER:1, MANAGER:1, COACH:1, CAPTAIN:1, STARTER:4, BENCH:3};
+const HOUSE = ["@Rook","@Sable","@Vegas","@Moth","@Ledger","@Pico","@June"];
+const BYID = {}; POOL.forEach(p => BYID[p.id] = p);
+const SAVE_KEY = "ccSaveV1";
+
+function hash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0); }
+function rng(seed){ let h = hash(seed) || 1; return () => { h = Math.imul(h ^ (h>>>15), 2246822507); h = Math.imul(h ^ (h>>>13), 3266489909); return ((h ^ (h>>>16))>>>0) / 4294967296; }; }
+const card = id => BYID[id];
+const total = p => p.atk + p.def + p.sco;
+
+/* ---------- match engine ---------- */
+function staffMods(lineup){
+  const m = {atk:0, def:0, sco:0, cap:0, starterSco:0};
+  for(const p of lineup){
+    if(p.role==="OWNER" || p.role==="MANAGER" || p.role==="COACH"){
+      const k = p.ability.key;
+      if(k==="pockets") m.cap += 6;
+      else if(k==="empire") m.starterSco += 4;
+      else if(k==="wall") m.def += 4;
+      else if(k==="order"){ m.atk += 3; m.def += 3; }
+      else if(k==="blitz") m.atk += 4;
+      else if(k==="scheme"){ m.sco += 3; m.def += 3; }
+    }
+  }
+  return m;
+}
+function chemTeams(lineup){
+  const c = {}; lineup.forEach(p => c[p.team] = (c[p.team]||0)+1);
+  const s = new Set(); Object.keys(c).forEach(t => { if(c[t] >= 4) s.add(t); });
+  return s;
+}
+function effStats(p, mods, chem, franchise){
+  let {atk, def, sco} = p;
+  atk += mods.atk; def += mods.def; sco += mods.sco;
+  if(p.role==="CAPTAIN") { atk += mods.cap; def += mods.cap; sco += mods.cap; }
+  if(p.role==="STARTER") sco += mods.starterSco;
+  if(chem.has(p.team)) { atk += 2; def += 2; sco += 2; }
+  if(p.team === franchise){
+    if(atk >= def && atk >= sco) atk += 3; else if(def >= sco) def += 3; else sco += 3;
+  }
+  return {atk, def, sco};
+}
+function duel(a, b, modsA, modsB, chemA, chemB, frA, frB, spotIdx, spotsA, spotsB){
+  const ea = effStats(a, modsA, chemA, frA), eb = effStats(b, modsB, chemB, frB);
+  if(BEATS[a.type] === b.type) ea.atk += 10;
+  if(BEATS[b.type] === a.type) eb.atk += 10;
+  const ab = (p, e, opp, oe, mySpots, opSpots) => {
+    const k = p.ability.key;
+    if(k==="breaker") e.atk += 8;
+    else if(k==="sharpshooter") e.sco += 8;
+    else if(k==="bulwark") e.def += 8;
+    else if(k==="duelist" && total(opp) > total(p)) { e.atk += 5; e.def += 5; e.sco += 5; }
+    else if(k==="opener" && spotIdx <= 2) e.atk += 10;
+    else if(k==="closer" && mySpots < opSpots) e.sco += 10;
+  };
+  ab(a, ea, b, eb, spotsA, spotsB); ab(b, eb, a, ea, spotsB, spotsA);
+  if(a.ability.key==="lockdown" && b.ability.key!=="iron") eb.sco -= 8;
+  if(b.ability.key==="lockdown" && a.ability.key!=="iron") ea.sco -= 8;
+  const sa = Math.max(0, ea.sco + ea.atk - eb.def);
+  const sb = Math.max(0, eb.sco + eb.atk - ea.def);
+  return {sa, sb, w: sa > sb ? "A" : sb > sa ? "B" : "D"};
+}
+function playMatch(lineupA, lineupB, frA, frB){
+  const mA = staffMods(lineupA), mB = staffMods(lineupB);
+  const cA = chemTeams(lineupA), cB = chemTeams(lineupB);
+  const spots = []; let wa = 0, wb = 0, pfA = 0, pfB = 0;
+  for(let i = 0; i < 11; i++){
+    const d = duel(lineupA[i], lineupB[i], mA, mB, cA, cB, frA, frB, i, wa, wb);
+    spots.push({a: lineupA[i].id, b: lineupB[i].id, sa: d.sa, sb: d.sb, w: d.w});
+    pfA += d.sa; pfB += d.sb;
+    if(d.w === "A") wa++; else if(d.w === "B") wb++;
+  }
+  return {spots, pfA, pfB, wa, wb, result: wa > wb ? "A" : wb > wa ? "B" : "D"};
+}
+
+/* ---------- state ---------- */
+function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null}; }
+let S = newState();
+const store = {
+  get(){ try { return localStorage.getItem(SAVE_KEY); } catch(e){ return null; } },
+  set(v){ try { localStorage.setItem(SAVE_KEY, v); } catch(e){} },
+  del(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
+};
+function save(){ store.set(JSON.stringify(S)); }
+function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); return true; } catch(e){} } return false; }
+
+function startLeague(playerName, franchise, keeperByOwner){
+  const others = TEAMS.filter(t => t !== franchise);
+  const r = rng("fr" + S.season + franchise);
+  for(let i = others.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+  S.owners = [{name: playerName || "@You", fr: franchise, picks: [], lineup: [], reserves: []}];
+  HOUSE.forEach((n, i) => S.owners.push({name: n, fr: others[i], picks: [], lineup: [], reserves: []}));
+  S.taken = {}; S.fixtures = []; S.week = 0; S.lastMatch = null; S.lastWeekResults = [];
+  S.pointsByWeek = []; S.spotPF = [0,0,0,0,0,0,0,0,0,0,0]; S.faClaimWeek = -1; S.champion = null;
+  S.draft = {round: 1, turn: 0, log: []};
+  S.phase = "draft";
+  if(keeperByOwner){ keeperByOwner.forEach((kid, oi) => { if(kid && BYID[kid]) applyPick(oi, kid, true); }); }
+  advanceDraft();
+}
+function draftOrder(round){ const base = [0,1,2,3,4,5,6,7]; return round % 2 === 1 ? base : base.slice().reverse(); }
+function currentPicker(){ if(!S.draft) return -1; const ord = draftOrder(S.draft.round); return ord[S.draft.turn]; }
+function roleCounts(owner){ const c = {OWNER:0, MANAGER:0, COACH:0, CAPTAIN:0, STARTER:0, BENCH:0}; owner.picks.forEach(id => c[card(id).role]++); return c; }
+function needsOf(owner){ const c = roleCounts(owner); const n = {}; Object.keys(QUOTA).forEach(r => n[r] = QUOTA[r] - c[r]); return n; }
+function applyPick(ownerIdx, playerId, silent){
+  const o = S.owners[ownerIdx]; o.picks.push(playerId); S.taken[playerId] = ownerIdx;
+  if(!silent) S.draft.log.unshift(`${o.name} drafted ${card(playerId).name} (${card(playerId).team})`);
+  if(S.draft.log.length > 60) S.draft.log.length = 60;
+}
+function aiChoose(ownerIdx){
+  const o = S.owners[ownerIdx]; const needs = needsOf(o);
+  const picksLeft = 13 - o.picks.length;
+  if(picksLeft <= 0) return null;
+  const needsLeft = Object.values(needs).reduce((a,b) => a + Math.max(0,b), 0);
+  const mustNeed = picksLeft <= needsLeft;
+  const haveTypes = new Set(o.picks.map(id => card(id).type));
+  /* scarcity guard: never take a spare of a role while other owners
+     still need it and the remaining supply would not cover them */
+  const availCount = {}, needyCount = {};
+  POOL.forEach(p => { if(S.taken[p.id] === undefined) availCount[p.role] = (availCount[p.role] || 0) + 1; });
+  S.owners.forEach(ow => { const n = needsOf(ow); Object.keys(QUOTA).forEach(r => { if(n[r] > 0) needyCount[r] = (needyCount[r] || 0) + 1; }); });
+  const choose = strict => {
+    let best = null, bestVal = -1;
+    for(const p of POOL){
+      if(S.taken[p.id] !== undefined) continue;
+      if(strict && needs[p.role] <= 0 && (availCount[p.role] || 0) <= (needyCount[p.role] || 0)) continue;
+      if(mustNeed && needs[p.role] <= 0) continue;
+      let v = total(p);
+      if(!haveTypes.has(p.type)) v += 6;
+      if(p.team === o.fr) v += 5;
+      if(needs[p.role] > 0) v += 4;
+      v += (hash(p.id + o.name + S.season) % 7);
+      if(v > bestVal){ bestVal = v; best = p; }
+    }
+    return best;
+  };
+  const best = choose(true) || choose(false);
+  return best ? best.id : null;
+}
+function autoLineup(o){
+  const by = r => o.picks.filter(id => card(id).role === r);
+  const used = new Set();
+  const take = id => { used.add(id); return id; };
+  const lineup = [];
+  ["OWNER","MANAGER","COACH","CAPTAIN"].forEach(r => { const l = by(r); if(l.length) lineup.push(take(l[0])); });
+  by("STARTER").slice(0,4).forEach(id => lineup.push(take(id)));
+  by("BENCH").slice(0,3).forEach(id => lineup.push(take(id)));
+  o.picks.forEach(id => { if(lineup.length < 11 && !used.has(id)) lineup.push(take(id)); });
+  o.lineup = lineup; o.reserves = o.picks.filter(id => !used.has(id));
+}
+function advanceDraft(){
+  let guard = 0;
+  while(S.phase === "draft" && guard++ < 400){
+    if(S.draft.round > 13 || S.owners.every(o => o.picks.length >= 13)){ finishDraft(); return; }
+    const picker = currentPicker();
+    if(S.owners[picker].picks.length >= 13){ stepTurn(); continue; }
+    if(picker === 0) return; /* player's turn: wait */
+    const id = aiChoose(picker);
+    if(id) applyPick(picker, id);
+    stepTurn();
+  }
+}
+function stepTurn(){
+  S.draft.turn++;
+  if(S.draft.turn > 7){ S.draft.turn = 0; S.draft.round++; }
+}
+function playerPick(playerId){
+  if(S.phase !== "draft" || currentPicker() !== 0) return false;
+  if(S.owners[0].picks.length >= 13) return false;
+  if(S.taken[playerId] !== undefined) return false;
+  applyPick(0, playerId); stepTurn(); advanceDraft(); save(); return true;
+}
+function playerAutoPick(){
+  if(S.phase !== "draft" || currentPicker() !== 0) return;
+  const id = aiChoose(0); if(id){ applyPick(0, id); stepTurn(); advanceDraft(); save(); }
+}
+function finishDraft(){
+  S.owners.forEach(autoLineup);
+  S.fixtures = makeFixtures(); S.week = 1; S.phase = "season";
+  S.draft.log.unshift("The draft is complete. The season begins.");
+}
+function makeFixtures(){
+  const idx = [0,1,2,3,4,5,6,7]; const rounds = [];
+  const arr = idx.slice();
+  for(let r = 0; r < 7; r++){
+    const round = [];
+    for(let i = 0; i < 4; i++) round.push({week: r + 1, a: arr[i], b: arr[7 - i], played: false, res: null, playoff: false});
+    rounds.push(...round);
+    arr.splice(1, 0, arr.pop());
+  }
+  return rounds;
+}
+function computeTable(){
+  const t = S.owners.map((o, i) => ({i, name: o.name, fr: o.fr, w:0, d:0, l:0, pf:0, pa:0, pts:0}));
+  for(const f of S.fixtures){
+    if(!f.played || f.playoff) continue;
+    const A = t[f.a], B = t[f.b];
+    A.pf += f.res.pfA; A.pa += f.res.pfB; B.pf += f.res.pfB; B.pa += f.res.pfA;
+    if(f.res.result === "A"){ A.w++; B.l++; A.pts += 3; }
+    else if(f.res.result === "B"){ B.w++; A.l++; B.pts += 3; }
+    else { A.d++; B.d++; A.pts++; B.pts++; }
+  }
+  t.sort((x, y) => y.pts - x.pts || (y.pf - y.pa) - (x.pf - x.pa) || y.pf - x.pf);
+  return t;
+}
+function playFixture(f){
+  const A = S.owners[f.a], B = S.owners[f.b];
+  const res = playMatch(A.lineup.map(card), B.lineup.map(card), A.fr, B.fr);
+  f.played = true; f.res = res;
+  if(f.a === 0 || f.b === 0){
+    S.lastMatch = {week: f.week, a: f.a, b: f.b, res, playoff: !!f.playoff};
+    res.spots.forEach((s, i) => { S.spotPF[i] += (f.a === 0 ? s.sa : s.sb); });
+  }
+  return res;
+}
+function playWeek(){
+  if(S.phase === "season"){
+    const wk = S.fixtures.filter(f => f.week === S.week && !f.playoff);
+    S.lastWeekResults = wk.map(f => ({f, res: playFixture(f)}));
+    const t = computeTable();
+    const me = t.find(x => x.i === 0), top = t[0];
+    S.pointsByWeek.push({week: S.week, me: me.pts, top: top.pts, topName: top.name});
+    if(S.week >= 7){
+      const rank = t.map(x => x.i);
+      S.fixtures.push({week: 8, a: rank[0], b: rank[3], played: false, res: null, playoff: "SF"});
+      S.fixtures.push({week: 8, a: rank[1], b: rank[2], played: false, res: null, playoff: "SF"});
+      S.week = 8; S.phase = "playoffs";
+    } else S.week++;
+    save(); return true;
+  }
+  if(S.phase === "playoffs"){
+    const wk = S.fixtures.filter(f => f.week === S.week && f.playoff && !f.played);
+    S.lastWeekResults = wk.map(f => ({f, res: playFixture(f)}));
+    if(S.week === 8){
+      const sf = S.fixtures.filter(f => f.playoff === "SF");
+      const w1 = sf[0].res.result === "A" ? sf[0].a : sf[0].b;
+      const w2 = sf[1].res.result === "A" ? sf[1].a : sf[1].b;
+      S.fixtures.push({week: 9, a: w1, b: w2, played: false, res: null, playoff: "F"});
+      S.week = 9;
+    } else if(S.week === 9){
+      const fin = S.fixtures.find(f => f.playoff === "F");
+      const champIdx = fin.res.result === "A" ? fin.a : fin.res.result === "B" ? fin.b : -1;
+      S.champion = champIdx >= 0 ? S.owners[champIdx].name : "Draw";
+      const t = computeTable();
+      const myRank = t.findIndex(x => x.i === 0) + 1;
+      S.history.unshift({season: S.season, champion: S.champion, myRank, myFranchise: S.owners[0].fr});
+      S.phase = "keeper";
+    }
+    save(); return true;
+  }
+  return false;
+}
+function freeAgents(){ return POOL.filter(p => S.taken[p.id] === undefined); }
+function claimFA(faId, dropId){
+  if(S.phase !== "season" && S.phase !== "playoffs") return false;
+  if(S.faClaimWeek === S.week) return false;
+  const me = S.owners[0];
+  if(!me.reserves.includes(dropId)) return false;
+  if(S.taken[faId] !== undefined) return false;
+  me.reserves = me.reserves.filter(id => id !== dropId);
+  me.reserves.push(faId);
+  me.picks = me.picks.filter(id => id !== dropId); me.picks.push(faId);
+  delete S.taken[dropId]; S.taken[faId] = 0;
+  S.faClaimWeek = S.week; save(); return true;
+}
+function swapLineup(i, j){
+  const me = S.owners[0];
+  const a = me.lineup[i], b = me.lineup[j];
+  me.lineup[i] = b; me.lineup[j] = a; save();
+}
+function reserveToBench(resId){
+  const me = S.owners[0];
+  const ri = me.reserves.indexOf(resId); if(ri < 0) return;
+  const benchId = me.lineup[10];
+  me.lineup[10] = resId; me.reserves[ri] = benchId; save();
+}
+function pickKeeper(playerId){
+  const keepers = S.owners.map((o, i) => {
+    if(i === 0) return playerId;
+    let best = null, bv = -1;
+    o.picks.forEach(id => { const v = total(card(id)); if(v > bv){ bv = v; best = id; } });
+    return best;
+  });
+  S.season++;
+  startLeague(S.owners[0].name, S.owners[0].fr, keepers);
+  save();
+}
+function resetAll(){ S = newState(); store.del(); if(typeof render === "function") render(); }
+
+return {POOL, TEAMS, HOMES, WHEEL, BEATS, SPOTS, QUOTA, BYID, card, total, playMatch, staffMods, chemTeams, effStats, duel,
+  get S(){ return S; }, set S(v){ S = v; }, newState, save, load, startLeague, currentPicker, needsOf, roleCounts,
+  playerPick, playerAutoPick, aiChoose, playWeek, computeTable, freeAgents, claimFA, swapLineup, reserveToBench,
+  pickKeeper, resetAll, draftOrder};
+})();
+(typeof window !== "undefined" ? window : globalThis).CC = CC;
+
+/* Creature Construct UI */
+let TAB = "start";
+let draftFilter = "ALL";
+const $ = id => document.getElementById(id);
+const S = () => CC.S;
+const teamIdx = t => CC.TEAMS.indexOf(t);
+const chip = t => `<img class="tchip" src="img/team-${String(teamIdx(t)).padStart(2,"0")}.png" alt="">`;
+const typeTag = p => `<span class="type t-${p.type}">${p.type}</span>`;
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+function myRecord(){
+  if(!S().owners.length) return "";
+  const t = CC.computeTable(); const me = t.find(x => x.i === 0);
+  if(!me || (me.w + me.d + me.l) === 0) return "";
+  return ` &middot; Record <b>${me.w}W ${me.d}D ${me.l}L</b>`;
+}
+function render(){
+  const s = S();
+  const phaseName = {setup:"Sign up", draft:"The Draft", season:"Season", playoffs:"Playoffs", keeper:"Season over"}[s.phase] || s.phase;
+  $("statusBar").innerHTML =
+    `<span class="chip">Season <b>${s.season}</b></span>` +
+    `<span class="chip">${phaseName}${s.phase==="season" ? " &middot; Week <b>" + s.week + "</b>" : ""}${s.phase==="playoffs" ? " &middot; Week <b>" + s.week + "</b>" : ""}</span>` +
+    (s.owners.length ? `<span class="chip">${esc(s.owners[0].name)} &middot; <b>${esc(s.owners[0].fr)}</b>${myRecord()}</span>` : "") +
+    (s.champion ? `<span class="chip">Champion: <b>${esc(s.champion)}</b></span>` : "");
+  const tabs = [];
+  if(s.phase === "setup") tabs.push(["start","START"]);
+  if(s.phase === "draft") tabs.push(["draft","THE DRAFT"]);
+  if(s.owners.length && s.phase !== "setup") tabs.push(["roster","MY ROSTER"],["table","THE TABLE"],["graphs","GRAPHS"]);
+  tabs.push(["league","THE LEAGUE"],["how","HOW TO PLAY"]);
+  if(!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
+  $("tabBar").innerHTML = tabs.map(t => `<button class="${TAB===t[0]?"on":""}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join("");
+  const views = {start: viewSetup, draft: viewDraft, roster: viewRoster, table: viewTable, graphs: viewGraphs, league: viewLeague, how: viewHow};
+  $("main").innerHTML = (views[TAB] || viewHow)();
+  if(TAB === "graphs") drawGraphs();
+}
+function setTab(t){ TAB = t; render(); window.scrollTo(0,0); }
+
+/* ---------- setup ---------- */
+let setupName = "", setupFr = "";
+function viewSetup(){
+  return `<div class="card"><h2>Pick your franchise</h2>
+  <p class="small">One league, open to everyone. Your seat buys your roster: you draft eleven players from the shared pool, and your season plays out on one public table. Pure stats, no luck: the same two lineups always produce the same result.</p>
+  <p class="small">Season seats open soon. Founder testing is live now: the draft is open.</p>
+  <h3>Your @name</h3>
+  <input type="text" id="pname" placeholder="@YourName" value="${esc(setupName)}" oninput="setupName=this.value">
+  <h3>Your franchise</h3>
+  <div class="grid">${CC.TEAMS.map(t => `<div class="fr ${setupFr===t?"sel":""}" onclick="pickFr('${t}')"><img src="img/team-${String(teamIdx(t)).padStart(2,"0")}.png" alt=""><div class="fn">${t}</div><div class="fh">${CC.HOMES[t]}</div></div>`).join("")}</div>
+  <div class="btnrow"><button class="btn og" ${setupFr ? "" : "disabled"} onclick="beginDraft()">ENTER THE DRAFT</button></div>
+  <p class="small">Your franchise is your banner and colors. Your roster is what is yours.</p></div>`;
+}
+function pickFr(t){ setupFr = t; render(); }
+function beginDraft(){
+  if(!setupFr) return;
+  let name = (setupName || "").trim(); if(!name) name = "@You"; if(name[0] !== "@") name = "@" + name;
+  CC.startLeague(name, setupFr, null); CC.save(); TAB = "draft"; render();
+}
+
+/* ---------- draft ---------- */
+function viewDraft(){
+  const s = S(); if(!s.draft) return `<div class="card"><h2>The draft is complete</h2></div>`;
+  const picker = CC.currentPicker();
+  const myTurn = picker === 0 && s.phase === "draft";
+  const needs = CC.needsOf(s.owners[0]);
+  const needTxt = Object.keys(CC.QUOTA).filter(r => needs[r] > 0).map(r => `${r} x${needs[r]}`).join(" &middot; ") || "Lineup full: drafting reserves";
+  const avail = CC.POOL.filter(p => s.taken[p.id] === undefined)
+    .filter(p => draftFilter === "ALL" || p.role === draftFilter)
+    .sort((a,b) => CC.total(b) - CC.total(a)).slice(0, 40);
+  const myPicks = s.owners[0].picks.map(CC.card);
+  return `<div class="card"><h2>The Draft: Season ${s.season}</h2>
+  <p>${s.phase === "draft" ? (myTurn ? `<span class="win">Round ${s.draft.round} of 13: YOUR PICK.</span>` : `Round ${s.draft.round} of 13: ${esc(s.owners[picker].name)} is picking.`) : "Draft complete."}
+  <br><span class="small">You still need: ${needTxt}. Snake order: the pod drafts in turns, then reverses.</span></p>
+  <div class="btnrow"><button class="btn" ${myTurn ? "" : "disabled"} onclick="autoPick()">AUTO PICK</button>
+  <button class="btn alt" ${s.phase === "draft" ? "" : "disabled"} onclick="autoRest()">AUTO DRAFT THE REST</button></div>
+  <div class="filters">${["ALL","OWNER","MANAGER","COACH","CAPTAIN","STARTER","BENCH"].map(f => `<button class="${draftFilter===f?"on":""}" onclick="draftFilter='${f}';render()">${f}</button>`).join("")}</div>
+  <table><tr><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>
+  ${avail.map(p => `<tr><td>${chip(p.team)}<b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${esc(p.pos)}</span></td><td>${p.team}</td><td>${typeTag(p)}</td><td class="num">${p.atk}</td><td class="num">${p.def}</td><td class="num">${p.sco}</td><td class="num"><b>${CC.total(p)}</b></td><td class="ab"><b>${p.ability.name}</b>: ${p.ability.text}</td><td>${myTurn ? `<button class="btn" style="padding:5px 10px" onclick="doPick('${p.id}')">DRAFT</button>` : ""}</td></tr>`).join("")}
+  </table></div>
+  <div class="card"><h3>Your picks (${myPicks.length} of 13)</h3>
+  <p class="small">${myPicks.map(p => `${esc(p.name)} (${p.role})`).join(" &middot; ") || "None yet."}</p>
+  <h3>Draft feed</h3><div class="feed">${s.draft.log.map(esc).map(x => `<div>${x}</div>`).join("") || "<div>No picks yet.</div>"}</div></div>`;
+}
+function doPick(id){ if(CC.playerPick(id)){ if(S().phase !== "draft") TAB = "table"; render(); } }
+function autoPick(){ CC.playerAutoPick(); if(S().phase !== "draft") TAB = "table"; render(); }
+function autoRest(){ let n = 0; while(S().phase === "draft" && n++ < 20){ CC.playerAutoPick(); } if(S().phase !== "draft") TAB = "table"; render(); }
+
+/* ---------- roster ---------- */
+function playerRow(p, spot, controls){
+  return `<tr><td><span class="spotlbl">${spot}</span></td><td>${chip(p.team)}<b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${esc(p.pos)}</span></td><td>${p.team}</td><td>${typeTag(p)}</td><td class="num">${p.atk}</td><td class="num">${p.def}</td><td class="num">${p.sco}</td><td class="num"><b>${CC.total(p)}</b></td><td class="ab"><b>${p.ability.name}</b>: ${p.ability.text}</td><td>${controls || ""}</td></tr>`;
+}
+function viewRoster(){
+  const s = S(); const me = s.owners[0]; if(!me || !me.lineup.length) return `<div class="card"><h2>No roster yet</h2><p class="small">Your roster appears here after the draft.</p></div>`;
+  const lineup = me.lineup.map(CC.card);
+  const mods = CC.staffMods(lineup);
+  const modBits = [];
+  if(mods.atk) modBits.push(`+${mods.atk} Attack to everyone`);
+  if(mods.def) modBits.push(`+${mods.def} Defense to everyone`);
+  if(mods.sco) modBits.push(`+${mods.sco} Scoring to everyone`);
+  if(mods.cap) modBits.push(`+${mods.cap} to all Captain stats`);
+  if(mods.starterSco) modBits.push(`+${mods.starterSco} Scoring to Starters`);
+  const rows = lineup.map((p, i) => {
+    let ctl = "";
+    if(i >= 4 && i <= 7){ if(i > 4) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 7) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
+    if(i >= 8){ if(i > 8) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 10) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
+    return playerRow(p, CC.SPOTS[i], ctl);
+  }).join("");
+  const res = me.reserves.map(CC.card);
+  const fas = (s.phase === "season" || s.phase === "playoffs") ? CC.freeAgents().sort((a,b) => CC.total(b) - CC.total(a)).slice(0, 12) : [];
+  return `<div class="card"><h2>My Roster: ${esc(me.fr)}</h2>
+  <p class="small">Spot order is strategy: duels run top to bottom, Owner to Bench 3. Move Starters and Bench pieces with the arrows to hunt matchups. Staff bonuses: ${modBits.join(" &middot; ") || "none"}. Four or more players from one team in your eleven earn chemistry: +2 to every stat. Your own franchise's players get +3 to their best stat.</p>
+  <table><tr><th>Spot</th><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>${rows}</table>
+  <h3>Reserves</h3>
+  <table>${res.map(p => playerRow(p, "RES", `<button class="btn alt" style="padding:4px 10px" onclick="CC.reserveToBench('${p.id}');render()">TO BENCH</button>`)).join("") || '<tr><td class="small">No reserves.</td></tr>'}</table></div>
+  ${fas.length ? `<div class="card"><h2>Free Agents</h2><p class="small">One claim per week. A claim swaps the free agent in for your first reserve (use TO BENCH to move him up). ${s.faClaimWeek === s.week ? "You have claimed this week." : ""}</p>
+  <table><tr><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>
+  ${fas.map(p => playerRow(p, p.role, (s.faClaimWeek !== s.week && res.length) ? `<button class="btn" style="padding:4px 10px" onclick="doClaim('${p.id}')">CLAIM</button>` : "")).join("")}</table></div>` : ""}`;
+}
+function doClaim(faId){ const me = S().owners[0]; if(me.reserves.length && CC.claimFA(faId, me.reserves[0])) render(); }
+
+/* ---------- table ---------- */
+function matchDetailHTML(){
+  const s = S(); const lm = s.lastMatch; if(!lm) return "";
+  const A = s.owners[lm.a], B = s.owners[lm.b];
+  const rows = lm.res.spots.map((sp, i) => {
+    const pa = CC.card(sp.a), pb = CC.card(sp.b);
+    const mine = lm.a === 0 ? sp.w === "A" : sp.w === "B";
+    const cls = sp.w === "D" ? "draw" : mine ? "win" : "loss";
+    return `<tr><td><span class="spotlbl">${CC.SPOTS[i]}</span></td><td>${esc(pa.name)} <span class="role">(${pa.team})</span></td><td class="num">${sp.sa}</td><td class="num">${sp.sb}</td><td>${esc(pb.name)} <span class="role">(${pb.team})</span></td><td class="${cls}">${sp.w === "D" ? "DRAW" : mine ? "WON" : "LOST"}</td></tr>`;
+  }).join("");
+  return `<div class="card"><h3>Your match, Week ${lm.week}: ${esc(A.name)} (${A.fr}) ${lm.res.pfA} - ${lm.res.pfB} ${esc(B.name)} (${B.fr})</h3>
+  <p class="small">Spots won: ${lm.res.wa} to ${lm.res.wb}. Duel score at each spot: Scoring + Attack - opponent Defense, with type advantage worth +10 Attack.</p>
+  <table><tr><th>Spot</th><th>${esc(A.name)}</th><th class="num">Pts</th><th class="num">Pts</th><th>${esc(B.name)}</th><th>Spot</th></tr>${rows}</table></div>`;
+}
+function viewTable(){
+  const s = S();
+  if(s.phase === "keeper"){
+    const me = s.owners[0];
+    return `<div class="card"><h2>Season ${s.season - 0} is over</h2>
+    <p>Champion: <b>${esc(s.champion || "")}</b>. Pick your one keeper: he stays on your roster for next season's draft, off the board for everyone else.</p>
+    <table>${me.picks.map(CC.card).map(p => playerRow(p, p.role, `<button class="btn" style="padding:4px 10px" onclick="doKeeper('${p.id}')">KEEP</button>`)).join("")}</table></div>` + historyHTML();
+  }
+  const t = CC.computeTable();
+  const canPlay = s.phase === "season" || s.phase === "playoffs";
+  const playLabel = s.phase === "playoffs" ? (s.week === 8 ? "PLAY THE SEMIFINALS" : "PLAY THE FINAL") : `PLAY WEEK ${s.week}`;
+  const byWeek = {};
+  s.fixtures.forEach(f => { (byWeek[f.week] = byWeek[f.week] || []).push(f); });
+  const fx = Object.keys(byWeek).sort((a,b) => a - b).map(w => `<h3>${Number(w) <= 7 ? "Week " + w : Number(w) === 8 ? "Semifinals" : "The Final"}</h3>` +
+    byWeek[w].map(f => {
+      const A = s.owners[f.a], B = s.owners[f.b];
+      const mine = f.a === 0 || f.b === 0;
+      const res = f.played ? `${f.res.pfA} - ${f.res.pfB} (spots ${f.res.wa}-${f.res.wb})` : "not played";
+      return `<div class="${mine ? "" : "small"}" style="padding:3px 0;border-bottom:1px solid var(--line)">${esc(A.name)} (${A.fr}) vs ${esc(B.name)} (${B.fr}) &middot; ${res}</div>`;
+    }).join("")).join("");
+  return `<div class="card"><h2>The Public Table: Season ${s.season}</h2>
+  <p class="small">One league, one table, open to everyone. Points: 3 for a match win, 1 each for a draw. Tiebreaks: spot points difference, then points for.</p>
+  <table><tr><th>#</th><th>Owner</th><th>Franchise</th><th class="num">W</th><th class="num">D</th><th class="num">L</th><th class="num">PF</th><th class="num">PA</th><th class="num">Pts</th></tr>
+  ${t.map((x, i) => `<tr class="${x.i === 0 ? "me" : ""}"><td>${i + 1}</td><td>${chip(x.fr)}${esc(x.name)}</td><td>${x.fr}</td><td class="num">${x.w}</td><td class="num">${x.d}</td><td class="num">${x.l}</td><td class="num">${x.pf}</td><td class="num">${x.pa}</td><td class="num"><b>${x.pts}</b></td></tr>`).join("")}</table>
+  ${canPlay ? `<div class="btnrow"><button class="btn og" onclick="doPlayWeek()">${playLabel}</button></div>` : ""}
+  </div>
+  ${matchDetailHTML()}
+  <div class="card"><h2>Fixtures and Results</h2>${fx || '<p class="small">Fixtures appear after the draft.</p>'}</div>
+  ${historyHTML()}`;
+}
+function historyHTML(){
+  const s = S(); if(!s.history.length) return "";
+  return `<div class="card"><h2>Past Seasons</h2><table><tr><th>Season</th><th>Champion</th><th>Your finish</th><th>Your franchise</th></tr>
+  ${s.history.map(h => `<tr><td>${h.season}</td><td>${esc(h.champion)}</td><td>${h.myRank} of 8</td><td>${h.myFranchise}</td></tr>`).join("")}</table></div>`;
+}
+function doPlayWeek(){ if(CC.playWeek()){ if(S().phase === "keeper") TAB = "table"; render(); } }
+function doKeeper(id){ CC.pickKeeper(id); TAB = "draft"; render(); }
+
+/* ---------- graphs ---------- */
+function viewGraphs(){
+  return `<div class="card"><h2>The Points Race</h2><p class="small">League points by week: you against the table leader.</p><canvas id="g1" width="720" height="240"></canvas></div>
+  <div class="card"><h2>Roster Power</h2><p class="small">Your lineup's average Attack, Defense and Scoring against the pod average (base stats, before bonuses).</p><canvas id="g2" width="720" height="240"></canvas></div>
+  <div class="card"><h2>Points by Spot</h2><p class="small">Your total duel points at each spot this season. This is where your matches are won and lost.</p><canvas id="g3" width="720" height="240"></canvas></div>`;
+}
+function axes(cv, maxY){
+  const c = cv.getContext("2d"), W = cv.width, H = cv.height, pad = 34;
+  c.clearRect(0, 0, W, H); c.strokeStyle = "#39415a"; c.fillStyle = "#9aa5b1"; c.font = "11px Verdana"; c.lineWidth = 1;
+  for(let i = 0; i <= 4; i++){ const y = H - pad - (H - 2 * pad) * i / 4; c.beginPath(); c.moveTo(pad, y); c.lineTo(W - 8, y); c.stroke(); c.fillText(Math.round(maxY * i / 4), 4, y + 4); }
+  return {c, W, H, pad};
+}
+function drawGraphs(){
+  const s = S();
+  const g1 = $("g1");
+  if(g1){
+    const data = s.pointsByWeek;
+    const maxY = Math.max(9, ...data.map(d => d.top));
+    const {c, W, H, pad} = axes(g1, maxY);
+    const X = i => pad + (W - pad - 14) * (data.length <= 1 ? 0 : i / (Math.max(6, data.length - 1)));
+    const Y = v => H - pad - (H - 2 * pad) * v / maxY;
+    const line = (key, color) => { c.strokeStyle = color; c.lineWidth = 2.5; c.beginPath(); data.forEach((d, i) => { const x = pad + (W - pad - 14) * (Math.max(6, 7) <= 1 ? 0 : i / 6), y = Y(d[key]); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); c.fillStyle = color; data.forEach((d, i) => { const x = pad + (W - pad - 14) * i / 6; c.beginPath(); c.arc(x, Y(d[key]), 3.5, 0, 7); c.fill(); }); };
+    if(data.length){ line("top", "#ff7a1a"); line("me", "#f2c14e"); }
+    c.fillStyle = "#f2c14e"; c.fillText("You", pad + 6, 16); c.fillStyle = "#ff7a1a"; c.fillText("Leader", pad + 50, 16);
+    c.fillStyle = "#9aa5b1"; if(!data.length) c.fillText("Play a week to start the race.", pad + 6, 34);
+  }
+  const g2 = $("g2");
+  if(g2 && s.owners.length){
+    const avg = lu => { const a = [0,0,0]; lu.forEach(p => { a[0] += p.atk; a[1] += p.def; a[2] += p.sco; }); return a.map(v => v / lu.length); };
+    const mine = avg(s.owners[0].lineup.map(CC.card));
+    const all = []; s.owners.forEach(o => all.push(...o.lineup.map(CC.card)));
+    const pod = avg(all);
+    const maxY = Math.ceil(Math.max(...mine, ...pod) * 1.2);
+    const {c, W, H, pad} = axes(g2, maxY);
+    const labels = ["ATTACK","DEFENSE","SCORING"];
+    labels.forEach((lb, i) => {
+      const gx = pad + 30 + i * ((W - pad - 60) / 3), bw = 44;
+      const bh = v => (H - 2 * pad) * v / maxY;
+      c.fillStyle = "#f2c14e"; c.fillRect(gx, H - pad - bh(mine[i]), bw, bh(mine[i]));
+      c.fillStyle = "#ff7a1a"; c.fillRect(gx + bw + 8, H - pad - bh(pod[i]), bw, bh(pod[i]));
+      c.fillStyle = "#e9edf3"; c.fillText(lb, gx, H - pad + 16);
+      c.fillText(Math.round(mine[i]), gx + 8, H - pad - bh(mine[i]) - 5);
+      c.fillText(Math.round(pod[i]), gx + bw + 16, H - pad - bh(pod[i]) - 5);
+    });
+    c.fillStyle = "#f2c14e"; c.fillText("You", pad + 6, 16); c.fillStyle = "#ff7a1a"; c.fillText("Pod average", pad + 50, 16);
+  }
+  const g3 = $("g3");
+  if(g3){
+    const vals = s.spotPF, maxY = Math.max(50, ...vals);
+    const {c, W, H, pad} = axes(g3, maxY);
+    const bw = (W - pad - 20) / 11;
+    vals.forEach((v, i) => {
+      const bh = (H - 2 * pad) * v / maxY;
+      c.fillStyle = "#f2c14e"; c.fillRect(pad + 6 + i * bw, H - pad - bh, bw - 8, bh);
+      c.fillStyle = "#e9edf3"; c.fillText(String(v), pad + 8 + i * bw, H - pad - bh - 5);
+      c.fillStyle = "#9aa5b1"; c.fillText(["OWN","MGR","COA","CAP","S1","S2","S3","S4","B1","B2","B3"][i], pad + 6 + i * bw, H - pad + 16);
+    });
+  }
+}
+
+/* ---------- league & how ---------- */
+function viewLeague(){
+  const s = S();
+  const inPod = {}; s.owners.forEach(o => inPod[o.fr] = o.name);
+  return `<div class="card"><h2>The League: 12 of 33 franchises</h2>
+  <p class="small">The league grows in waves to a cap of 33 franchises. Wave 1 is these twelve. The other 21 slots open in future waves. A franchise is a banner: your roster is what is yours.</p>
+  <div class="grid">${CC.TEAMS.map(t => `<div class="fr" style="cursor:default"><img src="img/team-${String(teamIdx(t)).padStart(2,"0")}.png" alt=""><div class="fn">${t}</div><div class="fh">${CC.HOMES[t]}${inPod[t] ? "<br>" + esc(inPod[t]) : ""}</div></div>`).join("")}</div>
+  <p class="small">Franchise slots 13 to 33: unopened. New waves bring new teams and new players into the draft pool.</p></div>`;
+}
+function viewHow(){
+  return `<div class="card"><h2>How To Play</h2>
+  <h3>1. Buy your roster</h3><p class="small">Your seat is the only product. It puts you in a draft pod with seven other owners. No card shop, no packs, no extras.</p>
+  <h3>2. The draft</h3><p class="small">Thirteen rounds, snake order, one shared pool of 132 players: every franchise's Owner, Manager, Coach, Captain, four Starters and three Bench. A player drafted in your pod is gone from that pod. You draft eleven for your lineup plus two reserves.</p>
+  <h3>3. The duel</h3><p class="small">Matches run spot by spot, Owner against Owner down to Bench 3. At each spot a player scores: <b>Scoring + Attack - the opponent's Defense</b> (never below zero). Higher score takes the spot. Most spots takes the match. Pure stats: no dice, no luck, the same lineups always give the same result.</p>
+  <h3>4. Types</h3><p class="small">Five types in a wheel: BRUISER beats TRICKSTER beats WALL beats SNIPER beats SHOWMAN beats BRUISER. Beating your opposite number's type is worth +10 Attack in that duel.</p>
+  <h3>5. Fair by design</h3><p class="small">Every card at the same spot is built on the same stat budget: Captains 240, Starters 215, Bench 185, staff lower with team-wide abilities instead. Money buys options, never power. Staff cards bend the whole team: a Coach can add Attack to everyone, an Owner can supercharge the Captain. Four or more players from one franchise in your eleven earn chemistry, +2 to every stat, and your own franchise's players get +3 to their best stat.</p>
+  <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. When the season ends you keep one player, and the league redrafts. Your record lands on the one public table with every other owner.</p></div>`;
+}
+
+/* ---------- boot ---------- */
+if(typeof document !== "undefined"){
+  CC.load();
+  const s0 = S();
+  TAB = s0.phase === "setup" ? "start" : s0.phase === "draft" ? "draft" : "table";
+  render();
+}
+
+</script>
+</body>
+</html>
