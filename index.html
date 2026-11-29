@@ -204,7 +204,7 @@ function playMatch(lineupA, lineupB, frA, frB){
 }
 
 /* ---------- state ---------- */
-function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false, live:null, grades:{}}; }
+function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false, live:null, grades:{}, prod:{}, retired:[], lastRetirements:[], comebacks:[]}; }
 const SEAT_ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function validSeatCode(code){
   if(!code) return false;
@@ -227,9 +227,9 @@ const store = {
   del(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
 };
 function save(){ store.set(JSON.stringify(S)); }
-function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); if(S.live === undefined) S.live = null; if(S.admin === undefined) S.admin = false; if(S.grades === undefined) S.grades = {}; return true; } catch(e){} } return false; }
+function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); if(S.live === undefined) S.live = null; if(S.admin === undefined) S.admin = false; if(S.grades === undefined) S.grades = {}; if(S.prod === undefined) S.prod = {}; if(S.retired === undefined) S.retired = []; if(S.lastRetirements === undefined) S.lastRetirements = []; if(S.comebacks === undefined) S.comebacks = []; return true; } catch(e){} } return false; }
 
-function startLeague(playerName, franchise, keeperByOwner){
+function startLeague(playerName, franchise){
   const others = TEAMS.filter(t => t !== franchise);
   const r = rng("fr" + S.season + franchise);
   for(let i = others.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
@@ -237,13 +237,13 @@ function startLeague(playerName, franchise, keeperByOwner){
   HOUSE.forEach((n, i) => S.owners.push({name: n, fr: others[i], picks: [], lineup: [], reserves: []}));
   S.taken = {}; S.fixtures = []; S.week = 0; S.lastMatch = null; S.lastWeekResults = []; S.lastDrop = null;
   S.pointsByWeek = []; S.spotPF = [0,0,0,0,0,0,0,0,0,0,0]; S.faClaimWeek = -1; S.champion = null;
+  S.season = 1; S.prod = {}; S.retired = []; S.lastRetirements = []; S.comebacks = []; S.live = null;
   S.draft = {round: 1, turn: 0, log: []};
   S.phase = "draft";
-  if(keeperByOwner){ keeperByOwner.forEach((kid, oi) => { if(kid && BYID[kid]) applyPick(oi, kid, true); }); }
   advanceDraft();
 }
 function draftOrder(round){ const base = [0,1,2,3,4,5,6,7]; return round % 2 === 1 ? base : base.slice().reverse(); }
-function currentPicker(){ if(!S.draft) return -1; const ord = draftOrder(S.draft.round); return ord[S.draft.turn]; }
+function currentPicker(){ if(!S.draft) return -1; if(S.draft.refill) return S.draft.qi < S.draft.queue.length ? S.draft.queue[S.draft.qi] : -1; const ord = draftOrder(S.draft.round); return ord[S.draft.turn]; }
 function roleCounts(owner){ const c = {OWNER:0, MANAGER:0, COACH:0, CAPTAIN:0, STARTER:0, BENCH:0}; owner.picks.forEach(id => c[card(id).role]++); return c; }
 function needsOf(owner){ const c = roleCounts(owner); const n = {}; Object.keys(QUOTA).forEach(r => n[r] = QUOTA[r] - c[r]); return n; }
 function applyPick(ownerIdx, playerId, silent){
@@ -261,12 +261,13 @@ function aiChoose(ownerIdx){
   /* scarcity guard: never take a spare of a role while other owners
      still need it and the remaining supply would not cover them */
   const availCount = {}, needyCount = {};
-  POOL.forEach(p => { if(S.taken[p.id] === undefined) availCount[p.role] = (availCount[p.role] || 0) + 1; });
+  POOL.forEach(p => { if(S.taken[p.id] === undefined && !S.retired.includes(p.id)) availCount[p.role] = (availCount[p.role] || 0) + 1; });
   S.owners.forEach(ow => { const n = needsOf(ow); Object.keys(QUOTA).forEach(r => { if(n[r] > 0) needyCount[r] = (needyCount[r] || 0) + 1; }); });
   const choose = strict => {
     let best = null, bestVal = -1;
     for(const p of POOL){
       if(S.taken[p.id] !== undefined) continue;
+      if(S.retired.includes(p.id)) continue;
       if(strict && needs[p.role] <= 0 && (availCount[p.role] || 0) <= (needyCount[p.role] || 0)) continue;
       if(mustNeed && needs[p.role] <= 0) continue;
       let v = total(p);
@@ -279,7 +280,14 @@ function aiChoose(ownerIdx){
     return best;
   };
   const best = choose(true) || choose(false);
-  return best ? best.id : null;
+  if(best) return best.id;
+  /* last resort (refill drafts): the needed roles are gone from the pool, take the best card left */
+  let any = null, anyVal = -1;
+  for(const p of POOL){
+    if(S.taken[p.id] !== undefined || S.retired.includes(p.id)) continue;
+    if(total(p) > anyVal){ anyVal = total(p); any = p; }
+  }
+  return any ? any.id : null;
 }
 function autoLineup(o){
   const by = r => o.picks.filter(id => card(id).role === r);
@@ -293,6 +301,19 @@ function autoLineup(o){
   o.lineup = lineup; o.reserves = o.picks.filter(id => !used.has(id));
 }
 function advanceDraft(){
+  if(S.draft && S.draft.refill){
+    let guard = 0;
+    while(S.phase === "draft" && guard++ < 400){
+      if(S.draft.qi >= S.draft.queue.length){ finishRefill(); return; }
+      const picker = S.draft.queue[S.draft.qi];
+      if(S.owners[picker].picks.length >= 13){ S.draft.qi++; continue; }
+      if(picker === 0) return;
+      const id = aiChoose(picker);
+      if(id) applyPick(picker, id);
+      S.draft.qi++;
+    }
+    return;
+  }
   let guard = 0;
   while(S.phase === "draft" && guard++ < 400){
     if(S.draft.round > 13 || S.owners.every(o => o.picks.length >= 13)){ finishDraft(); return; }
@@ -312,11 +333,12 @@ function playerPick(playerId){
   if(S.phase !== "draft" || currentPicker() !== 0) return false;
   if(S.owners[0].picks.length >= 13) return false;
   if(S.taken[playerId] !== undefined) return false;
-  applyPick(0, playerId); stepTurn(); advanceDraft(); save(); return true;
+  if(S.retired.includes(playerId)) return false;
+  applyPick(0, playerId); if(S.draft.refill) S.draft.qi++; else stepTurn(); advanceDraft(); save(); return true;
 }
 function playerAutoPick(){
   if(S.phase !== "draft" || currentPicker() !== 0) return;
-  const id = aiChoose(0); if(id){ applyPick(0, id); stepTurn(); advanceDraft(); save(); }
+  const id = aiChoose(0); if(id){ applyPick(0, id); if(S.draft.refill) S.draft.qi++; else stepTurn(); advanceDraft(); save(); }
 }
 function finishDraft(){
   S.owners.forEach(autoLineup);
@@ -347,10 +369,20 @@ function computeTable(){
   t.sort((x, y) => y.pts - x.pts || (y.pf - y.pa) - (x.pf - x.pa) || y.pf - x.pf);
   return t;
 }
+function recordProd(res){
+  res.spots.forEach(s => {
+    const pa = S.prod[s.a] || (S.prod[s.a] = {pf: 0, pa: 0, apps: 0});
+    pa.pf += s.sa; pa.pa += s.sb; pa.apps++;
+    const pb = S.prod[s.b] || (S.prod[s.b] = {pf: 0, pa: 0, apps: 0});
+    pb.pf += s.sb; pb.pa += s.sa; pb.apps++;
+  });
+}
+function prodRate(id){ const r = S.prod[id]; if(!r || (r.pf + r.pa) === 0) return null; return (r.pf - r.pa) / (r.pf + r.pa); }
 function playFixture(f){
   const A = S.owners[f.a], B = S.owners[f.b];
   const cardsOf = o => o.lineup.map(id => o === S.owners[0] ? fieldCard(id, S.field[id]) : card(id));
   const res = playMatch(cardsOf(A), cardsOf(B), A.fr, B.fr);
+  recordProd(res);
   f.played = true; f.res = res;
   if(f.a === 0 || f.b === 0){
     S.lastMatch = {week: f.week, a: f.a, b: f.b, res, playoff: !!f.playoff};
@@ -466,7 +498,7 @@ function playWeek(){
       const t = computeTable();
       const myRank = t.findIndex(x => x.i === 0) + 1;
       S.history.unshift({season: S.season, champion: S.champion, myRank, myFranchise: S.owners[0].fr});
-      S.phase = "keeper";
+      S.phase = "rollover"; doRollover();
     }
     dropForWeek();
     save(); return true;
@@ -533,6 +565,7 @@ function finishLive(){
   const L = S.live; if(!L) return;
   const f = S.fixtures[L.fi];
   const res = {spots: L.spots, pfA: L.pfA, pfB: L.pfB, wa: L.wa, wb: L.wb, result: L.wa > L.wb ? "A" : L.wb > L.wa ? "B" : "D"};
+  recordProd(res);
   f.played = true; f.res = res;
   S.lastMatch = {a: L.a, b: L.b, res};
   res.spots.forEach((s, i) => { S.spotPF[i] += (f.a === 0 ? s.sa : s.sb); });
@@ -560,14 +593,14 @@ function finishLive(){
     const t = computeTable();
     const myRank = t.findIndex(x => x.i === 0) + 1;
     S.history.unshift({season: S.season, champion: S.champion, myRank, myFranchise: S.owners[0].fr});
-    S.phase = "keeper";
+    S.phase = "rollover"; doRollover();
   }
   S.live = null;
   dropForWeek();
   save();
 }
 
-function freeAgents(){ return POOL.filter(p => S.taken[p.id] === undefined); }
+function freeAgents(){ return POOL.filter(p => S.taken[p.id] === undefined && !S.retired.includes(p.id)); }
 function claimFA(faId, dropId){
   if(S.phase !== "season" && S.phase !== "playoffs") return false;
   if(S.faClaimWeek === S.week) return false;
@@ -593,16 +626,109 @@ function reserveToBench(resId){
   const benchId = me.lineup[10];
   me.lineup[10] = resId; me.reserves[ri] = benchId; save();
 }
-function pickKeeper(playerId){
-  const keepers = S.owners.map((o, i) => {
-    if(i === 0) return playerId;
-    let best = null, bv = -1;
-    o.picks.forEach(id => { const v = total(card(id)); if(v > bv){ bv = v; best = id; } });
-    return best;
-  });
+/* ---------- dynasty ownership: rosters persist across seasons ---------- */
+function fixLineup(o){
+  const inPicks = new Set(o.picks);
+  const lineup = o.lineup.filter(id => inPicks.has(id));
+  const used = new Set(lineup);
+  const counts = {};
+  lineup.forEach(id => counts[card(id).role] = (counts[card(id).role] || 0) + 1);
+  for(const [r, n] of [["OWNER",1],["MANAGER",1],["COACH",1],["CAPTAIN",1],["STARTER",4],["BENCH",3]]){
+    while((counts[r] || 0) < n){
+      const cand = o.picks.find(id => !used.has(id) && card(id).role === r);
+      if(!cand) break;
+      lineup.push(cand); used.add(cand); counts[r] = (counts[r] || 0) + 1;
+    }
+  }
+  for(const id of o.picks){ if(lineup.length >= 11) break; if(!used.has(id)){ lineup.push(id); used.add(id); } }
+  o.lineup = lineup.slice(0, 11);
+  const inLineup = new Set(o.lineup);
+  o.reserves = o.picks.filter(id => !inLineup.has(id));
+}
+function doRollover(){
+  S.lastRetirements = []; S.comebacks = [];
+  for(const o of S.owners){
+    for(const id of [...o.picks]){
+      const rec = S.prod[id];
+      if(rec && rec.apps >= 3){
+        const rate = (rec.pf - rec.pa) / (rec.pf + rec.pa || 1);
+        if(rate < 0){
+          o.picks = o.picks.filter(x => x !== id);
+          o.lineup = o.lineup.filter(x => x !== id);
+          o.reserves = o.reserves.filter(x => x !== id);
+          delete S.taken[id];
+          S.retired.push(id);
+          S.lastRetirements.push({owner: o.name, id, rate: Math.round(rate * 100), pf: rec.pf, pa: rec.pa, apps: rec.apps});
+        }
+      }
+    }
+  }
+  S.prod = {};
+  const needed = S.owners.map(o => Math.max(0, 13 - o.picks.length));
+  const totalNeeded = needed.reduce((a, b) => a + b, 0);
+  let avail = POOL.filter(p => S.taken[p.id] === undefined && !S.retired.includes(p.id)).length;
+  while(avail < totalNeeded && S.retired.length){
+    const back = S.retired.shift();
+    S.comebacks.push(back); avail++;
+  }
+  const rank = computeTable().map(x => x.i);
+  let dir = rank.slice().reverse();
+  const queue = [];
+  const needLeft = needed.slice();
+  let guard = 0;
+  while(needLeft.some(n => n > 0) && guard++ < 40){
+    for(const oi of dir){ if(needLeft[oi] > 0){ queue.push(oi); needLeft[oi]--; } }
+    dir = dir.slice().reverse();
+  }
+  const log = [];
+  if(S.lastRetirements.length) log.push(`${S.lastRetirements.length} card${S.lastRetirements.length > 1 ? "s" : ""} retired on negative production.`);
+  S.comebacks.forEach(id => log.push(`${card(id).name} (${card(id).team}) came out of retirement to fill the league.`));
+  if(!queue.length){ finishRefill(); return; }
+  S.draft = {refill: true, queue, qi: 0, log};
+}
+function startRefill(){
+  if(S.phase !== "rollover" || !S.draft || !S.draft.refill) return false;
+  S.phase = "draft"; advanceDraft(); save(); return true;
+}
+function finishRefill(){
   S.season++;
-  startLeague(S.owners[0].name, S.owners[0].fr, keepers);
+  S.owners.forEach(fixLineup);
+  S.fixtures = makeFixtures(); S.week = 1; S.phase = "season";
+  S.lastMatch = null; S.lastWeekResults = []; S.pointsByWeek = [];
+  S.spotPF = [0,0,0,0,0,0,0,0,0,0,0]; S.faClaimWeek = -1; S.champion = null;
+  S.draft = null;
   save();
+}
+function tradeWith(oi, myId, theirId){
+  if(oi <= 0 || !S.owners[oi]) return {ok: false, msg: "Pick an owner to trade with."};
+  if(S.phase !== "season" && S.phase !== "playoffs") return {ok: false, msg: "Trades happen during the season."};
+  if(S.live) return {ok: false, msg: "Not during a live match."};
+  const me = S.owners[0], them = S.owners[oi];
+  if(!me.picks.includes(myId) || !them.picks.includes(theirId)) return {ok: false, msg: "That card is not on that roster."};
+  const mine = card(myId), theirs = card(theirId);
+  if(mine.role !== theirs.role) return {ok: false, msg: "Trades are like for like: same role only."};
+  const duelVs = (x, y) => Math.max(0, x.sco + x.atk + (BEATS[x.type] === y.type ? 10 : 0) - y.def);
+  const myScore = duelVs(mine, theirs), theirScore = duelVs(theirs, mine);
+  if(myScore < theirScore) return {ok: false, msg: `${them.name} declined: head to head, your ${mine.name} scores ${myScore} on their ${theirs.name}, who scores ${theirScore} back. They accept when your card out-duels theirs, ties included.`};
+  const swapIn = (arr, out, inn) => { const i = arr.indexOf(out); if(i >= 0) arr[i] = inn; };
+  swapIn(me.picks, myId, theirId); swapIn(me.lineup, myId, theirId); swapIn(me.reserves, myId, theirId);
+  swapIn(them.picks, theirId, myId); swapIn(them.lineup, theirId, myId); swapIn(them.reserves, theirId, myId);
+  S.taken[myId] = oi; S.taken[theirId] = 0;
+  save();
+  return {ok: true, msg: `Trade done: ${mine.name} to ${them.name}, ${theirs.name} to you.`};
+}
+function releaseCard(id){
+  if(S.phase !== "season" && S.phase !== "playoffs") return false;
+  if(S.live) return false;
+  const me = S.owners[0];
+  if(!me.picks.includes(id)) return false;
+  if(me.picks.length <= 11) return false;
+  me.picks = me.picks.filter(x => x !== id);
+  me.lineup = me.lineup.filter(x => x !== id);
+  me.reserves = me.reserves.filter(x => x !== id);
+  delete S.taken[id];
+  fixLineup(me);
+  save(); return true;
 }
 function resetAll(){
   const keep = {founder: S.founder, seatCode: S.seatCode, coll: S.coll, shine: S.shine, superNums: S.superNums, admin: S.admin, grades: S.grades};
@@ -638,7 +764,7 @@ function grantCard(playerId, tier){
   save(); return true;
 }
 function adminSimToPlayoffs(){ let g = 0; while(S.phase === "season" && g++ < 10) playWeek(); }
-function adminFinishSeason(){ let g = 0; while((S.phase === "season" || S.phase === "playoffs") && g++ < 16) playWeek(); }
+function adminFinishSeason(){ const s0 = S.season; let g = 0; while((S.phase === "season" || S.phase === "playoffs") && S.season === s0 && g++ < 16) playWeek(); }
 function adminWipeCollection(){ S.coll = {}; S.shine = 0; S.field = {}; S.superNums = {}; S.lastDrop = null; S.grades = {}; save(); }
 function deleteOwner(i){
   if(i === 0 || !S.owners[i]) return false;
@@ -646,7 +772,7 @@ function deleteOwner(i){
   const o = S.owners[i];
   o.picks.forEach(id => { delete S.taken[id]; });
   const need = Object.assign({}, QUOTA);
-  const sorted = POOL.filter(p => S.taken[p.id] === undefined).slice().sort((x, y) => total(x) - total(y));
+  const sorted = POOL.filter(p => S.taken[p.id] === undefined && !S.retired.includes(p.id)).slice().sort((x, y) => total(x) - total(y));
   const picks = [];
   for(const p of sorted){ if(picks.length >= 13) break; if(need[p.role] > 0){ need[p.role]--; picks.push(p.id); S.taken[p.id] = i; } }
   for(const p of sorted){ if(picks.length >= 13) break; if(S.taken[p.id] === undefined){ picks.push(p.id); S.taken[p.id] = i; } }
@@ -659,7 +785,8 @@ return {POOL, TEAMS, HOMES, WHEEL, BEATS, SPOTS, QUOTA, BYID, card, total, playM
   get S(){ return S; }, set S(v){ S = v; }, newState, save, load, startLeague, currentPicker, needsOf, roleCounts,
   playerPick, playerAutoPick, aiChoose, playWeek, computeTable, freeAgents, claimFA, swapLineup, reserveToBench,
   startWeek, placeLive, autoPlaceLive, simLive, liveHand, completeLive,
-  pickKeeper, resetAll, draftOrder, validSeatCode, redeemSeat, reflected, fieldCard, setField, giveDrop, rollDrop, collectorScore,
+  resetAll, draftOrder, validSeatCode, redeemSeat, reflected, fieldCard, setField, giveDrop, rollDrop, collectorScore,
+  prodRate, doRollover, startRefill, tradeWith, releaseCard,
   gradeOf, gradeRec, cardValue, GRADE_AT,
   validAdminCode, redeemAdmin, grantCard, adminSimToPlayoffs, adminFinishSeason, adminWipeCollection, deleteOwner};
 })();
@@ -701,7 +828,7 @@ function myRecord(){
 }
 function render(){
   const s = S();
-  const phaseName = {setup:"Sign up", draft:"The Draft", season:"Season", playoffs:"Playoffs", keeper:"Season over"}[s.phase] || s.phase;
+  const phaseName = {setup:"Sign up", draft:"The Draft", season:"Season", playoffs:"Playoffs", rollover:"Season over"}[s.phase] || s.phase;
   $("statusBar").innerHTML =
     `<span class="chip">Season <b>${s.season}</b></span>` +
     `<span class="chip">${phaseName}${s.phase==="season" ? " &middot; Week <b>" + s.week + "</b>" : ""}${s.phase==="playoffs" ? " &middot; Week <b>" + s.week + "</b>" : ""}</span>` +
@@ -782,13 +909,20 @@ function viewDraft(){
   const myTurn = picker === 0 && s.phase === "draft";
   const needs = CC.needsOf(s.owners[0]);
   const needTxt = Object.keys(CC.QUOTA).filter(r => needs[r] > 0).map(r => `${r} x${needs[r]}`).join(" &middot; ") || "Lineup full: drafting reserves";
-  const avail = CC.POOL.filter(p => s.taken[p.id] === undefined)
+  const avail = CC.POOL.filter(p => s.taken[p.id] === undefined && !(s.retired || []).includes(p.id))
     .filter(p => draftFilter === "ALL" || p.role === draftFilter)
     .sort((a,b) => CC.total(b) - CC.total(a)).slice(0, 40);
   const myPicks = s.owners[0].picks.map(CC.card);
-  return `<div class="card"><h2>The Draft: Season ${s.season}</h2>
+  const refill = !!s.draft.refill;
+  const spotsLeft = 13 - s.owners[0].picks.length;
+  const head = refill
+    ? `<h2>Refill Draft: Season ${s.season + 1}</h2>
+  <p>${s.phase === "draft" ? (myTurn ? `<span class="win">YOUR PICK. You have ${spotsLeft} open spot${spotsLeft === 1 ? "" : "s"}.</span>` : `${esc(s.owners[picker].name)} is picking.`) : "Draft complete."}
+  <br><span class="small">Your roster carried over. This draft only fills open spots, worst record first, snake order. You still need: ${needTxt}.</span></p>`
+    : `<h2>The Draft: Season ${s.season}</h2>
   <p>${s.phase === "draft" ? (myTurn ? `<span class="win">Round ${s.draft.round} of 13: YOUR PICK.</span>` : `Round ${s.draft.round} of 13: ${esc(s.owners[picker].name)} is picking.`) : "Draft complete."}
-  <br><span class="small">You still need: ${needTxt}. Snake order: the pod drafts in turns, then reverses.</span></p>
+  <br><span class="small">You still need: ${needTxt}. Snake order: the pod drafts in turns, then reverses.</span></p>`;
+  return `<div class="card">${head}
   <div class="btnrow"><button class="btn" ${myTurn ? "" : "disabled"} onclick="autoPick()">AUTO PICK</button>
   <button class="btn alt" ${s.phase === "draft" ? "" : "disabled"} onclick="autoRest()">AUTO DRAFT THE REST</button></div>
   <div class="filters">${["ALL","OWNER","MANAGER","COACH","CAPTAIN","STARTER","BENCH"].map(f => `<button class="${draftFilter===f?"on":""}" onclick="draftFilter='${f}';render()">${f}</button>`).join("")}</div>
@@ -825,6 +959,7 @@ function viewRoster(){
     ctl += tierCtl(p);
     const grF = CC.gradeRec(p.id, s.field[p.id] || "base");
     if(grF.apps) ctl += `<div class="small" style="margin-top:2px">Fielded version: Grade ${CC.gradeOf(grF.gp)}/10 &middot; ${grF.gp} grade pts &middot; ${grF.apps} matches</div>`;
+    ctl += releaseBtn(p.id);
     return playerRow(CC.fieldCard(p.id, s.field[p.id]), CC.SPOTS[i], ctl);
   }).join("");
   const res = me.reserves.map(CC.card);
@@ -833,10 +968,34 @@ function viewRoster(){
   <p class="small">Spot order is strategy: duels run top to bottom, Owner to Bench 3. Move Starters and Bench pieces with the arrows to hunt matchups. Staff bonuses: ${modBits.join(" &middot; ") || "none"}. Four or more players from one team in your eleven earn chemistry: +2 to every stat. Your own franchise's players get +3 to their best stat.</p>
   <table><tr><th>Spot</th><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>${rows}</table>
   <h3>Reserves</h3>
-  <table>${res.map(p => playerRow(p, "RES", `<button class="btn alt" style="padding:4px 10px" onclick="CC.reserveToBench('${p.id}');render()">TO BENCH</button>` + tierCtl(p))).join("") || '<tr><td class="small">No reserves.</td></tr>'}</table></div>
+  <table>${res.map(p => playerRow(p, "RES", `<button class="btn alt" style="padding:4px 10px" onclick="CC.reserveToBench('${p.id}');render()">TO BENCH</button>` + tierCtl(p) + releaseBtn(p.id))).join("") || '<tr><td class="small">No reserves.</td></tr>'}</table></div>
   ${fas.length ? `<div class="card"><h2>Free Agents</h2><p class="small">One claim per week. A claim swaps the free agent in for your first reserve (use TO BENCH to move him up). ${s.faClaimWeek === s.week ? "You have claimed this week." : ""}</p>
   <table><tr><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>
-  ${fas.map(p => playerRow(p, p.role, (s.faClaimWeek !== s.week && res.length) ? `<button class="btn" style="padding:4px 10px" onclick="doClaim('${p.id}')">CLAIM</button>` : "")).join("")}</table></div>` : ""}`;
+  ${fas.map(p => playerRow(p, p.role, (s.faClaimWeek !== s.week && res.length) ? `<button class="btn" style="padding:4px 10px" onclick="doClaim('${p.id}')">CLAIM</button>` : "")).join("")}</table></div>` : ""}` + tradeCardHTML();
+}
+let relArm = "";
+function releaseBtn(id){
+  const ph = S().phase;
+  if(ph !== "season" && ph !== "playoffs") return "";
+  return relArm === id
+    ? `<div style="margin-top:4px"><button class="btn" style="padding:2px 8px;font-size:11px" onclick="doRelease('${id}')">RELEASE: SURE?</button></div>`
+    : `<div style="margin-top:4px"><button class="btn alt" style="padding:2px 8px;font-size:11px" onclick="relArm='${id}';render()">RELEASE</button></div>`;
+}
+function doRelease(id){ relArm = ""; CC.releaseCard(id); render(); }
+let tradeOi = 1, tradeMsg = "";
+function doTrade(){ const r = CC.tradeWith(tradeOi, $("tradeMine").value, $("tradeTheirs").value); tradeMsg = r.msg; render(); }
+function tradeCardHTML(){
+  const s = S(); if(s.phase !== "season" && s.phase !== "playoffs") return "";
+  const me = s.owners[0]; if(!me || !me.picks.length) return "";
+  if(tradeOi < 1 || tradeOi >= s.owners.length) tradeOi = 1;
+  const opt = p => `<option value="${p.id}">${esc(p.name)} (${p.role}, total ${CC.total(p)})</option>`;
+  return `<div class="card"><h2>Trades</h2>
+  <p class="small">Your cards are yours until you trade, release, or they retire. Trades are like for like, same role only, and the other owner accepts when your card out-duels theirs head to head: Scoring + Attack (type advantage counts) against their Defense, both ways, ties accepted. No luck in it.</p>
+  <p>Your card<br><select id="tradeMine" style="width:100%;padding:8px;margin:4px 0">${me.picks.map(CC.card).map(opt).join("")}</select></p>
+  <p>Trade with<br><select id="tradeOwner" style="width:100%;padding:8px;margin:4px 0" onchange="tradeOi=Number(this.value);render()">${s.owners.slice(1).map((o, i) => `<option value="${i + 1}" ${tradeOi === i + 1 ? "selected" : ""}>${esc(o.name)} (${esc(o.fr)})</option>`).join("")}</select></p>
+  <p>Their card<br><select id="tradeTheirs" style="width:100%;padding:8px;margin:4px 0">${s.owners[tradeOi].picks.map(CC.card).map(opt).join("")}</select></p>
+  <div class="btnrow"><button class="btn" onclick="doTrade()">PROPOSE TRADE</button></div>
+  ${tradeMsg ? `<p>${esc(tradeMsg)}</p>` : ""}</div>`;
 }
 function doClaim(faId){ const me = S().owners[0]; if(me.reserves.length && CC.claimFA(faId, me.reserves[0])) render(); }
 
@@ -959,11 +1118,16 @@ function matchDetailHTML(){
 }
 function viewTable(){
   const s = S();
-  if(s.phase === "keeper"){
-    const me = s.owners[0];
-    return `<div class="card"><h2>Season ${s.season - 0} is over</h2>
-    <p>Champion: <b>${esc(s.champion || "")}</b>. Pick your one keeper: he stays on your roster for next season's draft, off the board for everyone else.</p>
-    <table>${me.picks.map(CC.card).map(p => playerRow(p, p.role, `<button class="btn" style="padding:4px 10px" onclick="doKeeper('${p.id}')">KEEP</button>`)).join("")}</table></div>` + historyHTML();
+  if(s.phase === "rollover"){
+    const rets = s.lastRetirements || [];
+    const myRets = rets.filter(r => r.owner === s.owners[0].name);
+    const retRows = rets.map(r => { const p = CC.card(r.id); return `<tr><td>${esc(r.owner)}</td><td><b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${p.team}</span></td><td class="num">${r.pf}</td><td class="num">${r.pa}</td><td class="num">${r.apps}</td><td class="num"><b>${r.rate}%</b></td></tr>`; }).join("");
+    return `<div class="card"><h2>Season ${s.season} is over</h2>
+    <p>Champion: <b>${esc(s.champion || "")}</b>. Your roster is yours: every card you hold carries into next season. The only cards that left are the retirements below: a card that played at least 3 matches and finished with a negative production rate (points scored minus points conceded at its spots) hangs it up, and its spot opens.</p>
+    ${rets.length ? `<h3>Retirements</h3><table><tr><th>Owner</th><th>Card</th><th class="num">Scored</th><th class="num">Conceded</th><th class="num">Matches</th><th class="num">Rate</th></tr>${retRows}</table>${myRets.length ? `<p class="small">You lost ${myRets.length} card${myRets.length > 1 ? "s" : ""} to retirement. Your Gallery copies stay yours as collectibles.</p>` : ""}` : `<p>No retirements this season: every producing card held its rate at zero or better.</p>`}
+    ${(s.comebacks || []).length ? `<p class="small">Coming out of retirement to fill the league: ${s.comebacks.map(id => esc(CC.card(id).name)).join(", ")}.</p>` : ""}
+    <p>Next: the refill draft. Owners draft only their open spots, worst record first, snake order, until every roster is back to 13.</p>
+    <div class="btnrow"><button class="btn" onclick="doStartRefill()">START THE REFILL DRAFT</button></div></div>` + historyHTML();
   }
   const t = CC.computeTable();
   const canPlay = s.phase === "season" || s.phase === "playoffs";
@@ -994,7 +1158,7 @@ function historyHTML(){
   ${s.history.map(h => `<tr><td>${h.season}</td><td>${esc(h.champion)}</td><td>${h.myRank} of 8</td><td>${h.myFranchise}</td></tr>`).join("")}</table></div>`;
 }
 function doPlayWeek(){ const r = CC.startWeek(); if(r === "live"){ TAB = "match"; } render(); }
-function doKeeper(id){ CC.pickKeeper(id); TAB = "draft"; render(); }
+function doStartRefill(){ if(CC.startRefill()){ TAB = "draft"; } render(); }
 
 /* ---------- graphs ---------- */
 function viewGraphs(){
@@ -1126,7 +1290,8 @@ function viewHow(){
   <h3>3. The duel</h3><p class="small">Your match plays card by card. At each spot, Owner down to Bench 3, their card shows first, then you place one of your remaining cards against it. A player scores: <b>Scoring + Attack - the opponent's Defense</b> (never below zero). Higher score takes the spot. Most spots takes the match. Placement is the strategy: hold your type counters for the spots where they bite. Pure stats: no dice, no luck, the same placements always give the same result. Auto-place and sim are there when you want the week played for you.</p>
   <h3>4. Types</h3><p class="small">Five types in a wheel: BRUISER beats TRICKSTER beats WALL beats SNIPER beats SHOWMAN beats BRUISER. Beating your opposite number's type is worth +10 Attack in that duel.</p>
   <h3>5. Fair by design</h3><p class="small">Every card at the same spot is built on the same stat budget: Captains 240, Starters 215, Bench 185, staff lower with team-wide abilities instead. Money buys options, never power. Staff cards bend the whole team: a Coach can add Attack to everyone, an Owner can supercharge the Captain. Four or more players from one franchise in your eleven earn chemistry, +2 to every stat, and your own franchise's players get +3 to their best stat. Team effects switch on as cards are played: a staff bonus counts only from the spot where that staff card is placed, and chemistry needs four same-team cards actually played, so in a placement match, when you play your staff is a real decision.</p>
-  <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. When the season ends you keep one player, and the league redrafts. Your record lands on the one public table with every other owner.</p>
+  <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. Your record lands on the one public table with every other owner.</p>
+  <h3>7. Dynasty: your cards are yours</h3><p class="small">There is no redraft. The roster you build stays yours across seasons. A card leaves only three ways. Trade: like for like, same role, from MY ROSTER; the other owner accepts when your card out-duels theirs head to head, ties included. Release: cut a card from MY ROSTER any time in the season to open a spot. Retirement: every card carries a production rate, its points scored minus points conceded at its spots; play at least 3 matches in a season and finish below 0% and the card retires at rollover, its spot opens, and it leaves the pod pool (your Gallery copy stays yours as a collectible). At rollover the league holds a short refill draft, worst record first, snake order, and owners draft only their open spots back to 13. If the pool ever runs thin, retired cards can come out of retirement to fill the league.</p>
   <h3>7. Collecting: reflections, epics and supers</h3><p class="small">Every match you play can drop a card into your Gallery: wins drop 35% of the time, draws 30%, losses 25%. Most drops are base copies. About one in five drops is an EPIC REFLECTION: the same player with his Attack and Scoring mirrored, the same stat total in a new shape. About one in thirty is a SUPER REFLECTION: mirrored, with a stronger ability (Ability+), numbered from an edition of 25. Duplicates melt into Shine. Reflections are earned by playing, never sold: money buys your seat, never power. To play one, open MY ROSTER and use the Version buttons (BASE / EPIC / SUPER) on his row, in the eleven or in the reserves; the drop card itself also carries a FIELD button when he is on your roster. A reflection only plays for a player who is on your roster: if another owner holds him, or he is a free agent you have not claimed, the reflection waits in your Gallery. Completing all eleven base cards of a team pays +50 collector points.</p></div>`;
 }
 
