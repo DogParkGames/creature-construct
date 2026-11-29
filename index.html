@@ -61,7 +61,11 @@ input[type=text]{background:var(--panel2);border:1px solid var(--line);border-ra
 .feed div{padding:3px 0;border-bottom:1px solid #232838}
 .feed div:last-child{border-bottom:none}
 .win{color:var(--good);font-weight:bold}.loss{color:var(--bad);font-weight:bold}.draw{color:var(--gold);font-weight:bold}
-canvas{width:100%;background:#0c0e13;border:1px solid var(--line);border-radius:10px}
+canvas{width:100%;height:auto;background:#0c0e13;border:1px solid var(--line);border-radius:10px}
+.slidebox{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;max-width:100%;border:1px solid var(--line);border-radius:8px}
+.slidebox table{width:100%;min-width:540px}
+input[type=text]{min-width:0}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:9px 10px;font-size:14px}
 .spotlbl{font-size:11px;color:var(--dim);letter-spacing:.05em}
 .kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:12px}
 footer{color:var(--dim);font-size:12px;text-align:center;padding:18px 10px 30px}
@@ -173,7 +177,7 @@ function playMatch(lineupA, lineupB, frA, frB){
 }
 
 /* ---------- state ---------- */
-function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}}; }
+function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false}; }
 const SEAT_ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function validSeatCode(code){
   if(!code) return false;
@@ -458,15 +462,47 @@ function pickKeeper(playerId){
   save();
 }
 function resetAll(){
-  const keep = {founder: S.founder, seatCode: S.seatCode, coll: S.coll, shine: S.shine, superNums: S.superNums};
+  const keep = {founder: S.founder, seatCode: S.seatCode, coll: S.coll, shine: S.shine, superNums: S.superNums, admin: S.admin};
   S = newState(); Object.assign(S, keep); save();
   if(typeof render === "function") render();
 }
 
+/* ---------- owner admin ---------- */
+function validAdminCode(code){
+  if(!code) return false;
+  const c = String(code).trim().toUpperCase();
+  if(!c.startsWith("ADMIN-") || c.length !== 12) return false;
+  const body = c.slice(6, 11), chk = c[11];
+  let sum = 0;
+  for(const ch of body){ const i = SEAT_ALPH.indexOf(ch); if(i < 0) return false; sum += i; }
+  return SEAT_ALPH[(sum * 263 + 7) % 31] === chk;
+}
+function redeemAdmin(code){
+  if(S.admin) return false;
+  if(!validAdminCode(code)) return false;
+  S.admin = true; save(); return true;
+}
+function grantCard(playerId, tier){
+  const c = S.coll[playerId] || (S.coll[playerId] = {c:0, epic:0, super:0});
+  if(tier === "base"){ c.c = 1; }
+  else if(tier === "epic"){ c.c = 1; c.epic = 1; }
+  else if(tier === "super"){
+    if(c.super) return false;
+    const next = (S.superNums[playerId] || 0) + 1;
+    if(next > 25) return false;
+    S.superNums[playerId] = next; c.c = 1; c.super = next;
+  }
+  save(); return true;
+}
+function adminSimToPlayoffs(){ let g = 0; while(S.phase === "season" && g++ < 10) playWeek(); }
+function adminFinishSeason(){ let g = 0; while((S.phase === "season" || S.phase === "playoffs") && g++ < 16) playWeek(); }
+function adminWipeCollection(){ S.coll = {}; S.shine = 0; S.field = {}; S.superNums = {}; S.lastDrop = null; save(); }
+
 return {POOL, TEAMS, HOMES, WHEEL, BEATS, SPOTS, QUOTA, BYID, card, total, playMatch, staffMods, chemTeams, effStats, duel,
   get S(){ return S; }, set S(v){ S = v; }, newState, save, load, startLeague, currentPicker, needsOf, roleCounts,
   playerPick, playerAutoPick, aiChoose, playWeek, computeTable, freeAgents, claimFA, swapLineup, reserveToBench,
-  pickKeeper, resetAll, draftOrder, validSeatCode, redeemSeat, reflected, fieldCard, setField, giveDrop, rollDrop, collectorScore};
+  pickKeeper, resetAll, draftOrder, validSeatCode, redeemSeat, reflected, fieldCard, setField, giveDrop, rollDrop, collectorScore,
+  validAdminCode, redeemAdmin, grantCard, adminSimToPlayoffs, adminFinishSeason, adminWipeCollection};
 })();
 (typeof window !== "undefined" ? window : globalThis).CC = CC;
 
@@ -500,27 +536,41 @@ function render(){
   if(s.phase === "setup") tabs.push(["start","START"]);
   if(s.phase === "draft") tabs.push(["draft","THE DRAFT"]);
   if(s.owners.length && s.phase !== "setup") tabs.push(["roster","MY ROSTER"],["gallery","GALLERY"],["table","THE TABLE"],["graphs","GRAPHS"]);
+  if(s.admin) tabs.push(["admin","ADMIN"]);
   tabs.push(["league","THE LEAGUE"],["how","HOW TO PLAY"]);
   if(!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
   $("tabBar").innerHTML = tabs.map(t => `<button class="${TAB===t[0]?"on":""}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join("");
-  const views = {start: viewSetup, draft: viewDraft, roster: viewRoster, gallery: viewGallery, table: viewTable, graphs: viewGraphs, league: viewLeague, how: viewHow};
-  $("main").innerHTML = (views[TAB] || viewHow)();
+  const views = {start: viewSetup, draft: viewDraft, roster: viewRoster, gallery: viewGallery, table: viewTable, graphs: viewGraphs, league: viewLeague, how: viewHow, admin: viewAdmin};
+  $("main").innerHTML = (views[TAB] || viewHow)().replace(/<table>/g, '<div class="slidebox"><table>').replace(/<\/table>/g, "</table></div>");
   if(TAB === "graphs") drawGraphs();
 }
 function setTab(t){ TAB = t; render(); window.scrollTo(0,0); }
 
 /* ---------- seat ---------- */
-let seatMsg = "";
+let seatMsg = "", adminMsg = "";
+function adminRow(){
+  const s = S();
+  if(s.admin) return `<p class="small" style="margin-top:10px">Owner admin is unlocked on this device. See the ADMIN tab.</p>`;
+  return `<p class="small" style="margin-top:10px">Owner admin:</p>
+  <div style="display:flex;gap:8px"><input type="text" id="adminCode" placeholder="ADMIN-XXXXXX" style="flex:1"><button class="btn alt" onclick="doRedeemAdmin()">UNLOCK ADMIN</button></div>
+  ${adminMsg ? `<p class="small" style="color:var(--gold)">${esc(adminMsg)}</p>` : ""}`;
+}
+function doRedeemAdmin(){
+  const v = ($("adminCode") || {}).value || "";
+  if(CC.redeemAdmin(v)){ adminMsg = "Admin unlocked. The ADMIN tab is yours."; }
+  else adminMsg = "That admin code does not check out.";
+  render();
+}
 function seatCard(){
   const s = S();
-  if(s.founder) return `<div class="card"><h2>Founder Seat</h2><p class="small">You hold a Founder Seat (${esc(s.seatCode)}). Your seat is your place in the league: when public pods open, this code is your ticket in.</p></div>`;
+  if(s.founder) return `<div class="card"><h2>Founder Seat</h2><p class="small">You hold a Founder Seat (${esc(s.seatCode)}). Your seat is your place in the league: when public pods open, this code is your ticket in.</p>${adminRow()}</div>`;
   return `<div class="card"><h2>Founder Seat: $5</h2>
   <p class="small">Your seat is the only product: one place in a draft pod, your drafted roster of eleven, the full season and the playoff bracket on the public table. Founder price, $5 one time. Buy it, and your seat code arrives by email.</p>
   <div class="btnrow"><a class="btn og" href="${SEAT_LINK}" target="_blank" rel="noopener" style="text-decoration:none">BUY YOUR SEAT: $5</a></div>
   <p class="small">Already bought? Enter your seat code:</p>
   <div style="display:flex;gap:8px"><input type="text" id="seatCode" placeholder="SEAT-XXXXXX" style="flex:1"><button class="btn" onclick="doRedeemSeat()">REDEEM</button></div>
   ${seatMsg ? `<p class="small" style="color:var(--gold)">${esc(seatMsg)}</p>` : ""}
-  <p class="small">Founder testing: the draft below is open while public pods form.</p></div>`;
+  <p class="small">Founder testing: the draft below is open while public pods form.</p>${adminRow()}</div>`;
 }
 function doRedeemSeat(){
   const v = ($("seatCode") || {}).value || "";
@@ -762,6 +812,53 @@ function drawGraphs(){
       c.fillStyle = "#9aa5b1"; c.fillText(["OWN","MGR","COA","CAP","S1","S2","S3","S4","B1","B2","B3"][i], pad + 6 + i * bw, H - pad + 16);
     });
   }
+}
+
+/* ---------- admin ---------- */
+let admMsg = "", admArmReset = false, admArmWipe = false;
+function doAdminGrant(){
+  const id = ($("admPlayer") || {}).value, tier = ($("admTier") || {}).value;
+  const p = CC.card(id);
+  admMsg = CC.grantCard(id, tier) ? `Granted: ${p.name} (${tier.toUpperCase()}).` : `Could not grant ${p.name} (${tier.toUpperCase()}): already owned or edition full.`;
+  render();
+}
+function doAdminRandom(tier){
+  for(let i = 0; i < 30; i++){
+    const p = CC.POOL[Math.floor(Math.random() * CC.POOL.length)];
+    const c = S().coll[p.id];
+    if(tier === "super" && c && c.super) continue;
+    if(tier === "epic" && c && c.epic) continue;
+    if(CC.grantCard(p.id, tier)){ admMsg = `Granted a random ${tier.toUpperCase()}: ${p.name} (${p.team}).`; render(); return; }
+  }
+  admMsg = "No grantable card found in 30 tries.";
+  render();
+}
+function viewAdmin(){
+  const s = S();
+  const counts = {base:0, epic:0, super:0};
+  Object.values(s.coll).forEach(c => { if(c.c) counts.base++; if(c.epic) counts.epic++; if(c.super) counts.super++; });
+  const opts = CC.POOL.map(p => `<option value="${p.id}">${esc(p.name)}: ${p.team} ${p.role}</option>`).join("");
+  return `<div class="card"><h2>Owner Admin</h2>
+  <p class="small">Your testing controls. Save summary: Season ${s.season} &middot; phase ${esc(s.phase)} &middot; week ${s.week} &middot; collection base ${counts.base}, epics ${counts.epic}, supers ${counts.super} &middot; Shine ${s.shine} &middot; founder ${s.founder ? "yes" : "no"}.</p>
+  ${admMsg ? `<p class="small" style="color:var(--gold)">${esc(admMsg)}</p>` : ""}
+  <h3>Reset</h3>
+  <p class="small">Reset the league back to the franchise pick. Your collection, founder seat and admin stay.</p>
+  <div class="btnrow">${admArmReset
+    ? `<button class="btn og" onclick="CC.resetAll()">TAP AGAIN TO CONFIRM RESET</button><button class="btn alt" onclick="admArmReset=false;render()">Cancel</button>`
+    : `<button class="btn" onclick="admArmReset=true;render()">RESET MY LEAGUE</button>`}</div>
+  <h3>Grant a card (testing)</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="admPlayer" style="flex:2;min-width:160px">${opts}</select>
+  <select id="admTier" style="flex:1;min-width:90px"><option value="base">Base</option><option value="epic">Epic</option><option value="super">Super</option></select>
+  <button class="btn" onclick="doAdminGrant()">GRANT</button></div>
+  <div class="btnrow"><button class="btn alt" onclick="doAdminRandom('epic')">GRANT RANDOM EPIC</button><button class="btn alt" onclick="doAdminRandom('super')">GRANT RANDOM SUPER</button></div>
+  <h3>Season tools</h3>
+  <div class="btnrow"><button class="btn alt" onclick="CC.adminSimToPlayoffs();TAB='table';render()">SIM TO PLAYOFFS</button><button class="btn alt" onclick="CC.adminFinishSeason();TAB='table';render()">FINISH SEASON</button></div>
+  <h3>Collection</h3>
+  <p class="small">Wipe the collection, Shine and fielded reflections for a clean collecting test. The league and your seat stay.</p>
+  <div class="btnrow">${admArmWipe
+    ? `<button class="btn og" onclick="CC.adminWipeCollection();admArmWipe=false;admMsg='Collection wiped.';render()">TAP AGAIN TO CONFIRM WIPE</button><button class="btn alt" onclick="admArmWipe=false;render()">Cancel</button>`
+    : `<button class="btn" onclick="admArmWipe=true;render()">WIPE COLLECTION</button>`}</div>
+  </div>`;
 }
 
 /* ---------- league & how ---------- */
