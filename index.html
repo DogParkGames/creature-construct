@@ -204,7 +204,7 @@ function playMatch(lineupA, lineupB, frA, frB){
 }
 
 /* ---------- state ---------- */
-function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false, live:null, grades:{}, prod:{}, retired:[], lastRetirements:[], comebacks:[]}; }
+function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false, live:null, grades:{}, prod:{}, prodPrev:{}, retired:[], lastRetirements:[], comebacks:[]}; }
 const SEAT_ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function validSeatCode(code){
   if(!code) return false;
@@ -227,7 +227,7 @@ const store = {
   del(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
 };
 function save(){ store.set(JSON.stringify(S)); }
-function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); if(S.live === undefined) S.live = null; if(S.admin === undefined) S.admin = false; if(S.grades === undefined) S.grades = {}; if(S.prod === undefined) S.prod = {}; if(S.retired === undefined) S.retired = []; if(S.lastRetirements === undefined) S.lastRetirements = []; if(S.comebacks === undefined) S.comebacks = []; return true; } catch(e){} } return false; }
+function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); if(S.live === undefined) S.live = null; if(S.admin === undefined) S.admin = false; if(S.grades === undefined) S.grades = {}; if(S.prod === undefined) S.prod = {}; if(S.prodPrev === undefined) S.prodPrev = {}; if(S.retired === undefined) S.retired = []; if(S.lastRetirements === undefined) S.lastRetirements = []; if(S.comebacks === undefined) S.comebacks = []; return true; } catch(e){} } return false; }
 
 function startLeague(playerName, franchise){
   const others = TEAMS.filter(t => t !== franchise);
@@ -237,7 +237,7 @@ function startLeague(playerName, franchise){
   HOUSE.forEach((n, i) => S.owners.push({name: n, fr: others[i], picks: [], lineup: [], reserves: []}));
   S.taken = {}; S.fixtures = []; S.week = 0; S.lastMatch = null; S.lastWeekResults = []; S.lastDrop = null;
   S.pointsByWeek = []; S.spotPF = [0,0,0,0,0,0,0,0,0,0,0]; S.faClaimWeek = -1; S.champion = null;
-  S.season = 1; S.prod = {}; S.retired = []; S.lastRetirements = []; S.comebacks = []; S.live = null;
+  S.season = 1; S.prod = {}; S.prodPrev = {}; S.retired = []; S.lastRetirements = []; S.comebacks = []; S.live = null;
   S.draft = {round: 1, turn: 0, log: []};
   S.phase = "draft";
   advanceDraft();
@@ -649,21 +649,24 @@ function doRollover(){
   S.lastRetirements = []; S.comebacks = [];
   for(const o of S.owners){
     for(const id of [...o.picks]){
-      const rec = S.prod[id];
-      if(rec && rec.apps >= 3){
-        const rate = (rec.pf - rec.pa) / (rec.pf + rec.pa || 1);
-        if(rate < 0){
-          o.picks = o.picks.filter(x => x !== id);
-          o.lineup = o.lineup.filter(x => x !== id);
-          o.reserves = o.reserves.filter(x => x !== id);
-          delete S.taken[id];
-          S.retired.push(id);
-          S.lastRetirements.push({owner: o.name, id, rate: Math.round(rate * 100), pf: rec.pf, pa: rec.pa, apps: rec.apps});
+      const cur = S.prod[id], prev = S.prodPrev[id];
+      if(cur && prev){
+        const pf = cur.pf + prev.pf, pa = cur.pa + prev.pa, apps = cur.apps + prev.apps;
+        if(apps >= 3){
+          const rate = (pf - pa) / (pf + pa || 1);
+          if(rate < 0){
+            o.picks = o.picks.filter(x => x !== id);
+            o.lineup = o.lineup.filter(x => x !== id);
+            o.reserves = o.reserves.filter(x => x !== id);
+            delete S.taken[id];
+            S.retired.push(id);
+            S.lastRetirements.push({owner: o.name, id, rate: Math.round(rate * 100), pf, pa, apps});
+          }
         }
       }
     }
   }
-  S.prod = {};
+  S.prodPrev = S.prod; S.prod = {};
   const needed = S.owners.map(o => Math.max(0, 13 - o.picks.length));
   const totalNeeded = needed.reduce((a, b) => a + b, 0);
   let avail = POOL.filter(p => S.taken[p.id] === undefined && !S.retired.includes(p.id)).length;
@@ -683,7 +686,8 @@ function doRollover(){
   const log = [];
   if(S.lastRetirements.length) log.push(`${S.lastRetirements.length} card${S.lastRetirements.length > 1 ? "s" : ""} retired on negative production.`);
   S.comebacks.forEach(id => log.push(`${card(id).name} (${card(id).team}) came out of retirement to fill the league.`));
-  if(!queue.length){ finishRefill(); return; }
+  /* always pause on the rollover screen, even when no spots are open:
+     startRefill then moves straight into the new season */
   S.draft = {refill: true, queue, qi: 0, log};
 }
 function startRefill(){
@@ -1123,8 +1127,8 @@ function viewTable(){
     const myRets = rets.filter(r => r.owner === s.owners[0].name);
     const retRows = rets.map(r => { const p = CC.card(r.id); return `<tr><td>${esc(r.owner)}</td><td><b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${p.team}</span></td><td class="num">${r.pf}</td><td class="num">${r.pa}</td><td class="num">${r.apps}</td><td class="num"><b>${r.rate}%</b></td></tr>`; }).join("");
     return `<div class="card"><h2>Season ${s.season} is over</h2>
-    <p>Champion: <b>${esc(s.champion || "")}</b>. Your roster is yours: every card you hold carries into next season. The only cards that left are the retirements below: a card that played at least 3 matches and finished with a negative production rate (points scored minus points conceded at its spots) hangs it up, and its spot opens.</p>
-    ${rets.length ? `<h3>Retirements</h3><table><tr><th>Owner</th><th>Card</th><th class="num">Scored</th><th class="num">Conceded</th><th class="num">Matches</th><th class="num">Rate</th></tr>${retRows}</table>${myRets.length ? `<p class="small">You lost ${myRets.length} card${myRets.length > 1 ? "s" : ""} to retirement. Your Gallery copies stay yours as collectibles.</p>` : ""}` : `<p>No retirements this season: every producing card held its rate at zero or better.</p>`}
+    <p>Champion: <b>${esc(s.champion || "")}</b>. Your roster is yours: every card you hold carries into next season. The only cards that left are the retirements below: a card is judged over its last two seasons, and only if it produced in both, played at least 3 matches across them, and finished with a negative combined production rate (points scored minus points conceded at its spots) does it hang it up. One bad season never retires anyone.</p>
+    ${rets.length ? `<h3>Retirements</h3><table><tr><th>Owner</th><th>Card</th><th class="num">Scored</th><th class="num">Conceded</th><th class="num">Matches</th><th class="num">Rate</th></tr>${retRows}</table><p class="small">Scored, conceded and matches are the card's last two seasons combined.</p>${myRets.length ? `<p class="small">You lost ${myRets.length} card${myRets.length > 1 ? "s" : ""} to retirement. Your Gallery copies stay yours as collectibles.</p>` : ""}` : `<p>No retirements this season: nobody's two season production rate finished below zero.</p>`}
     ${(s.comebacks || []).length ? `<p class="small">Coming out of retirement to fill the league: ${s.comebacks.map(id => esc(CC.card(id).name)).join(", ")}.</p>` : ""}
     <p>Next: the refill draft. Owners draft only their open spots, worst record first, snake order, until every roster is back to 13.</p>
     <div class="btnrow"><button class="btn" onclick="doStartRefill()">START THE REFILL DRAFT</button></div></div>` + historyHTML();
@@ -1291,7 +1295,7 @@ function viewHow(){
   <h3>4. Types</h3><p class="small">Five types in a wheel: BRUISER beats TRICKSTER beats WALL beats SNIPER beats SHOWMAN beats BRUISER. Beating your opposite number's type is worth +10 Attack in that duel.</p>
   <h3>5. Fair by design</h3><p class="small">Every card at the same spot is built on the same stat budget: Captains 240, Starters 215, Bench 185, staff lower with team-wide abilities instead. Money buys options, never power. Staff cards bend the whole team: a Coach can add Attack to everyone, an Owner can supercharge the Captain. Four or more players from one franchise in your eleven earn chemistry, +2 to every stat, and your own franchise's players get +3 to their best stat. Team effects switch on as cards are played: a staff bonus counts only from the spot where that staff card is placed, and chemistry needs four same-team cards actually played, so in a placement match, when you play your staff is a real decision.</p>
   <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. Your record lands on the one public table with every other owner.</p>
-  <h3>7. Dynasty: your cards are yours</h3><p class="small">There is no redraft. The roster you build stays yours across seasons. A card leaves only three ways. Trade: like for like, same role, from MY ROSTER; the other owner accepts when your card out-duels theirs head to head, ties included. Release: cut a card from MY ROSTER any time in the season to open a spot. Retirement: every card carries a production rate, its points scored minus points conceded at its spots; play at least 3 matches in a season and finish below 0% and the card retires at rollover, its spot opens, and it leaves the pod pool (your Gallery copy stays yours as a collectible). At rollover the league holds a short refill draft, worst record first, snake order, and owners draft only their open spots back to 13. If the pool ever runs thin, retired cards can come out of retirement to fill the league.</p>
+  <h3>7. Dynasty: your cards are yours</h3><p class="small">There is no redraft. The roster you build stays yours across seasons. A card leaves only three ways. Trade: like for like, same role, from MY ROSTER; the other owner accepts when your card out-duels theirs head to head, ties included. Release: cut a card from MY ROSTER any time in the season to open a spot. Retirement: every card carries a production rate, its points scored minus points conceded at its spots, judged over its last two seasons. It has to produce in both seasons, play at least 3 matches across them, and finish below 0% over that window; then it retires at rollover, its spot opens, and it leaves the pod pool (your Gallery copy stays yours as a collectible). One bad season never retires anyone. At rollover the league holds a short refill draft, worst record first, snake order, and owners draft only their open spots back to 13. If the pool ever runs thin, retired cards can come out of retirement to fill the league.</p>
   <h3>7. Collecting: reflections, epics and supers</h3><p class="small">Every match you play can drop a card into your Gallery: wins drop 35% of the time, draws 30%, losses 25%. Most drops are base copies. About one in five drops is an EPIC REFLECTION: the same player with his Attack and Scoring mirrored, the same stat total in a new shape. About one in thirty is a SUPER REFLECTION: mirrored, with a stronger ability (Ability+), numbered from an edition of 25. Duplicates melt into Shine. Reflections are earned by playing, never sold: money buys your seat, never power. To play one, open MY ROSTER and use the Version buttons (BASE / EPIC / SUPER) on his row, in the eleven or in the reserves; the drop card itself also carries a FIELD button when he is on your roster. A reflection only plays for a player who is on your roster: if another owner holds him, or he is a free agent you have not claimed, the reflection waits in your Gallery. Completing all eleven base cards of a team pays +50 collector points.</p></div>`;
 }
 
