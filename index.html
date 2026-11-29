@@ -752,12 +752,7 @@ function viewRoster(){
     let ctl = "";
     if(i >= 4 && i <= 7){ if(i > 4) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 7) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
     if(i >= 8){ if(i > 8) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 10) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
-    const coll = s.coll[p.id];
-    if(coll && (coll.epic || coll.super)){
-      const cur = s.field[p.id] || "base";
-      const opts = [["base","BASE"],["epic","EPIC"],["super","SUPER"]].filter(([k]) => k === "base" || (k === "epic" ? coll.epic : coll.super));
-      ctl += `<div style="margin-top:4px">${opts.map(([k, lb]) => `<button class="btn ${cur === k ? "" : "alt"}" style="padding:2px 8px;font-size:11px" onclick="CC.setField('${p.id}','${k}');render()">${lb}</button>`).join(" ")}</div>`;
-    }
+    ctl += tierCtl(p);
     return playerRow(CC.fieldCard(p.id, s.field[p.id]), CC.SPOTS[i], ctl);
   }).join("");
   const res = me.reserves.map(CC.card);
@@ -766,7 +761,7 @@ function viewRoster(){
   <p class="small">Spot order is strategy: duels run top to bottom, Owner to Bench 3. Move Starters and Bench pieces with the arrows to hunt matchups. Staff bonuses: ${modBits.join(" &middot; ") || "none"}. Four or more players from one team in your eleven earn chemistry: +2 to every stat. Your own franchise's players get +3 to their best stat.</p>
   <table><tr><th>Spot</th><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>${rows}</table>
   <h3>Reserves</h3>
-  <table>${res.map(p => playerRow(p, "RES", `<button class="btn alt" style="padding:4px 10px" onclick="CC.reserveToBench('${p.id}');render()">TO BENCH</button>`)).join("") || '<tr><td class="small">No reserves.</td></tr>'}</table></div>
+  <table>${res.map(p => playerRow(p, "RES", `<button class="btn alt" style="padding:4px 10px" onclick="CC.reserveToBench('${p.id}');render()">TO BENCH</button>` + tierCtl(p))).join("") || '<tr><td class="small">No reserves.</td></tr>'}</table></div>
   ${fas.length ? `<div class="card"><h2>Free Agents</h2><p class="small">One claim per week. A claim swaps the free agent in for your first reserve (use TO BENCH to move him up). ${s.faClaimWeek === s.week ? "You have claimed this week." : ""}</p>
   <table><tr><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>
   ${fas.map(p => playerRow(p, p.role, (s.faClaimWeek !== s.week && res.length) ? `<button class="btn" style="padding:4px 10px" onclick="doClaim('${p.id}')">CLAIM</button>` : "")).join("")}</table></div>` : ""}`;
@@ -778,9 +773,28 @@ function dropHTML(){
   const s = S(); const d = s.lastDrop; if(!d) return "";
   const p = CC.card(d.playerId);
   if(d.tier === "shine") return `<div class="card"><h3>Collection drop</h3><p>A duplicate: <b>${esc(p.name)}</b> (${p.team}) melted down into <b style="color:var(--gold)">+${d.shine} Shine</b>. Your Shine: ${s.shine}.</p></div>`;
-  if(d.tier === "super"){ const r = CC.reflected(p); return `<div class="card" style="border-color:var(--gold)"><h3 style="color:var(--gold)">SUPER REFLECTION DROP</h3><p><b>${esc(p.name)}</b> (${p.team}, ${p.role}) &middot; <b style="color:var(--gold)">No. ${d.num} of 25</b><br><span class="small">Reflected stats: ATK ${r.atk} &middot; DEF ${r.def} &middot; SCO ${r.sco}, with Ability+. Field him from MY ROSTER. See him in the GALLERY.</span></p></div>`; }
-  if(d.tier === "epic"){ const r = CC.reflected(p); return `<div class="card" style="border-color:#c792ea"><h3 style="color:#c792ea">EPIC REFLECTION DROP</h3><p><b>${esc(p.name)}</b> (${p.team}, ${p.role})<br><span class="small">Reflected stats: ATK ${r.atk} &middot; DEF ${r.def} &middot; SCO ${r.sco}. Field him from MY ROSTER. See him in the GALLERY.</span></p></div>`; }
+  if(d.tier === "super" || d.tier === "epic"){
+    const r = CC.reflected(p);
+    const isSuper = d.tier === "super";
+    const me = s.owners[0];
+    const inLineup = me && me.lineup.includes(p.id), inRes = me && me.reserves.includes(p.id);
+    const isFA = s.taken[p.id] === undefined;
+    let guide;
+    if(inLineup) guide = "He is in your eleven right now. Tap the button and his reflection plays in his place, or switch versions any time from MY ROSTER (the BASE / EPIC / SUPER buttons on his row).";
+    else if(inRes) guide = "He is in your reserves. Tap the button to set his reflection, then bring him into the eleven from MY ROSTER with TO LINEUP.";
+    else if(isFA) guide = "He is a free agent, not on your roster yet. Claim him from the free agent list in MY ROSTER (one claim a week) and his reflection comes with him. Until then he waits in your GALLERY.";
+    else guide = "Another owner holds him this season, so his reflection waits in your GALLERY. The day he is on your roster, you can field it from MY ROSTER.";
+    const btn = (inLineup || inRes) ? `<div class="btnrow"><button class="btn ${isSuper ? "og" : ""}" onclick="CC.setField('${p.id}','${d.tier}');render()">FIELD THE ${d.tier.toUpperCase()} NOW</button></div>` : "";
+    return `<div class="card" style="border-color:${isSuper ? "var(--gold)" : "#c792ea"}"><h3 style="color:${isSuper ? "var(--gold)" : "#c792ea"}">${isSuper ? "SUPER" : "EPIC"} REFLECTION DROP</h3><p><b>${esc(p.name)}</b> (${p.team}, ${p.role})${isSuper ? ` &middot; <b style="color:var(--gold)">No. ${d.num} of 25</b>` : ""}<br><span class="small">Reflected stats: ATK ${r.atk} &middot; DEF ${r.def} &middot; SCO ${r.sco}${isSuper ? ", with Ability+" : ""}. ${guide}</span></p>${btn}</div>`;
+  }
   return `<div class="card"><h3>Collection drop</h3><p><b>${esc(p.name)}</b> (${p.team}, ${p.role}) joins your collection. See the GALLERY.</p></div>`;
+}
+function tierCtl(p){
+  const s = S(); const coll = s.coll[p.id];
+  if(!coll || (!coll.epic && !coll.super)) return "";
+  const cur = s.field[p.id] || "base";
+  const opts = [["base","BASE"],["epic","EPIC"],["super","SUPER"]].filter(([k]) => k === "base" || (k === "epic" ? coll.epic : coll.super));
+  return `<div style="margin-top:4px"><span class="small">Version: </span>${opts.map(([k, lb]) => `<button class="btn ${cur === k ? "" : "alt"}" style="padding:2px 8px;font-size:11px" onclick="CC.setField('${p.id}','${k}');render()">${lb}</button>`).join(" ")}</div>`;
 }
 function viewGallery(){
   const s = S();
@@ -1023,7 +1037,7 @@ function viewHow(){
   <h3>4. Types</h3><p class="small">Five types in a wheel: BRUISER beats TRICKSTER beats WALL beats SNIPER beats SHOWMAN beats BRUISER. Beating your opposite number's type is worth +10 Attack in that duel.</p>
   <h3>5. Fair by design</h3><p class="small">Every card at the same spot is built on the same stat budget: Captains 240, Starters 215, Bench 185, staff lower with team-wide abilities instead. Money buys options, never power. Staff cards bend the whole team: a Coach can add Attack to everyone, an Owner can supercharge the Captain. Four or more players from one franchise in your eleven earn chemistry, +2 to every stat, and your own franchise's players get +3 to their best stat.</p>
   <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. When the season ends you keep one player, and the league redrafts. Your record lands on the one public table with every other owner.</p>
-  <h3>7. Collecting: reflections, epics and supers</h3><p class="small">Every match you play can drop a card into your Gallery: wins drop 35% of the time, draws 30%, losses 25%. Most drops are base copies. About one in five drops is an EPIC REFLECTION: the same player with his Attack and Scoring mirrored, the same stat total in a new shape. About one in thirty is a SUPER REFLECTION: mirrored, with a stronger ability (Ability+), numbered from an edition of 25. Duplicates melt into Shine. Reflections are earned by playing, never sold: money buys your seat, never power. Field a reflection from MY ROSTER when its mirrored shape fits your matchup better. Completing all eleven base cards of a team pays +50 collector points.</p></div>`;
+  <h3>7. Collecting: reflections, epics and supers</h3><p class="small">Every match you play can drop a card into your Gallery: wins drop 35% of the time, draws 30%, losses 25%. Most drops are base copies. About one in five drops is an EPIC REFLECTION: the same player with his Attack and Scoring mirrored, the same stat total in a new shape. About one in thirty is a SUPER REFLECTION: mirrored, with a stronger ability (Ability+), numbered from an edition of 25. Duplicates melt into Shine. Reflections are earned by playing, never sold: money buys your seat, never power. To play one, open MY ROSTER and use the Version buttons (BASE / EPIC / SUPER) on his row, in the eleven or in the reserves; the drop card itself also carries a FIELD button when he is on your roster. A reflection only plays for a player who is on your roster: if another owner holds him, or he is a free agent you have not claimed, the reflection waits in your Gallery. Completing all eleven base cards of a team pays +50 collector points.</p></div>`;
 }
 
 /* ---------- boot ---------- */
