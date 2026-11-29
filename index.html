@@ -74,6 +74,31 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:18px 10px 30px}
 .filters button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:4px 11px;font-size:12px;cursor:pointer}
 .filters button.on{background:var(--gold);color:#14161c;border-color:var(--gold)}
 @media (max-width:640px){ th,td{padding:5px 4px;font-size:12.5px} header h1{font-size:21px} }
+.pcard{background:linear-gradient(160deg,#262c3d,#1a1e29);border:2px solid #3c4656;border-radius:12px;padding:8px;width:158px;box-sizing:border-box;color:var(--ink);text-align:left}
+.pcard.epic{border-color:#c792ea}
+.pcard.super{border-color:var(--gold)}
+.pcard .tm{font-size:10px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:5px}
+.pcard .nm{font-weight:bold;font-size:14px;line-height:1.15;margin:3px 0 1px}
+.pcard .rl{font-size:11px;color:var(--dim)}
+.pcard .stats{display:flex;justify-content:space-between;margin:7px 0 5px;border-top:1px solid #3c4656;border-bottom:1px solid #3c4656;padding:5px 2px}
+.pcard .stats div{text-align:center;font-size:9px;letter-spacing:.06em;color:var(--dim)}
+.pcard .stats b{display:block;font-size:17px;color:var(--ink)}
+.pcard .ab2{font-size:11px;line-height:1.35;color:var(--ink)}
+.pcard .gr{font-size:10px;color:var(--gold);margin-top:4px}
+.flipwrap{perspective:700px;width:158px}
+.flipinner{position:relative;transform-style:preserve-3d;animation:flipIn .8s ease both}
+@keyframes flipIn{from{transform:rotateY(180deg)}to{transform:rotateY(0deg)}}
+.face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.back{position:absolute;inset:0;transform:rotateY(180deg)}
+.cardback{background:radial-gradient(circle at 50% 38%,#2b3350,#14161c 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
+.cardback img{width:84px;height:84px}
+.cardback .cbt{font-size:11px;letter-spacing:.18em;color:var(--gold);font-weight:bold}
+.pair{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0}
+.vs{font-weight:bold;color:var(--gold);font-size:13px}
+.spotres{text-align:center;font-size:12px;margin:2px 0 12px}
+.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.hand .pcard{cursor:pointer}
+.hand .pcard:active{border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -489,15 +514,17 @@ function placeLive(id){
   L.pfA += d.sa; L.pfB += d.sb;
   if(d.w === "A") L.wa++; else if(d.w === "B") L.wb++;
   L.placed.push(id);
-  if(L.placed.length >= 11) finishLive(); else save();
+  if(L.placed.length >= 11) L.complete = true;
+  save();
   return true;
 }
+function completeLive(){ if(S.live && S.live.complete) finishLive(); }
 function autoPlaceLive(){
   const hand = S.owners[0].lineup.filter(id => !S.live.placed.includes(id));
   if(hand.length) return placeLive(hand[0]);
   return false;
 }
-function simLive(){ let g = 0; while(S.live && g++ < 12) autoPlaceLive(); }
+function simLive(){ let g = 0; while(S.live && S.live.placed.length < 11 && g++ < 12) autoPlaceLive(); if(S.live && S.live.complete) finishLive(); }
 function finishLive(){
   const L = S.live; if(!L) return;
   const f = S.fixtures[L.fi];
@@ -627,7 +654,7 @@ function deleteOwner(i){
 return {POOL, TEAMS, HOMES, WHEEL, BEATS, SPOTS, QUOTA, BYID, card, total, playMatch, staffMods, chemTeams, effStats, duel,
   get S(){ return S; }, set S(v){ S = v; }, newState, save, load, startLeague, currentPicker, needsOf, roleCounts,
   playerPick, playerAutoPick, aiChoose, playWeek, computeTable, freeAgents, claimFA, swapLineup, reserveToBench,
-  startWeek, placeLive, autoPlaceLive, simLive, liveHand,
+  startWeek, placeLive, autoPlaceLive, simLive, liveHand, completeLive,
   pickKeeper, resetAll, draftOrder, validSeatCode, redeemSeat, reflected, fieldCard, setField, giveDrop, rollDrop, collectorScore,
   gradeOf, gradeRec, cardValue, GRADE_AT,
   validAdminCode, redeemAdmin, grantCard, adminSimToPlayoffs, adminFinishSeason, adminWipeCollection, deleteOwner};
@@ -644,6 +671,23 @@ const teamIdx = t => CC.TEAMS.indexOf(t);
 const chip = t => `<img class="tchip" src="img/team-${String(teamIdx(t)).padStart(2,"0")}.png" alt="">`;
 const typeTag = p => `<span class="type t-${p.type}">${p.type}</span>`;
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+/* ---------- playing-card component (match view) ---------- */
+function cardFaceHTML(p, mine){
+  const tierCls = p.tier === "SUPER" ? " super" : p.tier === "EPIC" ? " epic" : "";
+  const tierTag = p.tier ? ` <span style="color:${p.tier === "SUPER" ? "var(--gold)" : "#c792ea"};font-weight:bold">${p.tier}</span>` : "";
+  let gr = "";
+  if(mine){ const grr = CC.gradeRec(p.id, S().field[p.id] || "base"); if(grr.apps) gr = `<div class="gr">GRADE ${CC.gradeOf(grr.gp)}/10 &middot; ${grr.gp} PTS</div>`; }
+  return `<div class="pcard${tierCls} face front"><div class="tm">${chip(p.team)}${esc(p.team)}</div>
+  <div class="nm">${esc(p.name)}${tierTag}</div>
+  <div class="rl">${p.role} &middot; ${esc(p.pos)}</div>
+  <div style="margin-top:4px">${typeTag(p)}</div>
+  <div class="stats"><div>ATK<b>${p.atk}</b></div><div>DEF<b>${p.def}</b></div><div>SCO<b>${p.sco}</b></div></div>
+  <div class="ab2"><b>${esc(p.ability.name)}</b>${p.abilityPlus ? " (Ability+)" : ""}: ${esc(p.ability.text)}</div>${gr}</div>`;
+}
+function flipCardHTML(p, mine){
+  return `<div class="flipwrap"><div class="flipinner">${cardFaceHTML(p, mine)}<div class="pcard face back cardback"><img src="img/cc-back.png" alt=""><div class="cbt">CREATURE<br>CONSTRUCT</div></div></div></div>`;
+}
 
 function myRecord(){
   if(!S().owners.length) return "";
@@ -860,30 +904,39 @@ function viewMatch(){
   const L = s.live, me = s.owners[0];
   const A = s.owners[L.a], B = s.owners[L.b];
   const opp = L.a === 0 ? B : A;
-  const myPF = L.a === 0 ? L.pfA : L.pfB, opPF = L.a === 0 ? L.pfB : L.pfA;
-  const myW = L.a === 0 ? L.wa : L.wb, opW = L.a === 0 ? L.wb : L.wa;
+  const iAmA = L.a === 0;
+  const myPF = iAmA ? L.pfA : L.pfB, opPF = iAmA ? L.pfB : L.pfA;
+  const myW = iAmA ? L.wa : L.wb, opW = iAmA ? L.wb : L.wa;
   const idx = L.placed.length;
   const stageName = L.stage === "season" ? "WEEK " + s.week : L.stage === "SF" ? "SEMIFINAL" : "THE FINAL";
-  const oppCard = CC.card(opp.lineup[idx]);
-  const hand = CC.liveHand();
-  const log = L.spots.map((sp, i) => {
-    const mine = L.a === 0 ? sp.a : sp.b, theirs = L.a === 0 ? sp.b : sp.a;
-    const myScore = L.a === 0 ? sp.sa : sp.sb, opScore = L.a === 0 ? sp.sb : sp.sa;
-    const won = sp.w === "D" ? "TIED" : ((sp.w === "A") === (L.a === 0) ? "WON" : "LOST");
-    return `<tr><td><span class="spotlbl">${CC.SPOTS[i]}</span></td><td><b>${esc(CC.card(mine).name)}</b></td><td class="num"><b>${myScore}</b></td><td><b>${esc(CC.card(theirs).name)}</b></td><td class="num">${opScore}</td><td>${won}</td></tr>`;
+  const pairs = L.spots.map((sp, i) => {
+    const myId = iAmA ? sp.a : sp.b, opId = iAmA ? sp.b : sp.a;
+    const myScore = iAmA ? sp.sa : sp.sb, opScore = iAmA ? sp.sb : sp.sa;
+    const won = sp.w === "D" ? "TIED" : ((sp.w === "A") === iAmA ? "WON" : "LOST");
+    const myCardObj = CC.fieldCard(myId, s.field[myId]);
+    const flip = i === L.spots.length - 1;
+    return `<div class="spotlbl" style="text-align:center">${CC.SPOTS[i]}</div>
+    <div class="pair">${cardFaceHTML(CC.card(opId), false)}<div class="vs">VS</div>${flip ? flipCardHTML(myCardObj, true) : cardFaceHTML(myCardObj, true)}</div>
+    <div class="spotres">You <b>${myScore}</b> — <b>${opScore}</b> Them &middot; <b style="color:${won === "WON" ? "var(--gold)" : "var(--dim)"}">${won}</b></div>`;
   }).join("");
+  let playArea = "";
+  if(L.complete){
+    playArea = `<p style="text-align:center"><b>Final: You ${myPF} — ${opPF} ${esc(opp.name)}</b> &middot; Spots: you ${myW}, them ${opW}</p>
+    <div class="btnrow" style="justify-content:center"><button class="btn" onclick="CC.completeLive();TAB='table';render()">SEE THE RESULT</button></div>`;
+  } else {
+    const oppCard = CC.card(opp.lineup[idx]);
+    const hand = CC.liveHand();
+    playArea = `<h3 style="text-align:center">Spot ${idx + 1} of 11: ${CC.SPOTS[idx]}</h3>
+    <p class="small" style="text-align:center">Their card is on the table. Tap one of your cards to place it: it flips over and the duel resolves.</p>
+    <div class="pair">${cardFaceHTML(oppCard, false)}</div>
+    <div class="hand">${hand.map(p => `<div onclick="CC.placeLive('${p.id}');render()">${cardFaceHTML(p, true)}</div>`).join("")}</div>
+    <div class="btnrow" style="justify-content:center"><button class="btn" onclick="CC.autoPlaceLive();render()">AUTO-PLACE NEXT (roster order)</button><button class="btn alt" onclick="CC.simLive();render()">SIM THE REST</button></div>`;
+  }
   return `<div class="card"><h2>${stageName}: ${esc(me.name)} vs ${esc(opp.name)}</h2>
-  <p>Match points: <b style="color:var(--gold)">You ${myPF} — ${opPF} ${esc(opp.name)}</b> &middot; Spots won: you ${myW}, them ${opW} &middot; Spot ${idx + 1} of 11</p>
-  <h3>Their card at ${CC.SPOTS[idx]}: ${esc(oppCard.name)}</h3>
-  <p>${chip(oppCard.team)}<span class="role">${oppCard.role} &middot; ${esc(oppCard.pos)} &middot; ${oppCard.team}</span><br>
-  ${typeTag(oppCard)} &nbsp; ATK <b>${oppCard.atk}</b> &middot; DEF <b>${oppCard.def}</b> &middot; SCO <b>${oppCard.sco}</b><br>
-  <span class="ab"><b>${oppCard.ability.name}</b>: ${oppCard.ability.text}</span></p>
-  <h3>Place your card</h3>
-  <p class="small">Tap one of your remaining cards to play it against theirs at this spot. Type advantage is +10 Attack: Bruiser beats Trickster beats Wall beats Sniper beats Showman beats Bruiser. Your roster order is the auto-place order if you want it played for you.</p>
-  ${hand.map(p => `<button class="btn alt" style="display:block;width:100%;text-align:left;margin:0 0 6px" onclick="CC.placeLive('${p.id}');render()"><b>${esc(p.name)}</b>${p.tier ? ' <span style="color:var(--gold)">' + p.tier + "</span>" : ""} <span class="role">${p.role} &middot; ${p.team}</span> ${typeTag(p)} ATK <b>${p.atk}</b> &middot; DEF <b>${p.def}</b> &middot; SCO <b>${p.sco}</b> &middot; <span class="ab">${p.ability.name}</span></button>`).join("")}
-  <div class="btnrow"><button class="btn" onclick="CC.autoPlaceLive();render()">AUTO-PLACE NEXT (roster order)</button><button class="btn alt" onclick="CC.simLive();render()">SIM THE REST</button></div>
-  </div>
-  ${log ? `<div class="card"><h3>Spot by spot</h3><table><tr><th>Spot</th><th>Your card</th><th class="num">You</th><th>Their card</th><th class="num">Them</th><th>Spot</th></tr>${log}</table></div>` : ""}`;
+  <p>Match points: <b style="color:var(--gold)">You ${myPF} — ${opPF} ${esc(opp.name)}</b> &middot; Spots won: you ${myW}, them ${opW}</p>
+  ${pairs}
+  ${playArea}
+  </div>`;
 }
 
 /* ---------- table ---------- */
