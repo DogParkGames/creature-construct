@@ -189,10 +189,12 @@ function duel(a, b, modsA, modsB, chemA, chemB, frA, frB, spotIdx, spotsA, spots
   return {sa, sb, w: sa > sb ? "A" : sb > sa ? "B" : "D"};
 }
 function playMatch(lineupA, lineupB, frA, frB){
-  const mA = staffMods(lineupA), mB = staffMods(lineupB);
-  const cA = chemTeams(lineupA), cB = chemTeams(lineupB);
+  /* Team effects are progressive: staff bonuses and chemistry count only
+     the cards each side has actually played up to and including this spot. */
   const spots = []; let wa = 0, wb = 0, pfA = 0, pfB = 0;
   for(let i = 0; i < 11; i++){
+    const mA = staffMods(lineupA.slice(0, i + 1)), mB = staffMods(lineupB.slice(0, i + 1));
+    const cA = chemTeams(lineupA.slice(0, i + 1)), cB = chemTeams(lineupB.slice(0, i + 1));
     const d = duel(lineupA[i], lineupB[i], mA, mB, cA, cB, frA, frB, i, wa, wb);
     spots.push({a: lineupA[i].id, b: lineupB[i].id, sa: d.sa, sb: d.sb, w: d.w});
     pfA += d.sa; pfB += d.sb;
@@ -506,10 +508,12 @@ function placeLive(id){
   const spotIdx = L.placed.length;
   const myCard = fieldCard(id, S.field[id]);
   const oppCard = card(opp.lineup[spotIdx]);
-  const cardsA = A.lineup.map(x => A === me ? fieldCard(x, S.field[x]) : card(x));
-  const cardsB = B.lineup.map(x => B === me ? fieldCard(x, S.field[x]) : card(x));
+  const playedIds = L.placed.concat([id]);
+  const myPlayed = playedIds.map(x => fieldCard(x, S.field[x]));
+  const oppPlayed = opp.lineup.slice(0, spotIdx + 1).map(x => card(x));
+  const playedA = L.a === 0 ? myPlayed : oppPlayed, playedB = L.a === 0 ? oppPlayed : myPlayed;
   const cardA = L.a === 0 ? myCard : oppCard, cardB = L.a === 0 ? oppCard : myCard;
-  const d = duel(cardA, cardB, staffMods(cardsA), staffMods(cardsB), chemTeams(cardsA), chemTeams(cardsB), A.fr, B.fr, spotIdx, L.wa, L.wb);
+  const d = duel(cardA, cardB, staffMods(playedA), staffMods(playedB), chemTeams(playedA), chemTeams(playedB), A.fr, B.fr, spotIdx, L.wa, L.wb);
   L.spots.push({a: cardA.id, b: cardB.id, sa: d.sa, sb: d.sb, w: d.w});
   L.pfA += d.sa; L.pfB += d.sb;
   if(d.w === "A") L.wa++; else if(d.w === "B") L.wb++;
@@ -927,7 +931,7 @@ function viewMatch(){
     const oppCard = CC.card(opp.lineup[idx]);
     const hand = CC.liveHand();
     playArea = `<h3 style="text-align:center">Spot ${idx + 1} of 11: ${CC.SPOTS[idx]}</h3>
-    <p class="small" style="text-align:center">Their card is on the table. Tap one of your cards to place it: it flips over and the duel resolves.</p>
+    <p class="small" style="text-align:center">Their card is on the table. Tap one of your cards to place it: it flips over and the duel resolves. Team abilities switch on as their cards are played.</p>
     <div class="pair">${cardFaceHTML(oppCard, false)}</div>
     <div class="hand">${hand.map(p => `<div onclick="CC.placeLive('${p.id}');render()">${cardFaceHTML(p, true)}</div>`).join("")}</div>
     <div class="btnrow" style="justify-content:center"><button class="btn" onclick="CC.autoPlaceLive();render()">AUTO-PLACE NEXT (roster order)</button><button class="btn alt" onclick="CC.simLive();render()">SIM THE REST</button></div>`;
@@ -1121,7 +1125,7 @@ function viewHow(){
   <h3>2. The draft</h3><p class="small">Thirteen rounds, snake order, one shared pool of 132 players: every franchise's Owner, Manager, Coach, Captain, four Starters and three Bench. A player drafted in your pod is gone from that pod. You draft eleven for your lineup plus two reserves.</p>
   <h3>3. The duel</h3><p class="small">Your match plays card by card. At each spot, Owner down to Bench 3, their card shows first, then you place one of your remaining cards against it. A player scores: <b>Scoring + Attack - the opponent's Defense</b> (never below zero). Higher score takes the spot. Most spots takes the match. Placement is the strategy: hold your type counters for the spots where they bite. Pure stats: no dice, no luck, the same placements always give the same result. Auto-place and sim are there when you want the week played for you.</p>
   <h3>4. Types</h3><p class="small">Five types in a wheel: BRUISER beats TRICKSTER beats WALL beats SNIPER beats SHOWMAN beats BRUISER. Beating your opposite number's type is worth +10 Attack in that duel.</p>
-  <h3>5. Fair by design</h3><p class="small">Every card at the same spot is built on the same stat budget: Captains 240, Starters 215, Bench 185, staff lower with team-wide abilities instead. Money buys options, never power. Staff cards bend the whole team: a Coach can add Attack to everyone, an Owner can supercharge the Captain. Four or more players from one franchise in your eleven earn chemistry, +2 to every stat, and your own franchise's players get +3 to their best stat.</p>
+  <h3>5. Fair by design</h3><p class="small">Every card at the same spot is built on the same stat budget: Captains 240, Starters 215, Bench 185, staff lower with team-wide abilities instead. Money buys options, never power. Staff cards bend the whole team: a Coach can add Attack to everyone, an Owner can supercharge the Captain. Four or more players from one franchise in your eleven earn chemistry, +2 to every stat, and your own franchise's players get +3 to their best stat. Team effects switch on as cards are played: a staff bonus counts only from the spot where that staff card is placed, and chemistry needs four same-team cards actually played, so in a placement match, when you play your staff is a real decision.</p>
   <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. When the season ends you keep one player, and the league redrafts. Your record lands on the one public table with every other owner.</p>
   <h3>7. Collecting: reflections, epics and supers</h3><p class="small">Every match you play can drop a card into your Gallery: wins drop 35% of the time, draws 30%, losses 25%. Most drops are base copies. About one in five drops is an EPIC REFLECTION: the same player with his Attack and Scoring mirrored, the same stat total in a new shape. About one in thirty is a SUPER REFLECTION: mirrored, with a stronger ability (Ability+), numbered from an edition of 25. Duplicates melt into Shine. Reflections are earned by playing, never sold: money buys your seat, never power. To play one, open MY ROSTER and use the Version buttons (BASE / EPIC / SUPER) on his row, in the eleven or in the reserves; the drop card itself also carries a FIELD button when he is on your roster. A reflection only plays for a player who is on your roster: if another owner holds him, or he is a free agent you have not claimed, the reflection waits in your Gallery. Completing all eleven base cards of a team pays +50 collector points.</p></div>`;
 }
