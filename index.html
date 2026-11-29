@@ -112,13 +112,13 @@ function staffMods(lineup){
   const m = {atk:0, def:0, sco:0, cap:0, starterSco:0};
   for(const p of lineup){
     if(p.role==="OWNER" || p.role==="MANAGER" || p.role==="COACH"){
-      const k = p.ability.key;
-      if(k==="pockets") m.cap += 6;
-      else if(k==="empire") m.starterSco += 4;
-      else if(k==="wall") m.def += 4;
-      else if(k==="order"){ m.atk += 3; m.def += 3; }
-      else if(k==="blitz") m.atk += 4;
-      else if(k==="scheme"){ m.sco += 3; m.def += 3; }
+      const k = p.ability.key, plus = p.abilityPlus ? 1 : 0;
+      if(k==="pockets") m.cap += 6 + plus;
+      else if(k==="empire") m.starterSco += 4 + plus;
+      else if(k==="wall") m.def += 4 + plus;
+      else if(k==="order"){ m.atk += 3 + plus; m.def += 3 + plus; }
+      else if(k==="blitz") m.atk += 4 + plus;
+      else if(k==="scheme"){ m.sco += 3 + plus; m.def += 3 + plus; }
     }
   }
   return m;
@@ -144,17 +144,17 @@ function duel(a, b, modsA, modsB, chemA, chemB, frA, frB, spotIdx, spotsA, spots
   if(BEATS[a.type] === b.type) ea.atk += 10;
   if(BEATS[b.type] === a.type) eb.atk += 10;
   const ab = (p, e, opp, oe, mySpots, opSpots) => {
-    const k = p.ability.key;
-    if(k==="breaker") e.atk += 8;
-    else if(k==="sharpshooter") e.sco += 8;
-    else if(k==="bulwark") e.def += 8;
-    else if(k==="duelist" && total(opp) > total(p)) { e.atk += 5; e.def += 5; e.sco += 5; }
-    else if(k==="opener" && spotIdx <= 2) e.atk += 10;
-    else if(k==="closer" && mySpots < opSpots) e.sco += 10;
+    const k = p.ability.key, M = p.abilityPlus ? 2 : 0;
+    if(k==="breaker") e.atk += 8 + M;
+    else if(k==="sharpshooter") e.sco += 8 + M;
+    else if(k==="bulwark") e.def += 8 + M;
+    else if(k==="duelist" && total(opp) > total(p)) { e.atk += 5 + M; e.def += 5 + M; e.sco += 5 + M; }
+    else if(k==="opener" && spotIdx <= 2) e.atk += 10 + M;
+    else if(k==="closer" && mySpots < opSpots) e.sco += 10 + M;
   };
   ab(a, ea, b, eb, spotsA, spotsB); ab(b, eb, a, ea, spotsB, spotsA);
-  if(a.ability.key==="lockdown" && b.ability.key!=="iron") eb.sco -= 8;
-  if(b.ability.key==="lockdown" && a.ability.key!=="iron") ea.sco -= 8;
+  if(a.ability.key==="lockdown" && b.ability.key!=="iron") eb.sco -= 8 + (a.abilityPlus ? 2 : 0);
+  if(b.ability.key==="lockdown" && a.ability.key!=="iron") ea.sco -= 8 + (b.abilityPlus ? 2 : 0);
   const sa = Math.max(0, ea.sco + ea.atk - eb.def);
   const sb = Math.max(0, eb.sco + eb.atk - ea.def);
   return {sa, sb, w: sa > sb ? "A" : sb > sa ? "B" : "D"};
@@ -173,7 +173,22 @@ function playMatch(lineupA, lineupB, frA, frB){
 }
 
 /* ---------- state ---------- */
-function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null}; }
+function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}}; }
+const SEAT_ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+function validSeatCode(code){
+  if(!code) return false;
+  const c = String(code).trim().toUpperCase();
+  if(!c.startsWith("SEAT-") || c.length !== 11) return false;
+  const body = c.slice(5, 10), chk = c[10];
+  let sum = 0;
+  for(const ch of body){ const i = SEAT_ALPH.indexOf(ch); if(i < 0) return false; sum += i; }
+  return SEAT_ALPH[(sum * 241 + 7) % 31] === chk;
+}
+function redeemSeat(code){
+  if(S.founder) return false;
+  if(!validSeatCode(code)) return false;
+  S.founder = true; S.seatCode = String(code).trim().toUpperCase(); save(); return true;
+}
 let S = newState();
 const store = {
   get(){ try { return localStorage.getItem(SAVE_KEY); } catch(e){ return null; } },
@@ -189,7 +204,7 @@ function startLeague(playerName, franchise, keeperByOwner){
   for(let i = others.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
   S.owners = [{name: playerName || "@You", fr: franchise, picks: [], lineup: [], reserves: []}];
   HOUSE.forEach((n, i) => S.owners.push({name: n, fr: others[i], picks: [], lineup: [], reserves: []}));
-  S.taken = {}; S.fixtures = []; S.week = 0; S.lastMatch = null; S.lastWeekResults = [];
+  S.taken = {}; S.fixtures = []; S.week = 0; S.lastMatch = null; S.lastWeekResults = []; S.lastDrop = null;
   S.pointsByWeek = []; S.spotPF = [0,0,0,0,0,0,0,0,0,0,0]; S.faClaimWeek = -1; S.champion = null;
   S.draft = {round: 1, turn: 0, log: []};
   S.phase = "draft";
@@ -303,7 +318,8 @@ function computeTable(){
 }
 function playFixture(f){
   const A = S.owners[f.a], B = S.owners[f.b];
-  const res = playMatch(A.lineup.map(card), B.lineup.map(card), A.fr, B.fr);
+  const cardsOf = o => o.lineup.map(id => o === S.owners[0] ? fieldCard(id, S.field[id]) : card(id));
+  const res = playMatch(cardsOf(A), cardsOf(B), A.fr, B.fr);
   f.played = true; f.res = res;
   if(f.a === 0 || f.b === 0){
     S.lastMatch = {week: f.week, a: f.a, b: f.b, res, playoff: !!f.playoff};
@@ -311,6 +327,62 @@ function playFixture(f){
   }
   return res;
 }
+/* ---------- collecting: reflections, epics, supers, drops ---------- */
+function reflected(p){ return {atk: p.sco, def: p.def, sco: p.atk}; }
+function fieldCard(id, tier){
+  const b = card(id);
+  if(tier === "epic") return Object.assign({}, b, {atk: b.sco, sco: b.atk, tier: "EPIC"});
+  if(tier === "super") return Object.assign({}, b, {atk: b.sco, sco: b.atk, tier: "SUPER", abilityPlus: true});
+  return b;
+}
+function setField(id, tier){
+  if(tier === "base"){ delete S.field[id]; save(); return; }
+  const c = S.coll[id]; if(!c) return;
+  if(tier === "epic" && !c.epic) return;
+  if(tier === "super" && !c.super) return;
+  S.field[id] = tier; save();
+}
+function giveDrop(playerId, tier){
+  const c = S.coll[playerId] || (S.coll[playerId] = {c:0, epic:0, super:0});
+  let got = tier, num = 0, shineGain = 0;
+  if(tier === "super"){
+    const next = (S.superNums[playerId] || 0) + 1;
+    if(c.super || next > 25){ got = "shine"; shineGain = 25; }
+    else { S.superNums[playerId] = next; c.super = next; num = next; }
+  } else if(tier === "epic"){
+    if(c.epic){ got = "shine"; shineGain = 5; } else c.epic = 1;
+  } else {
+    if(c.c >= 1){ got = "shine"; shineGain = 1; } else c.c = 1;
+  }
+  S.shine += shineGain;
+  S.lastDrop = {playerId, tier: got, num, shine: shineGain};
+  return S.lastDrop;
+}
+function rollDrop(resultChar, rand){
+  rand = rand || Math.random;
+  const chance = resultChar === "W" ? 0.35 : resultChar === "D" ? 0.30 : 0.25;
+  if(rand() >= chance){ S.lastDrop = null; return null; }
+  const p = POOL[Math.floor(rand() * POOL.length)];
+  const t = rand();
+  return giveDrop(p.id, t < 0.03 ? "super" : t < 0.21 ? "epic" : "base");
+}
+function dropForWeek(){
+  const mine = S.lastWeekResults.find(x => x.f.a === 0 || x.f.b === 0);
+  if(!mine) return;
+  const r = mine.res.result;
+  rollDrop(r === "D" ? "D" : ((r === "A") === (mine.f.a === 0)) ? "W" : "L");
+}
+function collectorScore(){
+  let sc = 0; const perTeam = {};
+  for(const t of TEAMS){
+    const cards = POOL.filter(p => p.team === t); let owned = 0;
+    for(const p of cards){ const c = S.coll[p.id]; if(c && c.c){ sc += 1; owned++; } if(c && c.epic) sc += 5; if(c && c.super) sc += 25; }
+    if(owned === cards.length) sc += 50;
+    perTeam[t] = {owned, total: cards.length};
+  }
+  return {score: sc, perTeam};
+}
+
 function playWeek(){
   if(S.phase === "season"){
     const wk = S.fixtures.filter(f => f.week === S.week && !f.playoff);
@@ -324,6 +396,7 @@ function playWeek(){
       S.fixtures.push({week: 8, a: rank[1], b: rank[2], played: false, res: null, playoff: "SF"});
       S.week = 8; S.phase = "playoffs";
     } else S.week++;
+    dropForWeek();
     save(); return true;
   }
   if(S.phase === "playoffs"){
@@ -344,6 +417,7 @@ function playWeek(){
       S.history.unshift({season: S.season, champion: S.champion, myRank, myFranchise: S.owners[0].fr});
       S.phase = "keeper";
     }
+    dropForWeek();
     save(); return true;
   }
   return false;
@@ -383,16 +457,21 @@ function pickKeeper(playerId){
   startLeague(S.owners[0].name, S.owners[0].fr, keepers);
   save();
 }
-function resetAll(){ S = newState(); store.del(); if(typeof render === "function") render(); }
+function resetAll(){
+  const keep = {founder: S.founder, seatCode: S.seatCode, coll: S.coll, shine: S.shine, superNums: S.superNums};
+  S = newState(); Object.assign(S, keep); save();
+  if(typeof render === "function") render();
+}
 
 return {POOL, TEAMS, HOMES, WHEEL, BEATS, SPOTS, QUOTA, BYID, card, total, playMatch, staffMods, chemTeams, effStats, duel,
   get S(){ return S; }, set S(v){ S = v; }, newState, save, load, startLeague, currentPicker, needsOf, roleCounts,
   playerPick, playerAutoPick, aiChoose, playWeek, computeTable, freeAgents, claimFA, swapLineup, reserveToBench,
-  pickKeeper, resetAll, draftOrder};
+  pickKeeper, resetAll, draftOrder, validSeatCode, redeemSeat, reflected, fieldCard, setField, giveDrop, rollDrop, collectorScore};
 })();
 (typeof window !== "undefined" ? window : globalThis).CC = CC;
 
 /* Creature Construct UI */
+const SEAT_LINK = "https://buy.stripe.com/28E14o5ZS8gh2hsf7nbQY0j";
 let TAB = "start";
 let draftFilter = "ALL";
 const $ = id => document.getElementById(id);
@@ -415,26 +494,46 @@ function render(){
     `<span class="chip">Season <b>${s.season}</b></span>` +
     `<span class="chip">${phaseName}${s.phase==="season" ? " &middot; Week <b>" + s.week + "</b>" : ""}${s.phase==="playoffs" ? " &middot; Week <b>" + s.week + "</b>" : ""}</span>` +
     (s.owners.length ? `<span class="chip">${esc(s.owners[0].name)} &middot; <b>${esc(s.owners[0].fr)}</b>${myRecord()}</span>` : "") +
+    (s.founder ? `<span class="chip">FOUNDER SEAT <b>HELD</b></span>` : "") +
     (s.champion ? `<span class="chip">Champion: <b>${esc(s.champion)}</b></span>` : "");
   const tabs = [];
   if(s.phase === "setup") tabs.push(["start","START"]);
   if(s.phase === "draft") tabs.push(["draft","THE DRAFT"]);
-  if(s.owners.length && s.phase !== "setup") tabs.push(["roster","MY ROSTER"],["table","THE TABLE"],["graphs","GRAPHS"]);
+  if(s.owners.length && s.phase !== "setup") tabs.push(["roster","MY ROSTER"],["gallery","GALLERY"],["table","THE TABLE"],["graphs","GRAPHS"]);
   tabs.push(["league","THE LEAGUE"],["how","HOW TO PLAY"]);
   if(!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
   $("tabBar").innerHTML = tabs.map(t => `<button class="${TAB===t[0]?"on":""}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join("");
-  const views = {start: viewSetup, draft: viewDraft, roster: viewRoster, table: viewTable, graphs: viewGraphs, league: viewLeague, how: viewHow};
+  const views = {start: viewSetup, draft: viewDraft, roster: viewRoster, gallery: viewGallery, table: viewTable, graphs: viewGraphs, league: viewLeague, how: viewHow};
   $("main").innerHTML = (views[TAB] || viewHow)();
   if(TAB === "graphs") drawGraphs();
 }
 function setTab(t){ TAB = t; render(); window.scrollTo(0,0); }
 
+/* ---------- seat ---------- */
+let seatMsg = "";
+function seatCard(){
+  const s = S();
+  if(s.founder) return `<div class="card"><h2>Founder Seat</h2><p class="small">You hold a Founder Seat (${esc(s.seatCode)}). Your seat is your place in the league: when public pods open, this code is your ticket in.</p></div>`;
+  return `<div class="card"><h2>Founder Seat: $5</h2>
+  <p class="small">Your seat is the only product: one place in a draft pod, your drafted roster of eleven, the full season and the playoff bracket on the public table. Founder price, $5 one time. Buy it, and your seat code arrives by email.</p>
+  <div class="btnrow"><a class="btn og" href="${SEAT_LINK}" target="_blank" rel="noopener" style="text-decoration:none">BUY YOUR SEAT: $5</a></div>
+  <p class="small">Already bought? Enter your seat code:</p>
+  <div style="display:flex;gap:8px"><input type="text" id="seatCode" placeholder="SEAT-XXXXXX" style="flex:1"><button class="btn" onclick="doRedeemSeat()">REDEEM</button></div>
+  ${seatMsg ? `<p class="small" style="color:var(--gold)">${esc(seatMsg)}</p>` : ""}
+  <p class="small">Founder testing: the draft below is open while public pods form.</p></div>`;
+}
+function doRedeemSeat(){
+  const v = ($("seatCode") || {}).value || "";
+  if(CC.redeemSeat(v)){ seatMsg = "Seat redeemed. Welcome, founder."; }
+  else seatMsg = S().founder ? "This device already holds a founder seat." : "That code does not check out. Codes look like SEAT-XXXXXX.";
+  render();
+}
+
 /* ---------- setup ---------- */
 let setupName = "", setupFr = "";
 function viewSetup(){
-  return `<div class="card"><h2>Pick your franchise</h2>
+  return seatCard() + `<div class="card"><h2>Pick your franchise</h2>
   <p class="small">One league, open to everyone. Your seat buys your roster: you draft eleven players from the shared pool, and your season plays out on one public table. Pure stats, no luck: the same two lineups always produce the same result.</p>
-  <p class="small">Season seats open soon. Founder testing is live now: the draft is open.</p>
   <h3>Your @name</h3>
   <input type="text" id="pname" placeholder="@YourName" value="${esc(setupName)}" oninput="setupName=this.value">
   <h3>Your franchise</h3>
@@ -479,7 +578,8 @@ function autoRest(){ let n = 0; while(S().phase === "draft" && n++ < 20){ CC.pla
 
 /* ---------- roster ---------- */
 function playerRow(p, spot, controls){
-  return `<tr><td><span class="spotlbl">${spot}</span></td><td>${chip(p.team)}<b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${esc(p.pos)}</span></td><td>${p.team}</td><td>${typeTag(p)}</td><td class="num">${p.atk}</td><td class="num">${p.def}</td><td class="num">${p.sco}</td><td class="num"><b>${CC.total(p)}</b></td><td class="ab"><b>${p.ability.name}</b>: ${p.ability.text}</td><td>${controls || ""}</td></tr>`;
+  const tierTag = p.tier === "EPIC" ? ' <span style="color:#c792ea;font-weight:bold">EPIC</span>' : p.tier === "SUPER" ? ' <span style="color:var(--gold);font-weight:bold">SUPER</span>' : "";
+  return `<tr><td><span class="spotlbl">${spot}</span></td><td>${chip(p.team)}<b>${esc(p.name)}</b>${tierTag}<br><span class="role">${p.role} &middot; ${esc(p.pos)}</span></td><td>${p.team}</td><td>${typeTag(p)}</td><td class="num">${p.atk}</td><td class="num">${p.def}</td><td class="num">${p.sco}</td><td class="num"><b>${CC.total(p)}</b></td><td class="ab"><b>${p.ability.name}</b>${p.abilityPlus ? " (Ability+)" : ""}: ${p.ability.text}</td><td>${controls || ""}</td></tr>`;
 }
 function viewRoster(){
   const s = S(); const me = s.owners[0]; if(!me || !me.lineup.length) return `<div class="card"><h2>No roster yet</h2><p class="small">Your roster appears here after the draft.</p></div>`;
@@ -495,11 +595,17 @@ function viewRoster(){
     let ctl = "";
     if(i >= 4 && i <= 7){ if(i > 4) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 7) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
     if(i >= 8){ if(i > 8) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 10) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
-    return playerRow(p, CC.SPOTS[i], ctl);
+    const coll = s.coll[p.id];
+    if(coll && (coll.epic || coll.super)){
+      const cur = s.field[p.id] || "base";
+      const opts = [["base","BASE"],["epic","EPIC"],["super","SUPER"]].filter(([k]) => k === "base" || (k === "epic" ? coll.epic : coll.super));
+      ctl += `<div style="margin-top:4px">${opts.map(([k, lb]) => `<button class="btn ${cur === k ? "" : "alt"}" style="padding:2px 8px;font-size:11px" onclick="CC.setField('${p.id}','${k}');render()">${lb}</button>`).join(" ")}</div>`;
+    }
+    return playerRow(CC.fieldCard(p.id, s.field[p.id]), CC.SPOTS[i], ctl);
   }).join("");
   const res = me.reserves.map(CC.card);
   const fas = (s.phase === "season" || s.phase === "playoffs") ? CC.freeAgents().sort((a,b) => CC.total(b) - CC.total(a)).slice(0, 12) : [];
-  return `<div class="card"><h2>My Roster: ${esc(me.fr)}</h2>
+  return seatCard() + `<div class="card"><h2>My Roster: ${esc(me.fr)}</h2>
   <p class="small">Spot order is strategy: duels run top to bottom, Owner to Bench 3. Move Starters and Bench pieces with the arrows to hunt matchups. Staff bonuses: ${modBits.join(" &middot; ") || "none"}. Four or more players from one team in your eleven earn chemistry: +2 to every stat. Your own franchise's players get +3 to their best stat.</p>
   <table><tr><th>Spot</th><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>${rows}</table>
   <h3>Reserves</h3>
@@ -509,6 +615,41 @@ function viewRoster(){
   ${fas.map(p => playerRow(p, p.role, (s.faClaimWeek !== s.week && res.length) ? `<button class="btn" style="padding:4px 10px" onclick="doClaim('${p.id}')">CLAIM</button>` : "")).join("")}</table></div>` : ""}`;
 }
 function doClaim(faId){ const me = S().owners[0]; if(me.reserves.length && CC.claimFA(faId, me.reserves[0])) render(); }
+
+/* ---------- gallery ---------- */
+function dropHTML(){
+  const s = S(); const d = s.lastDrop; if(!d) return "";
+  const p = CC.card(d.playerId);
+  if(d.tier === "shine") return `<div class="card"><h3>Collection drop</h3><p>A duplicate: <b>${esc(p.name)}</b> (${p.team}) melted down into <b style="color:var(--gold)">+${d.shine} Shine</b>. Your Shine: ${s.shine}.</p></div>`;
+  if(d.tier === "super"){ const r = CC.reflected(p); return `<div class="card" style="border-color:var(--gold)"><h3 style="color:var(--gold)">SUPER REFLECTION DROP</h3><p><b>${esc(p.name)}</b> (${p.team}, ${p.role}) &middot; <b style="color:var(--gold)">No. ${d.num} of 25</b><br><span class="small">Reflected stats: ATK ${r.atk} &middot; DEF ${r.def} &middot; SCO ${r.sco}, with Ability+. Field him from MY ROSTER. See him in the GALLERY.</span></p></div>`; }
+  if(d.tier === "epic"){ const r = CC.reflected(p); return `<div class="card" style="border-color:#c792ea"><h3 style="color:#c792ea">EPIC REFLECTION DROP</h3><p><b>${esc(p.name)}</b> (${p.team}, ${p.role})<br><span class="small">Reflected stats: ATK ${r.atk} &middot; DEF ${r.def} &middot; SCO ${r.sco}. Field him from MY ROSTER. See him in the GALLERY.</span></p></div>`; }
+  return `<div class="card"><h3>Collection drop</h3><p><b>${esc(p.name)}</b> (${p.team}, ${p.role}) joins your collection. See the GALLERY.</p></div>`;
+}
+function viewGallery(){
+  const s = S();
+  const cs = CC.collectorScore();
+  const counts = {base:0, epic:0, super:0};
+  Object.values(s.coll).forEach(c => { if(c.c) counts.base++; if(c.epic) counts.epic++; if(c.super) counts.super++; });
+  const teams = CC.TEAMS.map(t => {
+    const info = cs.perTeam[t];
+    const pct = Math.round(100 * info.owned / info.total);
+    const rows = CC.POOL.filter(p => p.team === t).map(p => {
+      const c = s.coll[p.id];
+      const owned = c && c.c;
+      const tags = [owned ? '<span class="type" style="background:#9aa5b1">BASE</span>' : "",
+        c && c.epic ? ' <span class="type" style="background:#c792ea">EPIC</span>' : "",
+        c && c.super ? ` <span class="type" style="background:var(--gold)">SUPER No. ${c.super}/25</span>` : ""].join("");
+      return `<tr style="${owned ? "" : "opacity:.45"}"><td><b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${esc(p.pos)}</span></td><td>${typeTag(p)}</td><td class="num">${p.atk}</td><td class="num">${p.def}</td><td class="num">${p.sco}</td><td>${tags || '<span class="small">not collected</span>'}</td></tr>`;
+    }).join("");
+    return `<h3>${chip(t)}${t}: ${info.owned} of ${info.total}</h3>
+    <div style="background:var(--panel2);border-radius:6px;height:12px;overflow:hidden"><div style="background:var(--gold);height:12px;width:${pct}%"></div></div>
+    <table><tr><th>Player</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th>Editions</th></tr>${rows}</table>`;
+  }).join("");
+  return `<div class="card"><h2>The Gallery</h2>
+  <p class="small">Playing earns cards. After every match you play, a drop can land: a base copy, an <b style="color:#c792ea">EPIC REFLECTION</b> (the same player with his Attack and Scoring mirrored, same total), or a <b style="color:var(--gold)">SUPER REFLECTION</b> (mirrored, Ability+, numbered to 25). Duplicates melt into Shine. Field your reflections from MY ROSTER: same budgets, new shapes.</p>
+  <p>Collector score: <b style="color:var(--gold)">${cs.score}</b> &middot; Base ${counts.base} of 132 &middot; Epics ${counts.epic} &middot; Supers ${counts.super} &middot; Shine ${s.shine}</p>
+  ${teams}</div>`;
+}
 
 /* ---------- table ---------- */
 function matchDetailHTML(){
@@ -551,6 +692,7 @@ function viewTable(){
   ${canPlay ? `<div class="btnrow"><button class="btn og" onclick="doPlayWeek()">${playLabel}</button></div>` : ""}
   </div>
   ${matchDetailHTML()}
+  ${dropHTML()}
   <div class="card"><h2>Fixtures and Results</h2>${fx || '<p class="small">Fixtures appear after the draft.</p>'}</div>
   ${historyHTML()}`;
 }
@@ -633,12 +775,13 @@ function viewLeague(){
 }
 function viewHow(){
   return `<div class="card"><h2>How To Play</h2>
-  <h3>1. Buy your roster</h3><p class="small">Your seat is the only product. It puts you in a draft pod with seven other owners. No card shop, no packs, no extras.</p>
+  <h3>1. Buy your roster</h3><p class="small">Your seat is the only product: <a href="${SEAT_LINK}" target="_blank" rel="noopener">a founder seat is $5</a>. It puts you in a draft pod with seven other owners. No card shop, no packs, no extras.</p>
   <h3>2. The draft</h3><p class="small">Thirteen rounds, snake order, one shared pool of 132 players: every franchise's Owner, Manager, Coach, Captain, four Starters and three Bench. A player drafted in your pod is gone from that pod. You draft eleven for your lineup plus two reserves.</p>
   <h3>3. The duel</h3><p class="small">Matches run spot by spot, Owner against Owner down to Bench 3. At each spot a player scores: <b>Scoring + Attack - the opponent's Defense</b> (never below zero). Higher score takes the spot. Most spots takes the match. Pure stats: no dice, no luck, the same lineups always give the same result.</p>
   <h3>4. Types</h3><p class="small">Five types in a wheel: BRUISER beats TRICKSTER beats WALL beats SNIPER beats SHOWMAN beats BRUISER. Beating your opposite number's type is worth +10 Attack in that duel.</p>
   <h3>5. Fair by design</h3><p class="small">Every card at the same spot is built on the same stat budget: Captains 240, Starters 215, Bench 185, staff lower with team-wide abilities instead. Money buys options, never power. Staff cards bend the whole team: a Coach can add Attack to everyone, an Owner can supercharge the Captain. Four or more players from one franchise in your eleven earn chemistry, +2 to every stat, and your own franchise's players get +3 to their best stat.</p>
-  <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. When the season ends you keep one player, and the league redrafts. Your record lands on the one public table with every other owner.</p></div>`;
+  <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. When the season ends you keep one player, and the league redrafts. Your record lands on the one public table with every other owner.</p>
+  <h3>7. Collecting: reflections, epics and supers</h3><p class="small">Every match you play can drop a card into your Gallery: wins drop 35% of the time, draws 30%, losses 25%. Most drops are base copies. About one in five drops is an EPIC REFLECTION: the same player with his Attack and Scoring mirrored, the same stat total in a new shape. About one in thirty is a SUPER REFLECTION: mirrored, with a stronger ability (Ability+), numbered from an edition of 25. Duplicates melt into Shine. Reflections are earned by playing, never sold: money buys your seat, never power. Field a reflection from MY ROSTER when its mirrored shape fits your matchup better. Completing all eleven base cards of a team pays +50 collector points.</p></div>`;
 }
 
 /* ---------- boot ---------- */
