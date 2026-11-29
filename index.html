@@ -177,7 +177,7 @@ function playMatch(lineupA, lineupB, frA, frB){
 }
 
 /* ---------- state ---------- */
-function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false, live:null}; }
+function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false, live:null, grades:{}}; }
 const SEAT_ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function validSeatCode(code){
   if(!code) return false;
@@ -200,7 +200,7 @@ const store = {
   del(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
 };
 function save(){ store.set(JSON.stringify(S)); }
-function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); if(S.live === undefined) S.live = null; if(S.admin === undefined) S.admin = false; return true; } catch(e){} } return false; }
+function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); if(S.live === undefined) S.live = null; if(S.admin === undefined) S.admin = false; if(S.grades === undefined) S.grades = {}; return true; } catch(e){} } return false; }
 
 function startLeague(playerName, franchise, keeperByOwner){
   const others = TEAMS.filter(t => t !== franchise);
@@ -328,6 +328,7 @@ function playFixture(f){
   if(f.a === 0 || f.b === 0){
     S.lastMatch = {week: f.week, a: f.a, b: f.b, res, playoff: !!f.playoff};
     res.spots.forEach((s, i) => { S.spotPF[i] += (f.a === 0 ? s.sa : s.sb); });
+    gradeSpots(f.a === 0 ? cardsOf(A) : cardsOf(B), res.spots, f.a === 0);
   }
   return res;
 }
@@ -376,11 +377,30 @@ function dropForWeek(){
   const r = mine.res.result;
   rollDrop(r === "D" ? "D" : ((r === "A") === (mine.f.a === 0)) ? "W" : "L");
 }
+/* ---------- grading: cards earn value by playing (prestige only, never stats) ---------- */
+const GRADE_AT = [0, 5, 12, 22, 35, 52, 73, 98, 127, 160];
+function gradeOf(gp){ let g = 1; for(let i = 1; i < GRADE_AT.length; i++) if(gp >= GRADE_AT[i]) g = i + 1; return g; }
+function gradeRec(id, tier){ const g = S.grades[id]; if(!g) return {gp: 0, apps: 0}; return g[tier[0]] || {gp: 0, apps: 0}; }
+function addGrade(id, tier, pts){
+  if(!S.grades[id]) S.grades[id] = {};
+  const k = tier[0]; const rec = S.grades[id][k] || {gp: 0, apps: 0};
+  rec.gp += pts; rec.apps += 1; S.grades[id][k] = rec;
+}
+function tierKeyOf(cardObj){ return cardObj.tier ? cardObj.tier.toLowerCase() : "base"; }
+function gradeSpots(myCards, spots, iAmA){
+  spots.forEach((s, i) => {
+    const c = myCards[i]; if(!c) return;
+    const myPts = iAmA ? s.sa : s.sb, oppPts = iAmA ? s.sb : s.sa;
+    addGrade(c.id, tierKeyOf(c), (myPts > oppPts ? 3 : myPts === oppPts ? 1 : 0) + Math.floor(myPts / 25));
+  });
+}
+const TIER_VALUE = {base: 1, epic: 5, super: 25};
+function cardValue(id, tier){ return TIER_VALUE[tier] * gradeOf(gradeRec(id, tier).gp); }
 function collectorScore(){
   let sc = 0; const perTeam = {};
   for(const t of TEAMS){
     const cards = POOL.filter(p => p.team === t); let owned = 0;
-    for(const p of cards){ const c = S.coll[p.id]; if(c && c.c){ sc += 1; owned++; } if(c && c.epic) sc += 5; if(c && c.super) sc += 25; }
+    for(const p of cards){ const c = S.coll[p.id]; if(c && c.c){ sc += cardValue(p.id, "base"); owned++; } if(c && c.epic) sc += cardValue(p.id, "epic"); if(c && c.super) sc += cardValue(p.id, "super"); }
     if(owned === cards.length) sc += 50;
     perTeam[t] = {owned, total: cards.length};
   }
@@ -485,6 +505,7 @@ function finishLive(){
   f.played = true; f.res = res;
   S.lastMatch = {a: L.a, b: L.b, res};
   res.spots.forEach((s, i) => { S.spotPF[i] += (f.a === 0 ? s.sa : s.sb); });
+  gradeSpots(L.placed.map(id => fieldCard(id, S.field[id])), res.spots, f.a === 0);
   S.lastWeekResults = L.others.concat([{f, res}]);
   if(L.stage === "season"){
     const t = computeTable();
@@ -553,7 +574,7 @@ function pickKeeper(playerId){
   save();
 }
 function resetAll(){
-  const keep = {founder: S.founder, seatCode: S.seatCode, coll: S.coll, shine: S.shine, superNums: S.superNums, admin: S.admin};
+  const keep = {founder: S.founder, seatCode: S.seatCode, coll: S.coll, shine: S.shine, superNums: S.superNums, admin: S.admin, grades: S.grades};
   S = newState(); Object.assign(S, keep); save();
   if(typeof render === "function") render();
 }
@@ -587,7 +608,7 @@ function grantCard(playerId, tier){
 }
 function adminSimToPlayoffs(){ let g = 0; while(S.phase === "season" && g++ < 10) playWeek(); }
 function adminFinishSeason(){ let g = 0; while((S.phase === "season" || S.phase === "playoffs") && g++ < 16) playWeek(); }
-function adminWipeCollection(){ S.coll = {}; S.shine = 0; S.field = {}; S.superNums = {}; S.lastDrop = null; save(); }
+function adminWipeCollection(){ S.coll = {}; S.shine = 0; S.field = {}; S.superNums = {}; S.lastDrop = null; S.grades = {}; save(); }
 function deleteOwner(i){
   if(i === 0 || !S.owners[i]) return false;
   if(S.phase === "setup" || S.phase === "draft") return false;
@@ -608,6 +629,7 @@ return {POOL, TEAMS, HOMES, WHEEL, BEATS, SPOTS, QUOTA, BYID, card, total, playM
   playerPick, playerAutoPick, aiChoose, playWeek, computeTable, freeAgents, claimFA, swapLineup, reserveToBench,
   startWeek, placeLive, autoPlaceLive, simLive, liveHand,
   pickKeeper, resetAll, draftOrder, validSeatCode, redeemSeat, reflected, fieldCard, setField, giveDrop, rollDrop, collectorScore,
+  gradeOf, gradeRec, cardValue, GRADE_AT,
   validAdminCode, redeemAdmin, grantCard, adminSimToPlayoffs, adminFinishSeason, adminWipeCollection, deleteOwner};
 })();
 (typeof window !== "undefined" ? window : globalThis).CC = CC;
@@ -753,6 +775,8 @@ function viewRoster(){
     if(i >= 4 && i <= 7){ if(i > 4) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 7) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
     if(i >= 8){ if(i > 8) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 10) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
     ctl += tierCtl(p);
+    const grF = CC.gradeRec(p.id, s.field[p.id] || "base");
+    if(grF.apps) ctl += `<div class="small" style="margin-top:2px">Fielded version: Grade ${CC.gradeOf(grF.gp)}/10 &middot; ${grF.gp} grade pts &middot; ${grF.apps} matches</div>`;
     return playerRow(CC.fieldCard(p.id, s.field[p.id]), CC.SPOTS[i], ctl);
   }).join("");
   const res = me.reserves.map(CC.card);
@@ -807,18 +831,25 @@ function viewGallery(){
     const rows = CC.POOL.filter(p => p.team === t).map(p => {
       const c = s.coll[p.id];
       const owned = c && c.c;
-      const tags = [owned ? '<span class="type" style="background:#9aa5b1">BASE</span>' : "",
-        c && c.epic ? ' <span class="type" style="background:#c792ea">EPIC</span>' : "",
-        c && c.super ? ` <span class="type" style="background:var(--gold)">SUPER No. ${c.super}/25</span>` : ""].join("");
+      const gTag = (tier, label, color, extra) => { const gr = CC.gradeRec(p.id, tier); return ` <span class="type" style="background:${color}">${label}${extra || ""} &middot; G${CC.gradeOf(gr.gp)} &middot; ${CC.cardValue(p.id, tier)} pts</span>`; };
+      const tags = [owned ? gTag("base", "BASE", "#9aa5b1") : "",
+        c && c.epic ? gTag("epic", "EPIC", "#c792ea") : "",
+        c && c.super ? gTag("super", "SUPER", "var(--gold)", ` No. ${c.super}/25`) : ""].join("");
       return `<tr style="${owned ? "" : "opacity:.45"}"><td><b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${esc(p.pos)}</span></td><td>${typeTag(p)}</td><td class="num">${p.atk}</td><td class="num">${p.def}</td><td class="num">${p.sco}</td><td>${tags || '<span class="small">not collected</span>'}</td></tr>`;
     }).join("");
     return `<h3>${chip(t)}${t}: ${info.owned} of ${info.total}</h3>
     <div style="background:var(--panel2);border-radius:6px;height:12px;overflow:hidden"><div style="background:var(--gold);height:12px;width:${pct}%"></div></div>
     <table><tr><th>Player</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th>Editions</th></tr>${rows}</table>`;
   }).join("");
+  const mv = [];
+  CC.POOL.forEach(p => { const c = s.coll[p.id]; if(!c) return; for(const t of ["base", "epic", "super"]) if((t === "base" && c.c) || (t === "epic" && c.epic) || (t === "super" && c.super)) mv.push({p, t, v: CC.cardValue(p.id, t), g: CC.gradeOf(CC.gradeRec(p.id, t).gp), apps: CC.gradeRec(p.id, t).apps}); });
+  mv.sort((a, b) => b.v - a.v);
+  const mvHTML = mv.length ? `<h3>Most Valuable Cards</h3><p class="small">${mv.slice(0, 5).map(x => `<b>${esc(x.p.name)}</b> (${x.t.toUpperCase()}${x.t === "super" ? " No. " + s.coll[x.p.id].super + "/25" : ""}) &middot; Grade ${x.g}/10 &middot; <b style="color:var(--gold)">${x.v} pts</b> &middot; ${x.apps} matches played`).join("<br>")}</p>` : "";
   return `<div class="card"><h2>The Gallery</h2>
   <p class="small">Playing earns cards. After every match you play, a drop can land: a base copy, an <b style="color:#c792ea">EPIC REFLECTION</b> (the same player with his Attack and Scoring mirrored, same total), or a <b style="color:var(--gold)">SUPER REFLECTION</b> (mirrored, Ability+, numbered to 25). Duplicates melt into Shine. Field your reflections from MY ROSTER: same budgets, new shapes.</p>
+  <p class="small">Cards also earn <b>GRADES</b> by playing: every match a fielded card plays, it gains grade points from its spot (win +3, draw +1, plus +1 per 25 duel points). Grades run 1 (Raw) to 10 (Gem) and a card's value is its tier value times its grade: Base 1, Epic 5, Super 25. Grades are prestige only: they never change stats, so the draft stays fair.</p>
   <p>Collector score: <b style="color:var(--gold)">${cs.score}</b> &middot; Base ${counts.base} of 132 &middot; Epics ${counts.epic} &middot; Supers ${counts.super} &middot; Shine ${s.shine}</p>
+  ${mvHTML}
   ${teams}</div>`;
 }
 
@@ -1012,6 +1043,8 @@ function viewAdmin(){
   ${s.owners.map((o, i) => i === 0 ? "" : `<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><span style="flex:1"><b>${esc(o.name)}</b> <span class="small">${esc(o.fr)}</span></span>${admArmDelete === i
     ? `<button class="btn og" style="padding:4px 10px;font-size:12px" onclick="CC.deleteOwner(${i});admArmDelete=-1;admMsg='Owner deleted and replaced with a walk-on.';render()">CONFIRM DELETE</button><button class="btn alt" style="padding:4px 10px;font-size:12px" onclick="admArmDelete=-1;render()">Cancel</button>`
     : `<button class="btn alt" style="padding:4px 10px;font-size:12px" onclick="admArmDelete=${i};render()">DELETE</button>`}</div>`).join("")}
+  <h3>Grading and value</h3>
+  <p>Cards you own earn grades by being played. Field a card in a match and it gains grade points from its own spot: +3 for winning the spot, +1 for a draw, plus +1 for every 25 duel points it scores. Grades climb from Grade 1 (Raw) to Grade 10 (Gem). A card's value in the Gallery is its tier value times its grade: a base card is worth 1 times its grade, an Epic 5 times, a Super 25 times, so a Gem Super is worth 250 collector points. Grades never change a card's stats: they are value and bragging rights only, and they stay with your collection across seasons.</p>
   <h3>Collection</h3>
   <p class="small">Wipe the collection, Shine and fielded reflections for a clean collecting test. The league and your seat stay.</p>
   <div class="btnrow">${admArmWipe
