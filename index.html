@@ -177,7 +177,7 @@ function playMatch(lineupA, lineupB, frA, frB){
 }
 
 /* ---------- state ---------- */
-function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false}; }
+function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false, live:null}; }
 const SEAT_ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 function validSeatCode(code){
   if(!code) return false;
@@ -200,7 +200,7 @@ const store = {
   del(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
 };
 function save(){ store.set(JSON.stringify(S)); }
-function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); return true; } catch(e){} } return false; }
+function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); if(S.live === undefined) S.live = null; if(S.admin === undefined) S.admin = false; return true; } catch(e){} } return false; }
 
 function startLeague(playerName, franchise, keeperByOwner){
   const others = TEAMS.filter(t => t !== franchise);
@@ -426,6 +426,95 @@ function playWeek(){
   }
   return false;
 }
+/* ---------- live placement matches ---------- */
+function startWeek(){
+  if(S.live) return "live";
+  if(S.phase === "season"){
+    const wk = S.fixtures.filter(f => f.week === S.week && !f.playoff);
+    const mine = wk.find(f => f.a === 0 || f.b === 0);
+    if(!mine){ playWeek(); return "sim"; }
+    const others = wk.filter(f => f !== mine).map(f => ({f, res: playFixture(f)}));
+    S.live = {fi: S.fixtures.indexOf(mine), a: mine.a, b: mine.b, stage: "season", placed: [], spots: [], wa: 0, wb: 0, pfA: 0, pfB: 0, others};
+    save(); return "live";
+  }
+  if(S.phase === "playoffs"){
+    const wk = S.fixtures.filter(f => f.week === S.week && f.playoff && !f.played);
+    const mine = wk.find(f => f.a === 0 || f.b === 0);
+    if(!mine){ playWeek(); return "sim"; }
+    const others = wk.filter(f => f !== mine).map(f => ({f, res: playFixture(f)}));
+    S.live = {fi: S.fixtures.indexOf(mine), a: mine.a, b: mine.b, stage: mine.playoff, placed: [], spots: [], wa: 0, wb: 0, pfA: 0, pfB: 0, others};
+    save(); return "live";
+  }
+  return false;
+}
+function liveHand(){
+  if(!S.live) return [];
+  return S.owners[0].lineup.filter(id => !S.live.placed.includes(id)).map(id => fieldCard(id, S.field[id]));
+}
+function placeLive(id){
+  const L = S.live; if(!L) return false;
+  if(L.placed.length >= 11) return false;
+  if(!S.owners[0].lineup.includes(id) || L.placed.includes(id)) return false;
+  const me = S.owners[0];
+  const A = S.owners[L.a], B = S.owners[L.b];
+  const opp = L.a === 0 ? B : A;
+  const spotIdx = L.placed.length;
+  const myCard = fieldCard(id, S.field[id]);
+  const oppCard = card(opp.lineup[spotIdx]);
+  const cardsA = A.lineup.map(x => A === me ? fieldCard(x, S.field[x]) : card(x));
+  const cardsB = B.lineup.map(x => B === me ? fieldCard(x, S.field[x]) : card(x));
+  const cardA = L.a === 0 ? myCard : oppCard, cardB = L.a === 0 ? oppCard : myCard;
+  const d = duel(cardA, cardB, staffMods(cardsA), staffMods(cardsB), chemTeams(cardsA), chemTeams(cardsB), A.fr, B.fr, spotIdx, L.wa, L.wb);
+  L.spots.push({a: cardA.id, b: cardB.id, sa: d.sa, sb: d.sb, w: d.w});
+  L.pfA += d.sa; L.pfB += d.sb;
+  if(d.w === "A") L.wa++; else if(d.w === "B") L.wb++;
+  L.placed.push(id);
+  if(L.placed.length >= 11) finishLive(); else save();
+  return true;
+}
+function autoPlaceLive(){
+  const hand = S.owners[0].lineup.filter(id => !S.live.placed.includes(id));
+  if(hand.length) return placeLive(hand[0]);
+  return false;
+}
+function simLive(){ let g = 0; while(S.live && g++ < 12) autoPlaceLive(); }
+function finishLive(){
+  const L = S.live; if(!L) return;
+  const f = S.fixtures[L.fi];
+  const res = {spots: L.spots, pfA: L.pfA, pfB: L.pfB, wa: L.wa, wb: L.wb, result: L.wa > L.wb ? "A" : L.wb > L.wa ? "B" : "D"};
+  f.played = true; f.res = res;
+  S.lastMatch = {a: L.a, b: L.b, res};
+  res.spots.forEach((s, i) => { S.spotPF[i] += (f.a === 0 ? s.sa : s.sb); });
+  S.lastWeekResults = L.others.concat([{f, res}]);
+  if(L.stage === "season"){
+    const t = computeTable();
+    const meT = t.find(x => x.i === 0), top = t[0];
+    S.pointsByWeek.push({week: S.week, me: meT.pts, top: top.pts, topName: top.name});
+    if(S.week >= 7){
+      const rank = t.map(x => x.i);
+      S.fixtures.push({week: 8, a: rank[0], b: rank[3], played: false, res: null, playoff: "SF"});
+      S.fixtures.push({week: 8, a: rank[1], b: rank[2], played: false, res: null, playoff: "SF"});
+      S.week = 8; S.phase = "playoffs";
+    } else S.week++;
+  } else if(L.stage === "SF"){
+    const sf = S.fixtures.filter(x => x.playoff === "SF");
+    const w1 = sf[0].res.result === "A" ? sf[0].a : sf[0].b;
+    const w2 = sf[1].res.result === "A" ? sf[1].a : sf[1].b;
+    S.fixtures.push({week: 9, a: w1, b: w2, played: false, res: null, playoff: "F"});
+    S.week = 9;
+  } else if(L.stage === "F"){
+    const champIdx = res.result === "A" ? L.a : res.result === "B" ? L.b : -1;
+    S.champion = champIdx >= 0 ? S.owners[champIdx].name : "Draw";
+    const t = computeTable();
+    const myRank = t.findIndex(x => x.i === 0) + 1;
+    S.history.unshift({season: S.season, champion: S.champion, myRank, myFranchise: S.owners[0].fr});
+    S.phase = "keeper";
+  }
+  S.live = null;
+  dropForWeek();
+  save();
+}
+
 function freeAgents(){ return POOL.filter(p => S.taken[p.id] === undefined); }
 function claimFA(faId, dropId){
   if(S.phase !== "season" && S.phase !== "playoffs") return false;
@@ -440,11 +529,13 @@ function claimFA(faId, dropId){
   S.faClaimWeek = S.week; save(); return true;
 }
 function swapLineup(i, j){
+  if(S.live) return;
   const me = S.owners[0];
   const a = me.lineup[i], b = me.lineup[j];
   me.lineup[i] = b; me.lineup[j] = a; save();
 }
 function reserveToBench(resId){
+  if(S.live) return;
   const me = S.owners[0];
   const ri = me.reserves.indexOf(resId); if(ri < 0) return;
   const benchId = me.lineup[10];
@@ -497,12 +588,27 @@ function grantCard(playerId, tier){
 function adminSimToPlayoffs(){ let g = 0; while(S.phase === "season" && g++ < 10) playWeek(); }
 function adminFinishSeason(){ let g = 0; while((S.phase === "season" || S.phase === "playoffs") && g++ < 16) playWeek(); }
 function adminWipeCollection(){ S.coll = {}; S.shine = 0; S.field = {}; S.superNums = {}; S.lastDrop = null; save(); }
+function deleteOwner(i){
+  if(i === 0 || !S.owners[i]) return false;
+  if(S.phase === "setup" || S.phase === "draft") return false;
+  const o = S.owners[i];
+  o.picks.forEach(id => { delete S.taken[id]; });
+  const need = Object.assign({}, QUOTA);
+  const sorted = POOL.filter(p => S.taken[p.id] === undefined).slice().sort((x, y) => total(x) - total(y));
+  const picks = [];
+  for(const p of sorted){ if(picks.length >= 13) break; if(need[p.role] > 0){ need[p.role]--; picks.push(p.id); S.taken[p.id] = i; } }
+  for(const p of sorted){ if(picks.length >= 13) break; if(S.taken[p.id] === undefined){ picks.push(p.id); S.taken[p.id] = i; } }
+  o.picks = picks; o.name = "@Walk-On" + (i > 1 ? " " + i : "");
+  autoLineup(o);
+  save(); return true;
+}
 
 return {POOL, TEAMS, HOMES, WHEEL, BEATS, SPOTS, QUOTA, BYID, card, total, playMatch, staffMods, chemTeams, effStats, duel,
   get S(){ return S; }, set S(v){ S = v; }, newState, save, load, startLeague, currentPicker, needsOf, roleCounts,
   playerPick, playerAutoPick, aiChoose, playWeek, computeTable, freeAgents, claimFA, swapLineup, reserveToBench,
+  startWeek, placeLive, autoPlaceLive, simLive, liveHand,
   pickKeeper, resetAll, draftOrder, validSeatCode, redeemSeat, reflected, fieldCard, setField, giveDrop, rollDrop, collectorScore,
-  validAdminCode, redeemAdmin, grantCard, adminSimToPlayoffs, adminFinishSeason, adminWipeCollection};
+  validAdminCode, redeemAdmin, grantCard, adminSimToPlayoffs, adminFinishSeason, adminWipeCollection, deleteOwner};
 })();
 (typeof window !== "undefined" ? window : globalThis).CC = CC;
 
@@ -535,12 +641,13 @@ function render(){
   const tabs = [];
   if(s.phase === "setup") tabs.push(["start","START"]);
   if(s.phase === "draft") tabs.push(["draft","THE DRAFT"]);
+  if(s.live) tabs.push(["match","THE MATCH"]);
   if(s.owners.length && s.phase !== "setup") tabs.push(["roster","MY ROSTER"],["gallery","GALLERY"],["table","THE TABLE"],["graphs","GRAPHS"]);
   if(s.admin) tabs.push(["admin","ADMIN"]);
   tabs.push(["league","THE LEAGUE"],["how","HOW TO PLAY"]);
   if(!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
   $("tabBar").innerHTML = tabs.map(t => `<button class="${TAB===t[0]?"on":""}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join("");
-  const views = {start: viewSetup, draft: viewDraft, roster: viewRoster, gallery: viewGallery, table: viewTable, graphs: viewGraphs, league: viewLeague, how: viewHow, admin: viewAdmin};
+  const views = {start: viewSetup, draft: viewDraft, roster: viewRoster, gallery: viewGallery, table: viewTable, graphs: viewGraphs, league: viewLeague, how: viewHow, admin: viewAdmin, match: viewMatch};
   $("main").innerHTML = (views[TAB] || viewHow)().replace(/<table>/g, '<div class="slidebox"><table>').replace(/<\/table>/g, "</table></div>");
   if(TAB === "graphs") drawGraphs();
 }
@@ -701,6 +808,39 @@ function viewGallery(){
   ${teams}</div>`;
 }
 
+/* ---------- live match ---------- */
+function viewMatch(){
+  const s = S();
+  if(!s.live) return `<div class="card"><h2>No live match</h2><p class="small">Your next match plays here, card by card, when the week starts from THE TABLE.</p>${matchDetailHTML()}${dropHTML()}</div>`;
+  const L = s.live, me = s.owners[0];
+  const A = s.owners[L.a], B = s.owners[L.b];
+  const opp = L.a === 0 ? B : A;
+  const myPF = L.a === 0 ? L.pfA : L.pfB, opPF = L.a === 0 ? L.pfB : L.pfA;
+  const myW = L.a === 0 ? L.wa : L.wb, opW = L.a === 0 ? L.wb : L.wa;
+  const idx = L.placed.length;
+  const stageName = L.stage === "season" ? "WEEK " + s.week : L.stage === "SF" ? "SEMIFINAL" : "THE FINAL";
+  const oppCard = CC.card(opp.lineup[idx]);
+  const hand = CC.liveHand();
+  const log = L.spots.map((sp, i) => {
+    const mine = L.a === 0 ? sp.a : sp.b, theirs = L.a === 0 ? sp.b : sp.a;
+    const myScore = L.a === 0 ? sp.sa : sp.sb, opScore = L.a === 0 ? sp.sb : sp.sa;
+    const won = sp.w === "D" ? "TIED" : ((sp.w === "A") === (L.a === 0) ? "WON" : "LOST");
+    return `<tr><td><span class="spotlbl">${CC.SPOTS[i]}</span></td><td><b>${esc(CC.card(mine).name)}</b></td><td class="num"><b>${myScore}</b></td><td><b>${esc(CC.card(theirs).name)}</b></td><td class="num">${opScore}</td><td>${won}</td></tr>`;
+  }).join("");
+  return `<div class="card"><h2>${stageName}: ${esc(me.name)} vs ${esc(opp.name)}</h2>
+  <p>Match points: <b style="color:var(--gold)">You ${myPF} — ${opPF} ${esc(opp.name)}</b> &middot; Spots won: you ${myW}, them ${opW} &middot; Spot ${idx + 1} of 11</p>
+  <h3>Their card at ${CC.SPOTS[idx]}: ${esc(oppCard.name)}</h3>
+  <p>${chip(oppCard.team)}<span class="role">${oppCard.role} &middot; ${esc(oppCard.pos)} &middot; ${oppCard.team}</span><br>
+  ${typeTag(oppCard)} &nbsp; ATK <b>${oppCard.atk}</b> &middot; DEF <b>${oppCard.def}</b> &middot; SCO <b>${oppCard.sco}</b><br>
+  <span class="ab"><b>${oppCard.ability.name}</b>: ${oppCard.ability.text}</span></p>
+  <h3>Place your card</h3>
+  <p class="small">Tap one of your remaining cards to play it against theirs at this spot. Type advantage is +10 Attack: Bruiser beats Trickster beats Wall beats Sniper beats Showman beats Bruiser. Your roster order is the auto-place order if you want it played for you.</p>
+  ${hand.map(p => `<button class="btn alt" style="display:block;width:100%;text-align:left;margin:0 0 6px" onclick="CC.placeLive('${p.id}');render()"><b>${esc(p.name)}</b>${p.tier ? ' <span style="color:var(--gold)">' + p.tier + "</span>" : ""} <span class="role">${p.role} &middot; ${p.team}</span> ${typeTag(p)} ATK <b>${p.atk}</b> &middot; DEF <b>${p.def}</b> &middot; SCO <b>${p.sco}</b> &middot; <span class="ab">${p.ability.name}</span></button>`).join("")}
+  <div class="btnrow"><button class="btn" onclick="CC.autoPlaceLive();render()">AUTO-PLACE NEXT (roster order)</button><button class="btn alt" onclick="CC.simLive();render()">SIM THE REST</button></div>
+  </div>
+  ${log ? `<div class="card"><h3>Spot by spot</h3><table><tr><th>Spot</th><th>Your card</th><th class="num">You</th><th>Their card</th><th class="num">Them</th><th>Spot</th></tr>${log}</table></div>` : ""}`;
+}
+
 /* ---------- table ---------- */
 function matchDetailHTML(){
   const s = S(); const lm = s.lastMatch; if(!lm) return "";
@@ -725,7 +865,7 @@ function viewTable(){
   }
   const t = CC.computeTable();
   const canPlay = s.phase === "season" || s.phase === "playoffs";
-  const playLabel = s.phase === "playoffs" ? (s.week === 8 ? "PLAY THE SEMIFINALS" : "PLAY THE FINAL") : `PLAY WEEK ${s.week}`;
+  const playLabel = s.live ? "YOUR MATCH IS LIVE: PLAY IT CARD BY CARD" : s.phase === "playoffs" ? (s.week === 8 ? "PLAY THE SEMIFINALS" : "PLAY THE FINAL") : `PLAY WEEK ${s.week}: CARD BY CARD`;
   const byWeek = {};
   s.fixtures.forEach(f => { (byWeek[f.week] = byWeek[f.week] || []).push(f); });
   const fx = Object.keys(byWeek).sort((a,b) => a - b).map(w => `<h3>${Number(w) <= 7 ? "Week " + w : Number(w) === 8 ? "Semifinals" : "The Final"}</h3>` +
@@ -751,7 +891,7 @@ function historyHTML(){
   return `<div class="card"><h2>Past Seasons</h2><table><tr><th>Season</th><th>Champion</th><th>Your finish</th><th>Your franchise</th></tr>
   ${s.history.map(h => `<tr><td>${h.season}</td><td>${esc(h.champion)}</td><td>${h.myRank} of 8</td><td>${h.myFranchise}</td></tr>`).join("")}</table></div>`;
 }
-function doPlayWeek(){ if(CC.playWeek()){ if(S().phase === "keeper") TAB = "table"; render(); } }
+function doPlayWeek(){ const r = CC.startWeek(); if(r === "live"){ TAB = "match"; } render(); }
 function doKeeper(id){ CC.pickKeeper(id); TAB = "draft"; render(); }
 
 /* ---------- graphs ---------- */
@@ -815,7 +955,7 @@ function drawGraphs(){
 }
 
 /* ---------- admin ---------- */
-let admMsg = "", admArmReset = false, admArmWipe = false;
+let admMsg = "", admArmReset = false, admArmWipe = false, admArmDelete = -1;
 function doAdminGrant(){
   const id = ($("admPlayer") || {}).value, tier = ($("admTier") || {}).value;
   const p = CC.card(id);
@@ -853,6 +993,11 @@ function viewAdmin(){
   <div class="btnrow"><button class="btn alt" onclick="doAdminRandom('epic')">GRANT RANDOM EPIC</button><button class="btn alt" onclick="doAdminRandom('super')">GRANT RANDOM SUPER</button></div>
   <h3>Season tools</h3>
   <div class="btnrow"><button class="btn alt" onclick="CC.adminSimToPlayoffs();TAB='table';render()">SIM TO PLAYOFFS</button><button class="btn alt" onclick="CC.adminFinishSeason();TAB='table';render()">FINISH SEASON</button></div>
+  <h3>Pod owners</h3>
+  <p class="small">The other accounts in this pod are house owners. Deleting one replaces them with a walk-on owner built from the weakest free agents, and their old roster returns to the free agent pool. When real player accounts arrive with the public table, deleting real member accounts ships in this same tab.</p>
+  ${s.owners.map((o, i) => i === 0 ? "" : `<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><span style="flex:1"><b>${esc(o.name)}</b> <span class="small">${esc(o.fr)}</span></span>${admArmDelete === i
+    ? `<button class="btn og" style="padding:4px 10px;font-size:12px" onclick="CC.deleteOwner(${i});admArmDelete=-1;admMsg='Owner deleted and replaced with a walk-on.';render()">CONFIRM DELETE</button><button class="btn alt" style="padding:4px 10px;font-size:12px" onclick="admArmDelete=-1;render()">Cancel</button>`
+    : `<button class="btn alt" style="padding:4px 10px;font-size:12px" onclick="admArmDelete=${i};render()">DELETE</button>`}</div>`).join("")}
   <h3>Collection</h3>
   <p class="small">Wipe the collection, Shine and fielded reflections for a clean collecting test. The league and your seat stay.</p>
   <div class="btnrow">${admArmWipe
@@ -874,7 +1019,7 @@ function viewHow(){
   return `<div class="card"><h2>How To Play</h2>
   <h3>1. Buy your roster</h3><p class="small">Your seat is the only product: <a href="${SEAT_LINK}" target="_blank" rel="noopener">a founder seat is $5</a>. It puts you in a draft pod with seven other owners. No card shop, no packs, no extras.</p>
   <h3>2. The draft</h3><p class="small">Thirteen rounds, snake order, one shared pool of 132 players: every franchise's Owner, Manager, Coach, Captain, four Starters and three Bench. A player drafted in your pod is gone from that pod. You draft eleven for your lineup plus two reserves.</p>
-  <h3>3. The duel</h3><p class="small">Matches run spot by spot, Owner against Owner down to Bench 3. At each spot a player scores: <b>Scoring + Attack - the opponent's Defense</b> (never below zero). Higher score takes the spot. Most spots takes the match. Pure stats: no dice, no luck, the same lineups always give the same result.</p>
+  <h3>3. The duel</h3><p class="small">Your match plays card by card. At each spot, Owner down to Bench 3, their card shows first, then you place one of your remaining cards against it. A player scores: <b>Scoring + Attack - the opponent's Defense</b> (never below zero). Higher score takes the spot. Most spots takes the match. Placement is the strategy: hold your type counters for the spots where they bite. Pure stats: no dice, no luck, the same placements always give the same result. Auto-place and sim are there when you want the week played for you.</p>
   <h3>4. Types</h3><p class="small">Five types in a wheel: BRUISER beats TRICKSTER beats WALL beats SNIPER beats SHOWMAN beats BRUISER. Beating your opposite number's type is worth +10 Attack in that duel.</p>
   <h3>5. Fair by design</h3><p class="small">Every card at the same spot is built on the same stat budget: Captains 240, Starters 215, Bench 185, staff lower with team-wide abilities instead. Money buys options, never power. Staff cards bend the whole team: a Coach can add Attack to everyone, an Owner can supercharge the Captain. Four or more players from one franchise in your eleven earn chemistry, +2 to every stat, and your own franchise's players get +3 to their best stat.</p>
   <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. When the season ends you keep one player, and the league redrafts. Your record lands on the one public table with every other owner.</p>
