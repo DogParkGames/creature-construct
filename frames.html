@@ -59,6 +59,13 @@
   .matchup .flip { flex:1; margin-bottom:0; }
   .mflip .face { background:#14161c; }
   .mflip .face.back { background:#1a1410; }
+  .face { position: relative; overflow: hidden; }
+  .face.front::after { content:''; position:absolute; inset:0; border-radius:8px; pointer-events:none; background: linear-gradient(115deg, transparent 32%, rgba(255,255,255,.16) 46%, rgba(255,255,255,.03) 52%, transparent 64%); background-size: 260% 260%; animation: ccshine 5.5s ease-in-out infinite; mix-blend-mode: screen; }
+  .face.front.tRARE::after { background: linear-gradient(115deg, transparent 28%, rgba(210,225,255,.38) 46%, rgba(255,255,255,.06) 54%, transparent 68%); background-size: 260% 260%; }
+  .face.front.tEPIC::after { background: linear-gradient(115deg, transparent 26%, rgba(242,193,78,.5) 44%, rgba(255,240,200,.14) 54%, transparent 70%); background-size: 260% 260%; }
+  .face.front.tLEG::after { background: linear-gradient(115deg, rgba(255,0,128,.22), rgba(255,180,0,.22), rgba(0,255,170,.22), rgba(0,140,255,.22), rgba(180,0,255,.22), rgba(255,0,128,.22)); background-size: 300% 300%; animation: ccshine 4s linear infinite, cchue 7s linear infinite; mix-blend-mode: color-dodge; opacity:.55; }
+  @keyframes ccshine { 0% { background-position: 130% 0; } 55% { background-position: -70% 0; } 100% { background-position: -70% 0; } }
+  @keyframes cchue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -167,6 +174,7 @@ const youCards = FGDATA.teams[YOU_TEAM], cpuCards = FGDATA.teams[CPU_TEAM];
 const cpuPlan = coachOrder(cpuCards);
 let order = [], match = null, frameIdx = 0;
 const app = document.getElementById('app');
+function tierCls(role){ return role === 'OWNER' ? 'tLEG' : role === 'CAPTAIN' ? 'tEPIC' : role === 'BENCH' ? 'tSTD' : 'tRARE'; }
 function shotsText(p){
   if (p === 0) return 'airball';
   const parts = []; let r = p;
@@ -198,7 +206,7 @@ function renderSetup(){
   for (const c of youCards){
     const isUsed = used.has(c.id);
     h += '<div class="flip' + (isUsed ? ' used' : '') + '" data-flip><div class="flip-inner">'
-      + '<div class="face front"><b>' + c.name + '</b> <span class="st">' + c.role + ' \u00b7 ' + c.type + '</span><small>' + c.pos + ' \u00b7 Space X</small><span class="hint">TAP CARD TO FLIP</span></div>'
+      + '<div class="face front ' + tierCls(c.role) + '"><b>' + c.name + '</b> <span class="st">' + c.role + ' \u00b7 ' + c.type + '</span><small>' + c.pos + ' \u00b7 Space X</small><span class="hint">TAP CARD TO FLIP</span></div>'
       + '<div class="face back"><span class="st">CARD BACK \u00b7 ' + c.name + '</span><div class="bigstats">ATK ' + c.atk + ' \u00b7 DEF ' + c.def + ' \u00b7 SCO ' + c.sco + '</div><small>TYPE ' + c.type + ' \u00b7 ' + c.abName + ': ' + c.abText + '</small><span class="hint">TAP TO FLIP BACK</span></div>'
       + '</div></div>'
       + '<button class="addbtn" data-pick="' + c.id + '" ' + (isUsed || order.length >= 10 ? 'disabled' : '') + '>' + (isUsed ? 'IN YOUR ORDER' : 'ADD TO ORDER') + '</button>';
@@ -249,8 +257,8 @@ function renderMatch(){
   if (played < 10){
     const yf = match.you.frames[played], cf = match.cpu.frames[played];
     h += '<div class="card"><h2>FRAME ' + (played + 1) + '</h2><div class="matchup">';
-    h += '<div class="flip mflip" data-flip><div class="flip-inner"><div class="face front"><b>' + yf.shooter.name + '</b> shoots<br><span class="st">ATK ' + yf.shooter.atk + ' \u00b7 SCO ' + yf.shooter.sco + ' vs DEF ' + yf.defender.def + ' (' + yf.defender.name + ')</span><br><span class="hint">TAP TO FLIP</span></div><div class="face back"><span class="st">' + yf.shooter.name + ' \u00b7 ' + yf.shooter.type + '</span><div class="bigstats">ATK ' + yf.shooter.atk + ' \u00b7 DEF ' + yf.shooter.def + ' \u00b7 SCO ' + yf.shooter.sco + '</div><small>' + yf.shooter.abName + ': ' + yf.shooter.abText + '</small></div></div></div>';
-    h += '<div class="flip mflip" data-flip><div class="flip-inner"><div class="face front"><b>' + cf.shooter.name + '</b> shoots<br><span class="st">ATK ' + cf.shooter.atk + ' \u00b7 SCO ' + cf.shooter.sco + ' vs DEF ' + cf.defender.def + ' (' + cf.defender.name + ')</span><br><span class="hint">TAP TO FLIP</span></div><div class="face back"><span class="st">' + cf.shooter.name + ' \u00b7 ' + cf.shooter.type + '</span><div class="bigstats">ATK ' + cf.shooter.atk + ' \u00b7 DEF ' + cf.shooter.def + ' \u00b7 SCO ' + cf.shooter.sco + '</div><small>' + cf.shooter.abName + ': ' + cf.shooter.abText + '</small></div></div></div>';
+    h += '<div class="flip mflip" data-flip><div class="flip-inner"><div class="face front ' + tierCls(yf.shooter.role) + '"><b>' + yf.shooter.name + '</b> shoots<br><span class="st">ATK ' + yf.shooter.atk + ' \u00b7 SCO ' + yf.shooter.sco + ' vs DEF ' + yf.defender.def + ' (' + yf.defender.name + ')</span><br><span class="hint">TAP TO FLIP</span></div><div class="face back"><span class="st">' + yf.shooter.name + ' \u00b7 ' + yf.shooter.type + '</span><div class="bigstats">ATK ' + yf.shooter.atk + ' \u00b7 DEF ' + yf.shooter.def + ' \u00b7 SCO ' + yf.shooter.sco + '</div><small>' + yf.shooter.abName + ': ' + yf.shooter.abText + '</small></div></div></div>';
+    h += '<div class="flip mflip" data-flip><div class="flip-inner"><div class="face front ' + tierCls(cf.shooter.role) + '"><b>' + cf.shooter.name + '</b> shoots<br><span class="st">ATK ' + cf.shooter.atk + ' \u00b7 SCO ' + cf.shooter.sco + ' vs DEF ' + cf.defender.def + ' (' + cf.defender.name + ')</span><br><span class="hint">TAP TO FLIP</span></div><div class="face back"><span class="st">' + cf.shooter.name + ' \u00b7 ' + cf.shooter.type + '</span><div class="bigstats">ATK ' + cf.shooter.atk + ' \u00b7 DEF ' + cf.shooter.def + ' \u00b7 SCO ' + cf.shooter.sco + '</div><small>' + cf.shooter.abName + ': ' + cf.shooter.abText + '</small></div></div></div>';
     h += '</div><br><button class="act" id="bPlay">PLAY FRAME ' + (played + 1) + '</button></div>';
   } else {
     const w = match.you.total > match.cpu.total ? 'SPACE X WINS' : (match.you.total < match.cpu.total ? 'HOLLYWEIRD WINS' : 'A TIE GAME');
