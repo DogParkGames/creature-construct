@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature Construct: Frame Game (Proof)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; background:#14161c; color:#e9edf3; font-family: Georgia, 'Times New Roman', serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 16px 14px 40px; }
+  h1 { color:#f2c14e; font-size: 26px; margin: 6px 0 2px; letter-spacing: 1px; }
+  .sub { color:#9aa5b1; font-size: 14px; margin-bottom: 14px; }
+  .card { background:#1e222c; border:1px solid #3c4656; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .card h2 { color:#f2c14e; font-size: 17px; margin: 0 0 10px; letter-spacing: .5px; }
+  .teamhead { display:flex; align-items:center; gap:12px; }
+  .teamhead img { width:64px; height:62px; border-radius: 10px; }
+  .vs { text-align:center; color:#ff7a1a; font-weight:bold; padding: 2px 0 10px; letter-spacing: 2px; }
+  .slots { display:flex; flex-wrap:wrap; gap:6px; margin-bottom: 10px; }
+  .slot { min-width: 74px; flex: 1 1 74px; background:#14161c; border:1px dashed #3c4656; border-radius: 8px; padding: 6px; font-size: 11px; color:#9aa5b1; cursor: pointer; }
+  .slot b { display:block; color:#e9edf3; font-size: 12px; }
+  .slot.full { border-style: solid; border-color:#f2c14e; }
+  .slot .fn { color:#f2c14e; font-size: 10px; letter-spacing: 1px; }
+  .pick { display:block; width:100%; text-align:left; background:#232733; color:#e9edf3; border:1px solid #3c4656; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .pick small { color:#9aa5b1; display:block; font-size: 12px; }
+  .pick.used { opacity:.35; }
+  .pick .st { color:#f2c14e; }
+  button.act { background:#f2c14e; color:#14161c; border:none; border-radius: 8px; padding: 11px 16px; font-size: 15px; font-weight:bold; cursor:pointer; font-family: inherit; margin: 4px 6px 4px 0; }
+  button.ghost { background:transparent; color:#f2c14e; border:1px solid #f2c14e; border-radius: 8px; padding: 10px 14px; font-size: 14px; cursor:pointer; font-family: inherit; margin: 4px 6px 4px 0; }
+  button:disabled { opacity:.4; cursor: default; }
+  .sheet { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; }
+  th, td { border:1px solid #3c4656; padding: 5px 4px; text-align:center; font-size: 12px; }
+  th { background:#0c0e13; color:#f2c14e; }
+  td .who { display:block; font-size: 10px; color:#9aa5b1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 86px; margin: 0 auto; }
+  td .pins { font-size: 16px; font-weight: bold; }
+  td .mark { color:#ff7a1a; font-weight: bold; }
+  td .cum { display:block; font-size: 12px; color:#f2c14e; }
+  td.cur { background:#2a2f3d; }
+  .log { font-size: 14px; line-height: 1.5; }
+  .log div { border-top: 1px solid #2c3242; padding: 5px 0; }
+  .log .ft { color:#f2c14e; font-weight: bold; }
+  .final { font-size: 20px; color:#f2c14e; text-align:center; padding: 8px 0; }
+  .matchup { display:flex; gap:10px; }
+  .matchup .side { flex:1; background:#14161c; border:1px solid #3c4656; border-radius: 10px; padding: 10px; }
+  .matchup .side b { color:#f2c14e; }
+  .matchup .st { color:#9aa5b1; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>FRAME GAME</h1>
+  <div class="sub">Creature Construct proof: basketball scoring crossed with bowling. Ten frames, one shooter a frame, strikes and spares pay bonus. Same orders, same result, every time.</div>
+  <div id="app"></div>
+</div>
+
+<script id="fg-engine">
+"use strict";
+const FGDATA = {"order": ["Hollyweird", "Space X", "Washingtons", "Dice City", "Free Mastery", "Arch Dio Cese", "The Royales", "Snack Attack", "Wall Street", "The Newsfeed", "Hit Factory", "Goat Farm"], "teams": {"Hollyweird": [{"id": "00-00", "name": "The Studio Head", "role": "OWNER", "pos": "Owner", "type": "SHOWMAN", "atk": 40, "def": 41, "sco": 39, "ab": "pockets", "abName": "Deep Pockets", "abText": "Your Captain gets +6 Attack, Defense and Scoring."}, {"id": "00-01", "name": "The Agent", "role": "MANAGER", "pos": "Manager", "type": "BRUISER", "atk": 42, "def": 29, "sco": 39, "ab": "wall", "abName": "The Wall", "abText": "Your whole lineup gets +4 Defense."}, {"id": "00-02", "name": "The Publicist", "role": "COACH", "pos": "Coach", "type": "TRICKSTER", "atk": 39, "def": 42, "sco": 29, "ab": "blitz", "abName": "Blitz", "abText": "Your whole lineup gets +4 Attack."}, {"id": "00-03", "name": "The Leading Man", "role": "CAPTAIN", "pos": "Leading Man", "type": "WALL", "atk": 85, "def": 82, "sco": 73, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "00-04", "name": "The Method Actor", "role": "STARTER", "pos": "The Lead", "type": "SNIPER", "atk": 74, "def": 77, "sco": 64, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "00-05", "name": "The Influencer", "role": "STARTER", "pos": "The Fame", "type": "SHOWMAN", "atk": 75, "def": 55, "sco": 85, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "00-06", "name": "The Stunt Double", "role": "STARTER", "pos": "The Fall Guy", "type": "BRUISER", "atk": 78, "def": 79, "sco": 58, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}, {"id": "00-07", "name": "The Paparazzo", "role": "STARTER", "pos": "The Shot", "type": "TRICKSTER", "atk": 73, "def": 59, "sco": 83, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}, {"id": "00-08", "name": "The Child Star", "role": "BENCH", "pos": "Bench", "type": "WALL", "atk": 50, "def": 65, "sco": 70, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "00-09", "name": "The Nepo Baby", "role": "BENCH", "pos": "Bench", "type": "SNIPER", "atk": 69, "def": 57, "sco": 59, "ab": "duelist", "abName": "Duelist", "abText": "+5 to all stats against a higher-rated opponent."}, {"id": "00-10", "name": "The Has-Been With a Podcast", "role": "BENCH", "pos": "Bench", "type": "SHOWMAN", "atk": 59, "def": 49, "sco": 77, "ab": "opener", "abName": "Opener", "abText": "+10 Attack in the first three spots."}], "Space X": [{"id": "01-00", "name": "Elon Musk", "role": "OWNER", "pos": "Owner", "type": "SNIPER", "atk": 40, "def": 39, "sco": 41, "ab": "empire", "abName": "Empire", "abText": "Your Starters get +4 Scoring."}, {"id": "01-01", "name": "The Board", "role": "MANAGER", "pos": "Manager", "type": "SHOWMAN", "atk": 34, "def": 33, "sco": 43, "ab": "order", "abName": "Order", "abText": "Your whole lineup gets +3 Attack and +3 Defense."}, {"id": "01-02", "name": "The FAA", "role": "COACH", "pos": "Coach", "type": "BRUISER", "atk": 40, "def": 33, "sco": 37, "ab": "scheme", "abName": "Scheme", "abText": "Your whole lineup gets +3 Scoring and +3 Defense."}, {"id": "01-03", "name": "Elon Musk", "role": "CAPTAIN", "pos": "Mission Commander", "type": "TRICKSTER", "atk": 87, "def": 78, "sco": 75, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "01-04", "name": "The Chief Engineer", "role": "STARTER", "pos": "Flight Engineer", "type": "WALL", "atk": 84, "def": 67, "sco": 64, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "01-05", "name": "The Test Pilot", "role": "STARTER", "pos": "Pilot", "type": "SNIPER", "atk": 67, "def": 77, "sco": 71, "ab": "duelist", "abName": "Duelist", "abText": "+5 to all stats against a higher-rated opponent."}, {"id": "01-06", "name": "The Tweet Department", "role": "STARTER", "pos": "Comms", "type": "SHOWMAN", "atk": 71, "def": 71, "sco": 73, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}, {"id": "01-07", "name": "The Welder", "role": "STARTER", "pos": "Payload", "type": "BRUISER", "atk": 75, "def": 71, "sco": 69, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "01-08", "name": "The Intern With the Camera", "role": "BENCH", "pos": "Bench", "type": "TRICKSTER", "atk": 51, "def": 69, "sco": 65, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "01-09", "name": "The Range Safety Officer", "role": "BENCH", "pos": "Bench", "type": "WALL", "atk": 62, "def": 59, "sco": 64, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "01-10", "name": "The Mars Real Estate Agent", "role": "BENCH", "pos": "Bench", "type": "SNIPER", "atk": 69, "def": 57, "sco": 59, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}], "Washingtons": [{"id": "02-00", "name": "The Lobby", "role": "OWNER", "pos": "Owner", "type": "WALL", "atk": 41, "def": 46, "sco": 33, "ab": "pockets", "abName": "Deep Pockets", "abText": "Your Captain gets +6 Attack, Defense and Scoring."}, {"id": "02-01", "name": "The Majority Leader", "role": "MANAGER", "pos": "Manager", "type": "SNIPER", "atk": 34, "def": 32, "sco": 44, "ab": "wall", "abName": "The Wall", "abText": "Your whole lineup gets +4 Defense."}, {"id": "02-02", "name": "The Spin Doctor", "role": "COACH", "pos": "Coach", "type": "SHOWMAN", "atk": 44, "def": 30, "sco": 36, "ab": "blitz", "abName": "Blitz", "abText": "Your whole lineup gets +4 Attack."}, {"id": "02-03", "name": "The President", "role": "CAPTAIN", "pos": "Commander in Chief", "type": "BRUISER", "atk": 88, "def": 71, "sco": 81, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}, {"id": "02-04", "name": "The Senator", "role": "STARTER", "pos": "The Vote", "type": "TRICKSTER", "atk": 91, "def": 66, "sco": 58, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "02-05", "name": "The Governor", "role": "STARTER", "pos": "The State", "type": "WALL", "atk": 64, "def": 76, "sco": 75, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "02-06", "name": "The Cable News Host", "role": "STARTER", "pos": "The Mic", "type": "SNIPER", "atk": 80, "def": 58, "sco": 77, "ab": "opener", "abName": "Opener", "abText": "+10 Attack in the first three spots."}, {"id": "02-07", "name": "The Pollster", "role": "STARTER", "pos": "The Numbers", "type": "SHOWMAN", "atk": 61, "def": 81, "sco": 73, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}, {"id": "02-08", "name": "The Intern", "role": "BENCH", "pos": "Bench", "type": "BRUISER", "atk": 69, "def": 67, "sco": 49, "ab": "opener", "abName": "Opener", "abText": "+10 Attack in the first three spots."}, {"id": "02-09", "name": "The Fact Checker", "role": "BENCH", "pos": "Bench", "type": "TRICKSTER", "atk": 61, "def": 58, "sco": 66, "ab": "sharpshooter", "abName": "Sharpshooter", "abText": "+8 Scoring in this duel."}, {"id": "02-10", "name": "The Guy Who Yells at Town Halls", "role": "BENCH", "pos": "Bench", "type": "WALL", "atk": 58, "def": 70, "sco": 57, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}], "Dice City": [{"id": "03-00", "name": "The House", "role": "OWNER", "pos": "Owner", "type": "TRICKSTER", "atk": 34, "def": 44, "sco": 42, "ab": "empire", "abName": "Empire", "abText": "Your Starters get +4 Scoring."}, {"id": "03-01", "name": "The Pit Boss", "role": "MANAGER", "pos": "Manager", "type": "WALL", "atk": 41, "def": 39, "sco": 30, "ab": "order", "abName": "Order", "abText": "Your whole lineup gets +3 Attack and +3 Defense."}, {"id": "03-02", "name": "The Odds Maker", "role": "COACH", "pos": "Coach", "type": "SNIPER", "atk": 34, "def": 44, "sco": 32, "ab": "scheme", "abName": "Scheme", "abText": "Your whole lineup gets +3 Scoring and +3 Defense."}, {"id": "03-03", "name": "The High Roller", "role": "CAPTAIN", "pos": "The High Roller", "type": "SHOWMAN", "atk": 74, "def": 84, "sco": 82, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "03-04", "name": "The Card Counter", "role": "STARTER", "pos": "The Count", "type": "BRUISER", "atk": 77, "def": 64, "sco": 74, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "03-05", "name": "The Slot Whisperer", "role": "STARTER", "pos": "The Reels", "type": "TRICKSTER", "atk": 60, "def": 76, "sco": 79, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}, {"id": "03-06", "name": "The Elvis Impersonator", "role": "STARTER", "pos": "The King", "type": "WALL", "atk": 76, "def": 70, "sco": 69, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "03-07", "name": "The Cocktail Server Who Sees Everything", "role": "STARTER", "pos": "The Eyes", "type": "SNIPER", "atk": 76, "def": 68, "sco": 71, "ab": "sharpshooter", "abName": "Sharpshooter", "abText": "+8 Scoring in this duel."}, {"id": "03-08", "name": "The Comped Whale", "role": "BENCH", "pos": "Bench", "type": "SHOWMAN", "atk": 64, "def": 58, "sco": 63, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "03-09", "name": "The Buffet Critic", "role": "BENCH", "pos": "Bench", "type": "BRUISER", "atk": 59, "def": 70, "sco": 56, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "03-10", "name": "The Guy Down to His Last Chip", "role": "BENCH", "pos": "Bench", "type": "TRICKSTER", "atk": 51, "def": 68, "sco": 66, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}], "Free Mastery": [{"id": "04-00", "name": "The Grand Master", "role": "OWNER", "pos": "Owner", "type": "WALL", "atk": 43, "def": 35, "sco": 42, "ab": "pockets", "abName": "Deep Pockets", "abText": "Your Captain gets +6 Attack, Defense and Scoring."}, {"id": "04-01", "name": "The Worshipful Master", "role": "MANAGER", "pos": "Manager", "type": "SNIPER", "atk": 41, "def": 33, "sco": 36, "ab": "wall", "abName": "The Wall", "abText": "Your whole lineup gets +4 Defense."}, {"id": "04-02", "name": "The Senior Warden", "role": "COACH", "pos": "Coach", "type": "SHOWMAN", "atk": 43, "def": 37, "sco": 30, "ab": "blitz", "abName": "Blitz", "abText": "Your whole lineup gets +4 Attack."}, {"id": "04-03", "name": "Name Withheld", "role": "CAPTAIN", "pos": "Withheld", "type": "BRUISER", "atk": 72, "def": 71, "sco": 97, "ab": "duelist", "abName": "Duelist", "abText": "+5 to all stats against a higher-rated opponent."}, {"id": "04-04", "name": "The Junior Warden", "role": "STARTER", "pos": "The Door, Inside", "type": "TRICKSTER", "atk": 75, "def": 82, "sco": 58, "ab": "sharpshooter", "abName": "Sharpshooter", "abText": "+8 Scoring in this duel."}, {"id": "04-05", "name": "The Tyler", "role": "STARTER", "pos": "The Door, Outside", "type": "WALL", "atk": 62, "def": 70, "sco": 83, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "04-06", "name": "The Archivist of Secrets", "role": "STARTER", "pos": "The Records", "type": "SNIPER", "atk": 69, "def": 76, "sco": 70, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "04-07", "name": "The Handshake Inspector", "role": "STARTER", "pos": "The Grip", "type": "SHOWMAN", "atk": 89, "def": 70, "sco": 56, "ab": "duelist", "abName": "Duelist", "abText": "+5 to all stats against a higher-rated opponent."}, {"id": "04-08", "name": "Member Withheld No. 1", "role": "BENCH", "pos": "Bench", "type": "BRUISER", "atk": 56, "def": 63, "sco": 66, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}, {"id": "04-09", "name": "Member Withheld No. 2", "role": "BENCH", "pos": "Bench", "type": "TRICKSTER", "atk": 69, "def": 68, "sco": 48, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}, {"id": "04-10", "name": "Member Withheld No. 3", "role": "BENCH", "pos": "Bench", "type": "WALL", "atk": 66, "def": 56, "sco": 63, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}], "Arch Dio Cese": [{"id": "05-00", "name": "The Archbishop", "role": "OWNER", "pos": "Owner", "type": "SHOWMAN", "atk": 42, "def": 42, "sco": 36, "ab": "empire", "abName": "Empire", "abText": "Your Starters get +4 Scoring."}, {"id": "05-01", "name": "The Monsignor", "role": "MANAGER", "pos": "Manager", "type": "BRUISER", "atk": 34, "def": 38, "sco": 38, "ab": "order", "abName": "Order", "abText": "Your whole lineup gets +3 Attack and +3 Defense."}, {"id": "05-02", "name": "The Choir Director", "role": "COACH", "pos": "Coach", "type": "TRICKSTER", "atk": 39, "def": 32, "sco": 39, "ab": "scheme", "abName": "Scheme", "abText": "Your whole lineup gets +3 Scoring and +3 Defense."}, {"id": "05-03", "name": "The Cardinal", "role": "CAPTAIN", "pos": "The Cardinal", "type": "WALL", "atk": 67, "def": 103, "sco": 70, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}, {"id": "05-04", "name": "The Parish Priest", "role": "STARTER", "pos": "The Parish", "type": "SNIPER", "atk": 58, "def": 72, "sco": 85, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}, {"id": "05-05", "name": "The Nun With the Ruler", "role": "STARTER", "pos": "The Classroom", "type": "SHOWMAN", "atk": 76, "def": 67, "sco": 72, "ab": "opener", "abName": "Opener", "abText": "+10 Attack in the first three spots."}, {"id": "05-06", "name": "The Altar Server Captain", "role": "STARTER", "pos": "The Altar", "type": "BRUISER", "atk": 55, "def": 75, "sco": 85, "ab": "sharpshooter", "abName": "Sharpshooter", "abText": "+8 Scoring in this duel."}, {"id": "05-07", "name": "The Bingo Caller", "role": "STARTER", "pos": "The Hall", "type": "TRICKSTER", "atk": 71, "def": 61, "sco": 83, "ab": "duelist", "abName": "Duelist", "abText": "+5 to all stats against a higher-rated opponent."}, {"id": "05-08", "name": "The Bell Ringer", "role": "BENCH", "pos": "Bench", "type": "WALL", "atk": 56, "def": 65, "sco": 64, "ab": "opener", "abName": "Opener", "abText": "+10 Attack in the first three spots."}, {"id": "05-09", "name": "The Incense Guy", "role": "BENCH", "pos": "Bench", "type": "SNIPER", "atk": 74, "def": 61, "sco": 50, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "05-10", "name": "The Church Basement Cook", "role": "BENCH", "pos": "Bench", "type": "SHOWMAN", "atk": 62, "def": 61, "sco": 62, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}], "The Royales": [{"id": "06-00", "name": "The Crown Itself", "role": "OWNER", "pos": "Owner", "type": "WALL", "atk": 49, "def": 34, "sco": 37, "ab": "pockets", "abName": "Deep Pockets", "abText": "Your Captain gets +6 Attack, Defense and Scoring."}, {"id": "06-01", "name": "The Butler", "role": "MANAGER", "pos": "Manager", "type": "SNIPER", "atk": 36, "def": 37, "sco": 37, "ab": "wall", "abName": "The Wall", "abText": "Your whole lineup gets +4 Defense."}, {"id": "06-02", "name": "The Protocol Officer", "role": "COACH", "pos": "Coach", "type": "SHOWMAN", "atk": 44, "def": 38, "sco": 28, "ab": "blitz", "abName": "Blitz", "abText": "Your whole lineup gets +4 Attack."}, {"id": "06-03", "name": "The Heir", "role": "CAPTAIN", "pos": "The Heir", "type": "BRUISER", "atk": 84, "def": 78, "sco": 78, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "06-04", "name": "The Spare", "role": "STARTER", "pos": "The Spare", "type": "TRICKSTER", "atk": 60, "def": 83, "sco": 72, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}, {"id": "06-05", "name": "The Duchess", "role": "STARTER", "pos": "The Duchess", "type": "WALL", "atk": 76, "def": 67, "sco": 72, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "06-06", "name": "The Palace Guard", "role": "STARTER", "pos": "The Guard", "type": "SNIPER", "atk": 73, "def": 65, "sco": 77, "ab": "duelist", "abName": "Duelist", "abText": "+5 to all stats against a higher-rated opponent."}, {"id": "06-07", "name": "The Corgi", "role": "STARTER", "pos": "The MVP", "type": "SHOWMAN", "atk": 63, "def": 77, "sco": 75, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "06-08", "name": "The Footman", "role": "BENCH", "pos": "Bench", "type": "BRUISER", "atk": 62, "def": 68, "sco": 55, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "06-09", "name": "The Cousin Nobody Mentions", "role": "BENCH", "pos": "Bench", "type": "TRICKSTER", "atk": 61, "def": 59, "sco": 65, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}, {"id": "06-10", "name": "A Source Close To The Family", "role": "BENCH", "pos": "Bench", "type": "WALL", "atk": 74, "def": 56, "sco": 55, "ab": "sharpshooter", "abName": "Sharpshooter", "abText": "+8 Scoring in this duel."}], "Snack Attack": [{"id": "07-00", "name": "The Franchise", "role": "OWNER", "pos": "Owner", "type": "BRUISER", "atk": 42, "def": 40, "sco": 38, "ab": "empire", "abName": "Empire", "abText": "Your Starters get +4 Scoring."}, {"id": "07-01", "name": "The Shift Manager", "role": "MANAGER", "pos": "Manager", "type": "TRICKSTER", "atk": 28, "def": 36, "sco": 46, "ab": "order", "abName": "Order", "abText": "Your whole lineup gets +3 Attack and +3 Defense."}, {"id": "07-02", "name": "The Celebrity Chef", "role": "COACH", "pos": "Coach", "type": "WALL", "atk": 31, "def": 32, "sco": 47, "ab": "scheme", "abName": "Scheme", "abText": "Your whole lineup gets +3 Scoring and +3 Defense."}, {"id": "07-03", "name": "The Head Chef", "role": "CAPTAIN", "pos": "The Head Chef", "type": "SNIPER", "atk": 69, "def": 90, "sco": 81, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "07-04", "name": "The Barista", "role": "STARTER", "pos": "The Counter", "type": "SHOWMAN", "atk": 78, "def": 80, "sco": 57, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "07-05", "name": "The Pitmaster", "role": "STARTER", "pos": "The Pit", "type": "BRUISER", "atk": 66, "def": 71, "sco": 78, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "07-06", "name": "The Food Truck", "role": "STARTER", "pos": "The Truck", "type": "TRICKSTER", "atk": 70, "def": 78, "sco": 67, "ab": "sharpshooter", "abName": "Sharpshooter", "abText": "+8 Scoring in this duel."}, {"id": "07-07", "name": "The Sommelier", "role": "STARTER", "pos": "The Cellar", "type": "WALL", "atk": 85, "def": 67, "sco": 63, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "07-08", "name": "The Health Inspector", "role": "BENCH", "pos": "Bench", "type": "SNIPER", "atk": 58, "def": 64, "sco": 63, "ab": "opener", "abName": "Opener", "abText": "+10 Attack in the first three spots."}, {"id": "07-09", "name": "The Yelp Reviewer", "role": "BENCH", "pos": "Bench", "type": "SHOWMAN", "atk": 58, "def": 69, "sco": 58, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "07-10", "name": "The Guy Who Orders For The Table", "role": "BENCH", "pos": "Bench", "type": "BRUISER", "atk": 67, "def": 67, "sco": 51, "ab": "opener", "abName": "Opener", "abText": "+10 Attack in the first three spots."}], "Wall Street": [{"id": "08-00", "name": "The Bull", "role": "OWNER", "pos": "Owner", "type": "TRICKSTER", "atk": 37, "def": 38, "sco": 45, "ab": "pockets", "abName": "Deep Pockets", "abText": "Your Captain gets +6 Attack, Defense and Scoring."}, {"id": "08-01", "name": "The Fund Manager", "role": "MANAGER", "pos": "Manager", "type": "WALL", "atk": 34, "def": 31, "sco": 45, "ab": "wall", "abName": "The Wall", "abText": "Your whole lineup gets +4 Defense."}, {"id": "08-02", "name": "The Analyst", "role": "COACH", "pos": "Coach", "type": "SNIPER", "atk": 32, "def": 38, "sco": 40, "ab": "blitz", "abName": "Blitz", "abText": "Your whole lineup gets +4 Attack."}, {"id": "08-03", "name": "The Wolf", "role": "CAPTAIN", "pos": "The Wolf", "type": "SHOWMAN", "atk": 80, "def": 78, "sco": 82, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "08-04", "name": "The Day Trader", "role": "STARTER", "pos": "The Desk", "type": "BRUISER", "atk": 67, "def": 72, "sco": 76, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "08-05", "name": "The Banker", "role": "STARTER", "pos": "The Vault", "type": "TRICKSTER", "atk": 60, "def": 83, "sco": 72, "ab": "sharpshooter", "abName": "Sharpshooter", "abText": "+8 Scoring in this duel."}, {"id": "08-06", "name": "The Bear", "role": "STARTER", "pos": "The Short", "type": "WALL", "atk": 73, "def": 66, "sco": 76, "ab": "sharpshooter", "abName": "Sharpshooter", "abText": "+8 Scoring in this duel."}, {"id": "08-07", "name": "The Whistleblower", "role": "STARTER", "pos": "The Hotline", "type": "SNIPER", "atk": 67, "def": 82, "sco": 66, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "08-08", "name": "The Auditor", "role": "BENCH", "pos": "Bench", "type": "SHOWMAN", "atk": 64, "def": 66, "sco": 55, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "08-09", "name": "The Guy Who Bought The Top", "role": "BENCH", "pos": "Bench", "type": "BRUISER", "atk": 64, "def": 56, "sco": 65, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "08-10", "name": "The Intern With The Coffee", "role": "BENCH", "pos": "Bench", "type": "TRICKSTER", "atk": 52, "def": 66, "sco": 67, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}], "The Newsfeed": [{"id": "09-00", "name": "The Network", "role": "OWNER", "pos": "Owner", "type": "SNIPER", "atk": 40, "def": 43, "sco": 37, "ab": "empire", "abName": "Empire", "abText": "Your Starters get +4 Scoring."}, {"id": "09-01", "name": "The Editor", "role": "MANAGER", "pos": "Manager", "type": "SHOWMAN", "atk": 34, "def": 42, "sco": 34, "ab": "order", "abName": "Order", "abText": "Your whole lineup gets +3 Attack and +3 Defense."}, {"id": "09-02", "name": "The Producer", "role": "COACH", "pos": "Coach", "type": "BRUISER", "atk": 37, "def": 41, "sco": 32, "ab": "scheme", "abName": "Scheme", "abText": "Your whole lineup gets +3 Scoring and +3 Defense."}, {"id": "09-03", "name": "The Anchor", "role": "CAPTAIN", "pos": "The Anchor", "type": "TRICKSTER", "atk": 79, "def": 74, "sco": 87, "ab": "opener", "abName": "Opener", "abText": "+10 Attack in the first three spots."}, {"id": "09-04", "name": "The Weatherman", "role": "STARTER", "pos": "The Forecast", "type": "WALL", "atk": 85, "def": 70, "sco": 60, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}, {"id": "09-05", "name": "The Field Reporter", "role": "STARTER", "pos": "The Scene", "type": "SNIPER", "atk": 67, "def": 79, "sco": 69, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "09-06", "name": "The Columnist", "role": "STARTER", "pos": "The Column", "type": "SHOWMAN", "atk": 58, "def": 74, "sco": 83, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "09-07", "name": "The Cameraman", "role": "STARTER", "pos": "The Lens", "type": "BRUISER", "atk": 89, "def": 58, "sco": 68, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}, {"id": "09-08", "name": "The Teleprompter", "role": "BENCH", "pos": "Bench", "type": "TRICKSTER", "atk": 66, "def": 68, "sco": 51, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "09-09", "name": "The Retraction", "role": "BENCH", "pos": "Bench", "type": "WALL", "atk": 65, "def": 61, "sco": 59, "ab": "duelist", "abName": "Duelist", "abText": "+5 to all stats against a higher-rated opponent."}, {"id": "09-10", "name": "The Comments Section", "role": "BENCH", "pos": "Bench", "type": "SNIPER", "atk": 72, "def": 51, "sco": 62, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}], "Hit Factory": [{"id": "10-00", "name": "The Label", "role": "OWNER", "pos": "Owner", "type": "SHOWMAN", "atk": 48, "def": 36, "sco": 36, "ab": "pockets", "abName": "Deep Pockets", "abText": "Your Captain gets +6 Attack, Defense and Scoring."}, {"id": "10-01", "name": "The Tour Manager", "role": "MANAGER", "pos": "Manager", "type": "BRUISER", "atk": 38, "def": 34, "sco": 38, "ab": "wall", "abName": "The Wall", "abText": "Your whole lineup gets +4 Defense."}, {"id": "10-02", "name": "The Producer", "role": "COACH", "pos": "Coach", "type": "TRICKSTER", "atk": 31, "def": 46, "sco": 33, "ab": "blitz", "abName": "Blitz", "abText": "Your whole lineup gets +4 Attack."}, {"id": "10-03", "name": "The Pop Star", "role": "CAPTAIN", "pos": "The Headliner", "type": "WALL", "atk": 75, "def": 80, "sco": 85, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "10-04", "name": "The Rapper", "role": "STARTER", "pos": "The Mic", "type": "SNIPER", "atk": 74, "def": 67, "sco": 74, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}, {"id": "10-05", "name": "The Country Star", "role": "STARTER", "pos": "The Road", "type": "SHOWMAN", "atk": 84, "def": 56, "sco": 75, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "10-06", "name": "The DJ", "role": "STARTER", "pos": "The Decks", "type": "BRUISER", "atk": 92, "def": 62, "sco": 61, "ab": "sharpshooter", "abName": "Sharpshooter", "abText": "+8 Scoring in this duel."}, {"id": "10-07", "name": "The Ghostwriter", "role": "STARTER", "pos": "The Credits", "type": "TRICKSTER", "atk": 62, "def": 76, "sco": 77, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "10-08", "name": "The One-Hit Wonder", "role": "BENCH", "pos": "Bench", "type": "WALL", "atk": 73, "def": 55, "sco": 57, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "10-09", "name": "The Backup Dancer", "role": "BENCH", "pos": "Bench", "type": "SNIPER", "atk": 64, "def": 63, "sco": 58, "ab": "bulwark", "abName": "Bulwark", "abText": "+8 Defense in this duel."}, {"id": "10-10", "name": "The Sample Clearance Guy", "role": "BENCH", "pos": "Bench", "type": "SHOWMAN", "atk": 58, "def": 59, "sco": 68, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}], "Goat Farm": [{"id": "11-00", "name": "The Commissioner", "role": "OWNER", "pos": "Owner", "type": "BRUISER", "atk": 40, "def": 38, "sco": 42, "ab": "empire", "abName": "Empire", "abText": "Your Starters get +4 Scoring."}, {"id": "11-01", "name": "The GM", "role": "MANAGER", "pos": "Manager", "type": "TRICKSTER", "atk": 35, "def": 33, "sco": 42, "ab": "order", "abName": "Order", "abText": "Your whole lineup gets +3 Attack and +3 Defense."}, {"id": "11-02", "name": "The Coach", "role": "COACH", "pos": "Coach", "type": "WALL", "atk": 30, "def": 34, "sco": 46, "ab": "scheme", "abName": "Scheme", "abText": "Your whole lineup gets +3 Scoring and +3 Defense."}, {"id": "11-03", "name": "The GOAT", "role": "CAPTAIN", "pos": "The GOAT", "type": "SNIPER", "atk": 79, "def": 73, "sco": 88, "ab": "lockdown", "abName": "Lockdown", "abText": "Opponent loses 8 Scoring in this duel."}, {"id": "11-04", "name": "The Quarterback", "role": "STARTER", "pos": "The Pocket", "type": "SHOWMAN", "atk": 65, "def": 71, "sco": 79, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}, {"id": "11-05", "name": "The Striker", "role": "STARTER", "pos": "The Box", "type": "BRUISER", "atk": 67, "def": 74, "sco": 74, "ab": "closer", "abName": "Closer", "abText": "+10 Scoring while your team trails in this match."}, {"id": "11-06", "name": "The Heavyweight", "role": "STARTER", "pos": "The Ring", "type": "TRICKSTER", "atk": 71, "def": 86, "sco": 58, "ab": "opener", "abName": "Opener", "abText": "+10 Attack in the first three spots."}, {"id": "11-07", "name": "The Rookie", "role": "STARTER", "pos": "The Debut", "type": "WALL", "atk": 62, "def": 71, "sco": 82, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "11-08", "name": "The Benchwarmer", "role": "BENCH", "pos": "Bench", "type": "SNIPER", "atk": 72, "def": 51, "sco": 62, "ab": "duelist", "abName": "Duelist", "abText": "+5 to all stats against a higher-rated opponent."}, {"id": "11-09", "name": "The Mascot", "role": "BENCH", "pos": "Bench", "type": "SHOWMAN", "atk": 65, "def": 55, "sco": 65, "ab": "breaker", "abName": "Breaker", "abText": "+8 Attack in this duel."}, {"id": "11-10", "name": "The Ref", "role": "BENCH", "pos": "Bench", "type": "BRUISER", "atk": 60, "def": 67, "sco": 58, "ab": "iron", "abName": "Iron", "abText": "Immune to opponent ability reductions."}]}};
+const BEATS = { BRUISER:'TRICKSTER', TRICKSTER:'WALL', WALL:'SNIPER', SNIPER:'SHOWMAN', SHOWMAN:'BRUISER' };
+function staffMods(cards){
+  const m = { atk:0, def:0, sco:0, capAtk:0, capDef:0, capSco:0, stSco:0 };
+  for (const c of cards){
+    if (c.role !== 'OWNER' && c.role !== 'MANAGER' && c.role !== 'COACH') continue;
+    if (c.ab === 'pockets'){ m.capAtk += 6; m.capDef += 6; m.capSco += 6; }
+    if (c.ab === 'wall'){ m.def += 4; }
+    if (c.ab === 'blitz'){ m.atk += 4; }
+    if (c.ab === 'empire'){ m.stSco += 4; }
+    if (c.ab === 'order'){ m.atk += 3; m.def += 3; }
+    if (c.ab === 'scheme'){ m.sco += 3; m.def += 3; }
+  }
+  return m;
+}
+function totalOf(c){ return c.atk + c.def + c.sco; }
+function shotPins(shooter, defender, sMods, dMods, ctx){
+  let atk = shooter.atk + sMods.atk, sco = shooter.sco + sMods.sco;
+  let def = defender.def + dMods.def;
+  if (shooter.role === 'CAPTAIN'){ atk += sMods.capAtk; sco += sMods.capSco; }
+  if (defender.role === 'CAPTAIN'){ def += dMods.capDef; }
+  if (shooter.role === 'STARTER'){ sco += sMods.stSco; }
+  if (BEATS[shooter.type] === defender.type) atk += 10;
+  if (shooter.ab === 'breaker') atk += 8;
+  if (shooter.ab === 'sharpshooter') sco += 8;
+  if (shooter.ab === 'opener' && ctx.frame <= 3) atk += 10;
+  if (shooter.ab === 'closer' && ctx.trails) sco += 10;
+  if (shooter.ab === 'duelist' && totalOf(defender) > totalOf(shooter)){ atk += 5; sco += 5; }
+  if (defender.ab === 'bulwark') def += 8;
+  if (defender.ab === 'duelist' && totalOf(shooter) > totalOf(defender)) def += 5;
+  if (defender.ab === 'lockdown' && shooter.ab !== 'iron') sco -= 8;
+  const raw = sco + atk - def;
+  return Math.max(0, Math.min(10, Math.round(raw / 9)));
+}
+function captainOf(cards){ return cards.find(c => c.role === 'CAPTAIN'); }
+function scoreLine(frames){
+  // frames: [{pins, bonus:[pins,...]}]; returns {values:[...], total}
+  const seq = frames.map(f => f.pins);
+  const bonus10 = frames[9].bonus || [];
+  const values = [];
+  for (let i = 0; i < 10; i++){
+    const p = frames[i].pins;
+    if (i === 9){ values.push(p + bonus10.reduce((a,b)=>a+b,0)); continue; }
+    if (p === 10){
+      const n1 = seq[i+1];
+      let n2;
+      if (i + 2 <= 9) n2 = seq[i+2];
+      else n2 = (bonus10.length ? bonus10[0] : seq[9]);
+      values.push(10 + n1 + n2);
+    } else if (p >= 8){
+      values.push(p + seq[i+1]);
+    } else values.push(p);
+  }
+  let run = 0; const cum = values.map(v => (run += v));
+  return { values, cum, total: run };
+}
+function playMatch(youCards, cpuCards, youOrder, cpuOrder){
+  const yM = staffMods(youCards), cM = staffMods(cpuCards);
+  const yCap = captainOf(youCards), cCap = captainOf(cpuCards);
+  const Y = [], C = [];
+  let yRaw = 0, cRaw = 0;
+  for (let i = 0; i < 10; i++){
+    const ys = youOrder[i], cd = cpuOrder[i];
+    const yp = shotPins(ys, cd, yM, cM, { frame: i+1, trails: yRaw < cRaw });
+    const cp = shotPins(cd, ys, cM, yM, { frame: i+1, trails: cRaw < yRaw });
+    Y.push({ shooter: ys, defender: cd, pins: yp, bonus: [] });
+    C.push({ shooter: cd, defender: ys, pins: cp, bonus: [] });
+    yRaw += yp; cRaw += cp;
+    if (i === 9){
+      const yb = yp === 10 ? 2 : (yp >= 8 ? 1 : 0);
+      for (let b = 0; b < yb; b++) Y[9].bonus.push(shotPins(yCap, cCap, yM, cM, { frame: 10, trails: yRaw < cRaw }));
+      const cb = cp === 10 ? 2 : (cp >= 8 ? 1 : 0);
+      for (let b = 0; b < cb; b++) C[9].bonus.push(shotPins(cCap, yCap, cM, yM, { frame: 10, trails: cRaw < yRaw }));
+    }
+  }
+  const yl = scoreLine(Y), cl = scoreLine(C);
+  return { you: { frames: Y, values: yl.values, cum: yl.cum, total: yl.total },
+           cpu: { frames: C, values: cl.values, cum: cl.cum, total: cl.total } };
+}
+function coachOrder(cards){
+  const by = r => cards.filter(c => c.role === r);
+  const shoot = c => c.atk + c.sco;
+  const starters = by('STARTER').slice().sort((a,b)=>shoot(b)-shoot(a));
+  const bench = by('BENCH').slice().sort((a,b)=>shoot(b)-shoot(a));
+  const order = [starters[0], starters[1], starters[2], starters[3], bench[0], bench[1], bench[2], by('COACH')[0], by('MANAGER')[0], by('CAPTAIN')[0]];
+  const sub = by('OWNER')[0];
+  return { order, sub };
+}
+</script>
+
+<script>
+"use strict";
+const YOU_TEAM = 'Space X', CPU_TEAM = 'Hollyweird';
+const youCards = FGDATA.teams[YOU_TEAM], cpuCards = FGDATA.teams[CPU_TEAM];
+const cpuPlan = coachOrder(cpuCards);
+let order = [], match = null, frameIdx = 0;
+const app = document.getElementById('app');
+function shotsText(p){
+  if (p === 0) return 'airball';
+  const parts = []; let r = p;
+  while (r >= 3){ parts.push(3); r -= 3; }
+  if (r === 2) parts.push(2); else if (r === 1) parts.push(1);
+  if (p === 6) return '3+3'; if (p === 4) return '2+2';
+  return parts.join('+');
+}
+function markOf(line, i){
+  const f = line.frames[i];
+  if (f.pins === 10) return 'X';
+  if (f.pins >= 8) return '/';
+  return '';
+}
+function renderSetup(){
+  const used = new Set(order.map(c => c.id));
+  const sub = youCards.find(c => !used.has(c.id) && order.length === 10);
+  let h = '<div class="card"><div class="teamhead"><img src="img/team-01.png" alt="Space X"><div><h2 style="margin:0">SPACE X (YOU)</h2><div class="sub" style="margin:0">Set your shooting order: tap cards to fill frames 1 to 10. One card sits as your sub. Your Captain takes any 10th frame bonus shots.</div></div></div></div>';
+  h += '<div class="card"><h2>YOUR ORDER</h2><div class="slots">';
+  for (let i = 0; i < 10; i++){
+    const c = order[i];
+    h += '<div class="slot' + (c ? ' full' : '') + '" data-slot="' + i + '"><span class="fn">FRAME ' + (i+1) + '</span>' + (c ? '<b>' + c.name + '</b>' + c.role : 'tap a card') + '</div>';
+  }
+  h += '</div>';
+  if (order.length === 10 && sub) h += '<div class="sub">Sub (sits out): ' + sub.name + ' (' + sub.role + ')</div>';
+  h += '<button class="ghost" id="bCoach">COACH\u2019S ORDER</button><button class="ghost" id="bClear">CLEAR</button>';
+  h += '<button class="act" id="bStart" ' + (order.length === 10 ? '' : 'disabled') + '>START MATCH</button></div>';
+  h += '<div class="card"><h2>YOUR ROSTER</h2>';
+  for (const c of youCards){
+    h += '<button class="pick' + (used.has(c.id) ? ' used' : '') + '" data-pick="' + c.id + '"><b>' + c.name + '</b> <span class="st">' + c.role + ' \u00b7 ' + c.type + '</span><small>ATK ' + c.atk + ' \u00b7 DEF ' + c.def + ' \u00b7 SCO ' + c.sco + ' \u00b7 ' + c.abName + ': ' + c.abText + '</small></button>';
+  }
+  h += '</div><div class="vs">VS</div>';
+  h += '<div class="card"><div class="teamhead"><img src="img/team-00.png" alt="Hollyweird"><div><h2 style="margin:0">HOLLYWEIRD (HOUSE)</h2><div class="sub" style="margin:0">Their order is set by their coach. Their Owner sits.</div></div></div></div>';
+  app.innerHTML = h;
+  app.querySelectorAll('[data-pick]').forEach(el => el.addEventListener('click', () => {
+    const c = youCards.find(x => x.id === el.getAttribute('data-pick'));
+    if (order.length < 10 && !order.includes(c)){ order.push(c); renderSetup(); }
+  }));
+  app.querySelectorAll('[data-slot]').forEach(el => el.addEventListener('click', () => {
+    const i = +el.getAttribute('data-slot');
+    if (order[i]){ order.splice(i, 1); renderSetup(); }
+  }));
+  document.getElementById('bCoach').addEventListener('click', () => { order = coachOrder(youCards).order.slice(); renderSetup(); });
+  document.getElementById('bClear').addEventListener('click', () => { order = []; renderSetup(); });
+  document.getElementById('bStart').addEventListener('click', () => {
+    match = playMatch(youCards, cpuCards, order, cpuPlan.order);
+    frameIdx = 0; renderMatch();
+  });
+}
+function sheetRow(label, line, played){
+  let h = '<tr><th>' + label + '</th>';
+  for (let i = 0; i < 10; i++){
+    const f = line.frames[i];
+    const show = i < played;
+    h += '<td class="' + (i === played - 1 ? 'cur' : '') + '">';
+    if (show){
+      h += '<span class="who">' + f.shooter.name + '</span><span class="pins">' + f.pins + '</span> <span class="mark">' + markOf(line, i) + '</span>';
+      if (i === 9 && f.bonus.length) h += '<span class="who">bonus ' + f.bonus.join(' + ') + '</span>';
+      h += '<span class="cum">' + line.cum[i] + '</span>';
+    }
+    h += '</td>';
+  }
+  h += '<th>' + (played === 10 ? line.total : '') + '</th></tr>';
+  return h;
+}
+function renderMatch(){
+  const played = frameIdx;
+  let h = '<div class="card"><h2>SCORE SHEET</h2><div class="sheet"><table><tr><th></th>';
+  for (let i = 1; i <= 10; i++) h += '<th>F' + i + '</th>';
+  h += '<th>TOT</th></tr>';
+  h += sheetRow('YOU', match.you, played);
+  h += sheetRow('CPU', match.cpu, played);
+  h += '</table></div></div>';
+  if (played < 10){
+    const yf = match.you.frames[played], cf = match.cpu.frames[played];
+    h += '<div class="card"><h2>FRAME ' + (played + 1) + '</h2><div class="matchup">';
+    h += '<div class="side"><b>' + yf.shooter.name + '</b> shoots<br><span class="st">ATK ' + yf.shooter.atk + ' \u00b7 SCO ' + yf.shooter.sco + ' vs DEF ' + yf.defender.def + ' (' + yf.defender.name + ')</span></div>';
+    h += '<div class="side"><b>' + cf.shooter.name + '</b> shoots<br><span class="st">ATK ' + cf.shooter.atk + ' \u00b7 SCO ' + cf.shooter.sco + ' vs DEF ' + cf.defender.def + ' (' + cf.defender.name + ')</span></div>';
+    h += '</div><br><button class="act" id="bPlay">PLAY FRAME ' + (played + 1) + '</button></div>';
+  } else {
+    const w = match.you.total > match.cpu.total ? 'SPACE X WINS' : (match.you.total < match.cpu.total ? 'HOLLYWEIRD WINS' : 'A TIE GAME');
+    h += '<div class="card"><div class="final">' + w + ', ' + match.you.total + ' to ' + match.cpu.total + '</div><button class="ghost" id="bOrder">CHANGE ORDER</button><button class="act" id="bAgain">REMATCH, SAME ORDERS</button></div>';
+  }
+  h += '<div class="card"><h2>THE CALL</h2><div class="log">';
+  for (let i = 0; i < played; i++){
+    const yf = match.you.frames[i], cf = match.cpu.frames[i];
+    h += '<div><span class="ft">Frame ' + (i+1) + ':</span> ' + yf.shooter.name + ' hits ' + shotsText(yf.pins) + ' = ' + yf.pins + (yf.pins === 10 ? ' <b>STRIKE</b>' : (yf.pins >= 8 ? ' <b>SPARE</b>' : '')) + '. ' + cf.shooter.name + ' answers ' + cf.pins + '.</div>';
+    if (i === 9){
+      if (yf.bonus.length) h += '<div><span class="ft">10th frame bonus:</span> Captain Elon Musk takes ' + yf.bonus.length + ' bonus shot' + (yf.bonus.length > 1 ? 's' : '') + ': ' + yf.bonus.join(' + ') + '.</div>';
+      if (cf.bonus.length) h += '<div><span class="ft">10th frame bonus:</span> The Leading Man takes ' + cf.bonus.length + ' bonus shot' + (cf.bonus.length > 1 ? 's' : '') + ': ' + cf.bonus.join(' + ') + '.</div>';
+    }
+  }
+  h += '</div></div>';
+  app.innerHTML = h;
+  const bp = document.getElementById('bPlay');
+  if (bp) bp.addEventListener('click', () => { frameIdx++; renderMatch(); });
+  const bo = document.getElementById('bOrder');
+  if (bo) bo.addEventListener('click', () => { match = null; renderSetup(); });
+  const ba = document.getElementById('bAgain');
+  if (ba) ba.addEventListener('click', () => { frameIdx = 0; renderMatch(); });
+}
+renderSetup();
+</script>
+</body>
+</html>
