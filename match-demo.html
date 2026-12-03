@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAIN EVENT · Match Demo · Geniuse Parodies</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b0b10; color: #f2ead8; font-family: Georgia, 'Times New Roman', serif; padding: 10px; }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+  header { text-align: center; padding: 8px 0 2px; }
+  header h1 { font-size: 30px; letter-spacing: 3px; color: #ffd75e; text-shadow: 0 2px 0 #7a5b00; }
+  header .promo { font-size: 13px; letter-spacing: 4px; color: #b8a888; text-transform: uppercase; }
+  header .bout { font-size: 14px; color: #e8ddc4; margin-top: 2px; }
+  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .controls button { background: #1d1d28; color: #ffd75e; border: 1px solid #ffd75e; border-radius: 8px; padding: 8px 16px; font-size: 15px; font-family: inherit; cursor: pointer; }
+  .controls button:active { background: #ffd75e; color: #14100a; }
+  .controls .round { align-self: center; font-size: 15px; color: #b8a888; letter-spacing: 2px; }
+  .arena { display: grid; grid-template-columns: 235px 1fr 235px; gap: 10px; align-items: start; }
+  @media (max-width: 780px) {
+    .arena { grid-template-columns: 1fr 1fr; }
+    .centercol { grid-column: 1 / -1; order: -1; }
+  }
+  /* cards */
+  .cardbox { perspective: 900px; }
+  .card { position: relative; min-height: 348px; transform-style: preserve-3d; transition: transform .6s; cursor: pointer; }
+  .card.flipped { transform: rotateY(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 2px solid #ffd75e; border-radius: 12px; padding: 10px; background: linear-gradient(160deg, #23202e, #14121c); overflow: hidden; }
+  .face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #1c2436, #101623); }
+  .face h2 { font-size: 17px; color: #ffd75e; letter-spacing: 1px; line-height: 1.15; }
+  .face .tier { font-size: 11px; letter-spacing: 2px; color: #b8a888; text-transform: uppercase; margin: 2px 0 8px; }
+  .stat { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 4px 0; }
+  .stat .nm { width: 74px; color: #e8ddc4; }
+  .stat .vl { width: 26px; text-align: right; font-weight: bold; }
+  .stat .bar { flex: 1; height: 8px; background: #33303f; border-radius: 4px; overflow: hidden; }
+  .stat .bar i { display: block; height: 100%; background: #ffd75e; }
+  .stat .md { width: 30px; text-align: right; color: #9fd48a; }
+  .stat .ft { width: 40px; color: #e06c5a; font-size: 11px; letter-spacing: 1px; }
+  .card .pat { margin-top: 8px; font-size: 12px; color: #b8a888; line-height: 1.45; }
+  .card .pat b { color: #f2ead8; }
+  .fin { margin-top: 6px; font-size: 12px; }
+  .fin .tag { padding: 1px 7px; border-radius: 8px; font-size: 11px; letter-spacing: 1px; }
+  .fin .locked { background: #33303f; color: #b8a888; }
+  .fin .open { background: #7a1f14; color: #ffd75e; }
+  .winner-stamp { display: none; margin-top: 8px; text-align: center; font-size: 16px; letter-spacing: 3px; color: #14100a; background: #ffd75e; border-radius: 6px; padding: 3px 0; transform: rotate(-3deg); }
+  .cardbox.won .winner-stamp { display: block; }
+  .livepanel { margin-top: 8px; background: #14121c; border: 1px solid #33303f; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; line-height: 1.55; color: #e8ddc4; min-height: 118px; }
+  .livepanel .kon { color: #ffd75e; }
+  .tray { margin-top: 8px; background: #101623; border: 1px dashed #4a5468; border-radius: 10px; padding: 8px 10px; font-size: 13px; min-height: 62px; color: #cfe0ff; }
+  .tray .big { font-size: 20px; color: #fff; font-weight: bold; }
+  .traylabel { font-size: 10.5px; letter-spacing: 2px; color: #7d8aa0; text-transform: uppercase; }
+  /* ring */
+  .ring { position: relative; aspect-ratio: 1.35; background: radial-gradient(ellipse at center, #3d3a4d 0%, #26232f 70%); border: 4px solid #8a2f23; border-radius: 10px; box-shadow: 0 0 0 6px #191722, inset 0 0 0 3px rgba(255,255,255,.08); overflow: hidden; }
+  .ring:before, .ring:after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: rgba(255,90,70,.55); }
+  .ring:before { top: 16%; } .ring:after { bottom: 16%; }
+  .token { position: absolute; top: 50%; width: 64px; height: 64px; margin-top: -32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: #14100a; border: 3px solid #0b0b10; transition: left .3s, right .3s, transform .3s, opacity .3s; z-index: 3; }
+  .token.a { left: 16%; background: #ffd75e; }
+  .token.b { right: 16%; background: #7ec8e3; }
+  .token.lunge-a { left: 38%; } .token.lunge-b { right: 38%; }
+  .token.shake { animation: shake .35s; }
+  .token.down { transform: rotate(90deg) translateY(10px); opacity: .55; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .flash { position: absolute; left: 0; right: 0; top: 8%; text-align: center; font-size: 21px; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 6px #000; z-index: 4; padding: 0 8px; min-height: 30px; }
+  .flash small { display: block; font-size: 13px; color: #ffd75e; letter-spacing: 2px; }
+  .flash.crit { color: #ff9d5c; } .flash.counter { color: #7ec8e3; } .flash.fin { color: #ff6b5e; } .flash.count { color: #ffd75e; font-size: 30px; }
+  .apron { margin-top: 8px; background: #191722; border: 1px solid #33303f; border-radius: 10px; padding: 8px 10px; }
+  .meter { margin: 5px 0; }
+  .meter .lab { display: flex; justify-content: space-between; font-size: 12.5px; color: #e8ddc4; }
+  .meter .track { height: 14px; background: #33303f; border-radius: 7px; overflow: hidden; margin-top: 2px; }
+  .meter .fill { height: 100%; width: 100%; transition: width .5s; }
+  .fill.g { background: #58b368; } .fill.y { background: #e3c04a; } .fill.r { background: #d64541; } .fill.d { background: #555; }
+  #log { margin-top: 12px; background: #101016; border: 1px solid #33303f; border-radius: 10px; padding: 10px 12px; height: 260px; overflow-y: auto; font-size: 13.5px; line-height: 1.5; }
+  #log div { padding: 1px 0; border-bottom: 1px dotted #26232f; }
+  #log .ko { color: #ffd75e; } #log .ct { color: #7ec8e3; } #log .fn { color: #ff9d8a; } #log .rs { color: #fff; font-weight: bold; }
+  .rules { margin-top: 10px; font-size: 12.5px; color: #b8a888; line-height: 1.55; text-align: center; }
+  .tap { font-size: 11px; color: #7d8aa0; text-align: center; margin-top: 4px; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MAIN EVENT</h1>
+    <div class="promo">Geniuse Parodies presents</div>
+    <div class="bout">Demo bout · builds roll random at the bell · tap a card to flip it</div>
+  </header>
+  <div class="controls">
+    <button id="btnPlay">Pause</button>
+    <button id="btnStep">Step</button>
+    <button id="btnSpeed">Speed 1x</button>
+    <button id="btnNew">New Match</button>
+    <span class="round" id="roundLab">ROUND 0</span>
+  </div>
+  <div class="arena">
+    <div>
+      <div class="cardbox" id="boxA">
+        <div class="card" id="cardA">
+          <div class="face front" id="frontA"></div>
+          <div class="face back" id="backA"></div>
+        </div>
+      </div>
+      <div class="tap">TAP CARD TO FLIP</div>
+      <div class="livepanel" id="liveA"></div>
+      <div class="tray" id="trayA"><span class="traylabel">Dice tray</span><br>Waiting for the bell.</div>
+    </div>
+    <div class="centercol">
+      <div class="ring" id="ring">
+        <div class="flash" id="flash"></div>
+        <div class="token a" id="tokA">B</div>
+        <div class="token b" id="tokB">A</div>
+      </div>
+      <div class="apron" id="apron"></div>
+    </div>
+    <div>
+      <div class="cardbox" id="boxB">
+        <div class="card" id="cardB">
+          <div class="face front" id="frontB"></div>
+          <div class="face back" id="backB"></div>
+        </div>
+      </div>
+      <div class="tap">TAP CARD TO FLIP</div>
+      <div class="livepanel" id="liveB"></div>
+      <div class="tray" id="trayB"><span class="traylabel">Dice tray</span><br>Waiting for the bell.</div>
+    </div>
+  </div>
+  <div id="log"></div>
+  <div class="rules">How to read it: both men roll every move, attack total against defense total. Green meter above half, Yellow half to a quarter, Red under a quarter, and Red unlocks the Finisher. At zero the count starts: he rolls against his Kick-Out Number, and every kick-out raises that number by 3. Attacking tires the stat swung with; answering tires the stat that answered. Nothing is free.</div>
+</div>
+<script>
+"use strict";
+/* MAIN EVENT engine: the tuned sim rules (opposed rolls, counters, patterns,
+   defense fatigue, finishers by margin, kick-outs 10/14/16). Pure: builds an
+   event list with state snapshots; the renderer just plays it back. */
+var STATS = ["Power", "Speed", "Technique", "Grit", "Charisma"];
+var ANSWER = { Power: "Grit", Speed: "Speed", Technique: "Technique", Grit: "Speed", Charisma: "Grit" };
+var RING = ["Power", "Grit", "Technique", "Speed", "Charisma"];
+var BANDS = [0.25, 0.5, 1.0, 1.5, 2.0];
+var FINNAME = { Power: "THE WRECKING BALL", Speed: "SKYFALL", Technique: "THE LOCKSMITH", Grit: "THE GRIND", Charisma: "CENTER STAGE" };
+function d(n) { return 1 + Math.floor(Math.random() * n); }
+function mod(v) { return Math.floor((v - 50) / 10); }
+function ratio(margin) {
+  if (margin >= 25) return [2.0, "devastating"];
+  if (margin >= 10) return [1.5, "super effective"];
+  if (margin <= -25) return [0.25, "hard countered"];
+  if (margin <= -10) return [0.5, "not very effective"];
+  return [1.0, "clean"];
+}
+function bandName(r) { return { "2": "devastating", "1.5": "super effective", "1": "clean", "0.5": "not very effective", "0.25": "hard countered" }[String(r)]; }
+function stepUp(r) { return BANDS[Math.min(BANDS.indexOf(r) + 1, BANDS.length - 1)]; }
+function relation(prev, cur) {
+  if (prev === null) return ["opens", 0, 1];
+  if (cur === prev) return ["Heavy", 0, 2];
+  if (RING[(RING.indexOf(prev) + 1) % 5] === cur) return ["Smooth", 1, 1];
+  if (RING[(RING.indexOf(cur) + 1) % 5] === prev) return ["Clash", -1, 2];
+  return ["Strained", 0, 1];
+}
+function rollBuild(budget) {
+  var s = {}, i, remaining = budget - 75;
+  STATS.forEach(function (k) { s[k] = 15; });
+  while (remaining > 0) {
+    var k = STATS[Math.floor(Math.random() * 5)];
+    if (s[k] >= 95) continue;
+    var add = Math.min(remaining, 1 + Math.floor(Math.random() * 12), 95 - s[k]);
+    s[k] += add; remaining -= add;
+  }
+  return s;
+}
+function makeW(name, tier, budget) {
+  var w = { name: name, tier: tier, budget: budget, stats: rollBuild(budget),
+    fatigue: {}, konBonus: 0, exposed: false, justCrit: false,
+    step: 0, chain: 0, lastStat: null, readCount: {}, readPatterns: {},
+    hits: 0, misses: 0, damage: 0, crits: 0, finAtt: 0, finLanded: 0,
+    kickouts: 0, counters: 0, payoffs: 0, lastFinRound: -9 };
+  STATS.forEach(function (k) { w.fatigue[k] = 0; });
+  w.maxSta = 25 + 2 * mod(w.stats.Grit) + Math.floor(w.stats.Grit / 10);
+  w.sta = w.maxSta;
+  w.sig = STATS.reduce(function (best, k) { return w.stats[k] > w.stats[best] ? k : best; }, STATS[0]);
+  w.pattern = STATS.slice().sort(function (x, y) { return w.stats[y] - w.stats[x]; }).slice(0, 3);
+  return w;
+}
+function cm(w, stat) { return mod(w.stats[stat]) - Math.min(w.fatigue[stat], 3); }
+function zone(w) {
+  if (w.sta <= 0) return "Down";
+  var p = w.sta / w.maxSta;
+  if (p > 0.5) return "Green";
+  if (p > 0.25) return "Yellow";
+  return "Red";
+}
+var EV = [], A = null, B = null;
+function snap(w) {
+  var f = {}; STATS.forEach(function (k) { f[k] = w.fatigue[k]; });
+  return { sta: w.sta, maxSta: w.maxSta, fatigue: f, hits: w.hits, misses: w.misses,
+    damage: w.damage, crits: w.crits, counters: w.counters, payoffs: w.payoffs,
+    finAtt: w.finAtt, finLanded: w.finLanded, kickouts: w.kickouts,
+    kon: 10 + w.konBonus, zone: zone(w) };
+}
+function pushEv(e) { e.snapA = snap(A); e.snapB = snap(B); EV.push(e); }
+function tray(side, big, text) { var t = {}; t[side] = { big: big, text: text }; return t; }
+function kickout(w, kind, attSide) {
+  var overshoot = -w.sta;
+  var kon = { normal: 10, finisher: 14, crit_finisher: 16, full_counter: 14, counter: 10 }[kind];
+  if (overshoot >= 10) kon += 2;
+  kon += w.konBonus;
+  var side = (w === A) ? "A" : "B";
+  pushEv({ type: "count", dur: 1500, flash: "THE COUNT", small: w.name + " is down", cls: "count",
+    lines: [{ t: "THE COUNT · " + w.name + " needs " + kon + " to kick out", c: "ko" }] });
+  var kroll = d(20), ktot = kroll + mod(w.stats.Grit);
+  var tr = tray(side, "d20: " + kroll, "Kick-out roll: " + kroll + " + Grit " + (mod(w.stats.Grit) >= 0 ? "+" : "") + mod(w.stats.Grit) + " = " + ktot + " · needed " + kon);
+  if (ktot >= kon) {
+    w.kickouts += 1; w.sta = 1; w.konBonus += 3;
+    pushEv({ type: "kickout", dur: 1500, flash: "KICKS OUT AT TWO", small: w.name + " is up at 1 · next Kick-Out Number " + (10 + w.konBonus), cls: "count", tray: tr,
+      lines: [{ t: "KICK-OUT · " + w.name + " rolls " + ktot + " against " + kon + " · KICKS OUT · up at 1 Stamina", c: "ko" }] });
+    return false;
+  }
+  pushEv({ type: "threecount", dur: 1800, flash: "THREE COUNT", small: w.name + " stays down", cls: "fin", tray: tr,
+    lines: [{ t: "THE COUNT · " + w.name + " rolls " + ktot + " against " + kon + " · NO · THREE COUNT", c: "ko" }] });
+  return true;
+}
+function defenseRoll(att, dfd, atkStat, isPattern) {
+  var ans = ANSWER[atkStat];
+  var rd = d(20);
+  var total = rd + cm(dfd, ans), notes = [];
+  if (dfd.exposed) { total -= 2; notes.push("exposed -2"); }
+  if (isPattern && dfd.readPatterns[att.name]) { total += 2; notes.push("read +2"); }
+  return { ans: ans, rd: rd, total: total, note: notes.length ? " (" + notes.join(", ") + ")" : "" };
+}
+function patternAttack(att, dfd, rnd) {
+  var stat = att.pattern[att.step];
+  var rel = relation(att.lastStat, stat), relName = rel[0], relMod = rel[1], fatCost = rel[2];
+  var payoff = att.step === 2 && att.chain >= 2;
+  if (payoff) att.payoffs += 1;
+  var dr = defenseRoll(att, dfd, stat, true);
+  dfd.fatigue[dr.ans] += 1;
+  var ra = d(20), m = cm(att, stat);
+  var atkTotal = ra + m + 2 + relMod + (payoff ? 2 : 0);
+  var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
+  if (payoff) { r = stepUp(r); rname = bandName(r); }
+  var crit = ra === 20, whiff = ra === 1;
+  var hit = crit || (!whiff && atkTotal > dr.total);
+  att.lastStat = stat;
+  var aSide = (att === A) ? "A" : "B", dSide = (att === A) ? "B" : "A";
+  var trA = tray(aSide, "d20: " + ra, att.name + " " + stat + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2" + (relMod ? " " + (relMod > 0 ? "+" : "") + relMod + " " + relName : "") + (payoff ? " + 2 PAYOFF" : "") + " = " + atkTotal);
+  var trB = tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note);
+  var tr = Object.assign(trA, trB);
+  if (!hit) {
+    att.misses += 1;
+    att.fatigue[stat] += fatCost * (crit ? 2 : 1);
+    att.justCrit = false;
+    if (whiff) att.exposed = true;
+    var heldStep = att.step;
+    att.step = 0; att.chain = 0;
+    var lines = [{ t: "R" + rnd + " · " + att.name + " [" + stat + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (whiff ? "WHIFF" : "HELD") + " · pattern breaks", c: "" }];
+    var key = att.name + ":" + heldStep;
+    dfd.readCount[key] = (dfd.readCount[key] || 0) + 1;
+    var readNow = false;
+    if (dfd.readCount[key] >= 2 && !dfd.readPatterns[att.name]) { dfd.readPatterns[att.name] = true; readNow = true; }
+    var cthr = payoff ? 6 : 8, fthr = payoff ? 11 : 13;
+    var cmargin = dr.total - atkTotal, counterEv = null;
+    if (cmargin >= cthr) {
+      var full = cmargin >= fthr;
+      dfd.counters += 1;
+      var cr = ratio(dfd.stats[dr.ans] - att.stats[ANSWER[dr.ans]])[0];
+      var cbase = (full ? d(8) : d(6)) + cm(dfd, dr.ans);
+      var cdmg = Math.max(full ? 1 : 0, Math.floor(cbase * cr));
+      dfd.damage += cdmg;
+      var beforeC = att.sta; att.sta -= cdmg;
+      if (full) att.exposed = true;
+      lines.push({ t: "COUNTER · " + dfd.name + " with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ")", c: "ct" });
+      counterEv = { type: "counter", dur: 1250, flash: (full ? "FULL COUNTER" : "COUNTER"), small: dfd.name + " hits back for " + cdmg, cls: "counter", lines: lines, tray: tr, atkSide: dSide };
+      pushEv(counterEv);
+      if (readNow) pushEv({ type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 defense vs " + att.name, cls: "", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
+      if (att.sta <= 0) return kickout(att, full ? "full_counter" : "counter", dSide);
+      return false;
+    }
+    pushEv({ type: "held", dur: 950, flash: whiff ? "WHIFF" : "HELD", small: dfd.name + " answers " + dr.ans, cls: "", lines: lines, tray: tr, atkSide: aSide });
+    if (readNow) pushEv({ type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 defense vs " + att.name, cls: "", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
+    return false;
+  }
+  att.hits += 1;
+  var dice = [d(8)]; if (crit) dice.push(d(8));
+  var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
+  var dmg = Math.max(1, Math.floor(base * r));
+  att.damage += dmg;
+  if (crit) att.crits += 1;
+  att.fatigue[stat] += fatCost * (crit ? 2 : 1);
+  att.justCrit = crit;
+  var before = dfd.sta; dfd.sta -= dmg;
+  pushEv({ type: "hit", dur: 1150, flash: (crit ? "CRITICAL HIT" : (payoff ? "PAYOFF" : "HIT")) + " · " + dmg, small: att.name + " " + stat + " · " + rname + " x" + r, cls: crit ? "crit" : "", tray: tr, atkSide: aSide,
+    lines: [{ t: "R" + rnd + " · " + att.name + " [" + stat + (payoff ? " PAYOFF" : "") + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (crit ? "CRIT " : "") + "HIT · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ")", c: crit ? "fn" : "" }] });
+  att.chain += 1;
+  if (att.step === 2) { att.step = 0; att.chain = 0; } else { att.step += 1; }
+  if (dfd.sta <= 0) return kickout(dfd, "normal", aSide);
+  return false;
+}
+function finisher(att, dfd, rnd) {
+  att.finAtt += 1; att.lastFinRound = rnd;
+  var stat = att.sig;
+  var dr = defenseRoll(att, dfd, stat, false);
+  dfd.fatigue[dr.ans] += 1;
+  var ra = d(20), m = cm(att, stat);
+  var atkTotal = ra + m + 2;
+  var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
+  var crit = ra === 20, whiff = ra === 1;
+  var landed = crit || (!whiff && atkTotal >= dr.total + 4);
+  att.lastStat = stat; att.step = 0; att.chain = 0;
+  var aSide = (att === A) ? "A" : "B", dSide = (att === A) ? "B" : "A";
+  var tr = Object.assign(
+    tray(aSide, "d20: " + ra, "FINISHER " + FINNAME[stat] + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2 = " + atkTotal + " · needed " + (dr.total + 4) + "+"),
+    tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": total " + dr.total));
+  if (!landed) {
+    att.misses += 1; att.fatigue[stat] += 2; att.exposed = true; att.justCrit = false;
+    pushEv({ type: "finmiss", dur: 1250, flash: "FINISHER SLIPS", small: att.name + " is exposed", cls: "fin", tray: tr, atkSide: aSide,
+      lines: [{ t: "R" + rnd + " · FINISHER · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · needed +4 · SLIPS IT · exposed", c: "fn" }] });
+    return false;
+  }
+  att.hits += 1; att.finLanded += 1;
+  var dice = [d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); }
+  var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
+  var dmg = Math.max(1, Math.floor(base * r));
+  att.damage += dmg;
+  if (crit) att.crits += 1;
+  att.fatigue[stat] += crit ? 4 : 2;
+  att.justCrit = crit;
+  var before = dfd.sta; dfd.sta -= dmg;
+  pushEv({ type: "finisher", dur: 1400, flash: FINNAME[stat], small: att.name + " lands it for " + dmg, cls: "fin", tray: tr, atkSide: aSide,
+    lines: [{ t: "R" + rnd + " · FINISHER · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · LANDS · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ")", c: "fn" }] });
+  if (dfd.sta <= 0) return kickout(dfd, crit ? "crit_finisher" : "finisher", aSide);
+  return false;
+}
+function buildMatch() {
+  EV = [];
+  A = makeW("BRUNO THE WRECK", "Main Event", 300);
+  B = makeW("AXEL SKY", "Co-Main Event", 270);
+  pushEv({ type: "intro", dur: 1200, flash: "THE BELL", small: "builds rolled · patterns set", cls: "",
+    lines: [{ t: "BRUNO THE WRECK · Main Event · " + STATS.map(function (k) { return k + " " + A.stats[k]; }).join(" · ") + " · Stamina " + A.maxSta + " · pattern " + A.pattern.join(" > "), c: "" },
+            { t: "AXEL SKY · Co-Main Event · " + STATS.map(function (k) { return k + " " + B.stats[k]; }).join(" · ") + " · Stamina " + B.maxSta + " · pattern " + B.pattern.join(" > "), c: "" }] });
+  var over = false, rnd = 0;
+  while (!over && rnd < 12) {
+    rnd += 1;
+    var ia = d(20) + cm(A, "Speed"), ib = d(20) + cm(B, "Speed");
+    var order = ia >= ib ? [A, B] : [B, A];
+    for (var i = 0; i < 2 && !over; i++) {
+      var att = order[i], dfd = (att === A) ? B : A;
+      if (att.sta <= 0 || dfd.sta <= 0) continue;
+      att.exposed = false;
+      EV[EV.length - 1].round = rnd;
+      if (zone(dfd) === "Red" && att.finAtt < 2 && rnd - att.lastFinRound > 1) over = finisher(att, dfd, rnd);
+      else over = patternAttack(att, dfd, rnd);
+      EV[EV.length - 1].round = rnd;
+    }
+  }
+  var winner, finish;
+  if (over) { winner = (B.sta <= 0) ? A : B; finish = "three-count"; }
+  else { winner = (A.sta / A.maxSta >= B.sta / B.maxSta) ? A : B; finish = "decision (round limit)"; }
+  var loser = (winner === A) ? B : A;
+  function grade(w, won) { return (won ? 3 : 0) + w.finLanded * 2 + w.kickouts * 2 + w.crits * 1; }
+  pushEv({ type: "result", dur: 2000, flash: winner.name + " WINS", small: "by " + finish + " · " + rnd + " rounds", cls: "count", winner: (winner === A) ? "A" : "B",
+    lines: [{ t: "RESULT · " + winner.name + " def. " + loser.name + " · " + finish + " · " + rnd + " rounds", c: "rs" },
+            { t: "BOOK · " + A.name + ": hits " + A.hits + ", damage " + A.damage + ", crits " + A.crits + ", counters " + A.counters + ", payoffs " + A.payoffs + ", finishers " + A.finLanded + "/" + A.finAtt + ", kick-outs " + A.kickouts + " · grade +" + grade(A, winner === A), c: "" },
+            { t: "BOOK · " + B.name + ": hits " + B.hits + ", damage " + B.damage + ", crits " + B.crits + ", counters " + B.counters + ", payoffs " + B.payoffs + ", finishers " + B.finLanded + "/" + B.finAtt + ", kick-outs " + B.kickouts + " · grade +" + grade(B, winner === B), c: "" }] });
+  return { A: A, B: B, events: EV };
+}
+</script>
+<script>
+"use strict";
+/* Renderer: plays the event list back on the match screen. */
+var match = null, idx = 0, playing = false, speed = 1, timer = null;
+function $(id) { return document.getElementById(id); }
+function statRows(w) {
+  return STATS.map(function (k) {
+    var f = w.fatigue[k], m = mod(w.stats[k]);
+    return '<div class="stat"><span class="nm">' + k + '</span><span class="vl">' + w.stats[k] + '</span>' +
+      '<span class="bar"><i style="width:' + w.stats[k] + '%"></i></span>' +
+      '<span class="md">' + (m >= 0 ? "+" : "") + m + '</span>' +
+      '<span class="ft">' + (f ? "▼".repeat(Math.min(f, 3)) : "") + '</span></div>';
+  }).join("");
+}
+function frontHTML(w, opp) {
+  var unlocked = (opp.sta / opp.maxSta) <= 0.5;
+  return "<h2>" + w.name + '</h2><div class="tier">' + w.tier + " · signature " + w.sig + "</div>" +
+    statRows(w) +
+    '<div class="pat">Pattern<br><b>' + w.pattern.join(" > ") + '</b></div>' +
+    '<div class="fin">Finisher: <b>' + FINNAME[w.sig] + '</b> <span class="tag ' + (unlocked ? "open" : "locked") + '">' + (unlocked ? "UNLOCKED" : "LOCKED") + "</span></div>" +
+    '<div class="winner-stamp">WINNER</div>';
+}
+function backHTML(w) {
+  return "<h2>" + w.name + '</h2><div class="tier">Tale of the tape</div>' +
+    '<div class="pat">Pattern<br><b>' + w.pattern.join(" > ") + "</b><br><br>" +
+    "Signature stat<br><b>" + w.sig + " " + w.stats[w.sig] + "</b><br><br>" +
+    "Finisher<br><b>" + FINNAME[w.sig] + "</b><br><br>" +
+    "Kick-Out Number now<br><b>" + (10 + w.konBonus) + "</b> (base 10, +3 per kick-out)<br><br>" +
+    "Stamina<br><b>" + Math.max(w.sta, 0) + " / " + w.maxSta + "</b><br><br>" +
+    "The roll made this fighter. The book keeps the rest.</div>";
+}
+function liveHTML(s, w) {
+  return "<b>" + w.name + "</b><br>" +
+    "Hits " + s.hits + " · Misses " + s.misses + " · Damage " + s.damage + "<br>" +
+    "Counters " + s.counters + " · Payoffs " + s.payoffs + " · Big spots " + s.crits + "<br>" +
+    "Finishers " + s.finLanded + "/" + s.finAtt + " · Kick-outs " + s.kickouts + "<br>" +
+    '<span class="kon">Kick-Out Number: ' + s.kon + "</span> · Meter: " + s.zone;
+}
+function meterHTML(sA, sB) {
+  function row(s, w) {
+    var pct = Math.max(0, Math.round(100 * s.sta / s.maxSta));
+    var cls = s.zone === "Green" ? "g" : s.zone === "Yellow" ? "y" : s.zone === "Red" ? "r" : "d";
+    return '<div class="meter"><div class="lab"><span>' + w.name + '</span><span>' + Math.max(s.sta, 0) + " / " + s.maxSta + " · " + s.zone + '</span></div><div class="track"><div class="fill ' + cls + '" style="width:' + pct + '%"></div></div></div>';
+  }
+  return row(sA, match.A) + row(sB, match.B);
+}
+function renderCards() {
+  $("frontA").innerHTML = frontHTML(match.A, match.B);
+  $("frontB").innerHTML = frontHTML(match.B, match.A);
+  $("backA").innerHTML = backHTML(match.A);
+  $("backB").innerHTML = backHTML(match.B);
+}
+function renderSnap(e) {
+  $("apron").innerHTML = meterHTML(e.snapA, e.snapB);
+  $("liveA").innerHTML = liveHTML(e.snapA, match.A);
+  $("liveB").innerHTML = liveHTML(e.snapB, match.B);
+  if (e.round) $("roundLab").textContent = "ROUND " + e.round;
+  var finA = $("frontA").querySelector(".fin .tag"), finB = $("frontB").querySelector(".fin .tag");
+  /* finisher tags follow the live meters */
+  var unA = e.snapB.zone === "Red" || e.snapB.zone === "Yellow", unB = e.snapA.zone === "Red" || e.snapA.zone === "Yellow";
+  if (finA) { finA.className = "tag " + (unA ? "open" : "locked"); finA.textContent = unA ? "UNLOCKED" : "LOCKED"; }
+  if (finB) { finB.className = "tag " + (unB ? "open" : "locked"); finB.textContent = unB ? "UNLOCKED" : "LOCKED"; }
+  $("tokA").className = "token a" + (e.snapA.sta <= 0 ? " down" : "");
+  $("tokB").className = "token b" + (e.snapB.sta <= 0 ? " down" : "");
+  if (e.type === "result") {
+    $("box" + e.winner).classList.add("won");
+    renderCardsFinal(e);
+  }
+}
+function renderCardsFinal(e) {
+  /* refresh fatigue marks on the fronts at the bell */
+  var fA = match.events[match.events.length - 1];
+  $("frontA").innerHTML = frontHTML(match.A, match.B);
+  $("frontB").innerHTML = frontHTML(match.B, match.A);
+}
+function renderEvent(e) {
+  var flash = $("flash");
+  flash.innerHTML = (e.flash || "") + (e.small ? "<small>" + e.small + "</small>" : "");
+  flash.className = "flash " + (e.cls || "");
+  if (e.tray) {
+    ["A", "B"].forEach(function (s) {
+      if (e.tray[s]) $("tray" + s).innerHTML = '<span class="traylabel">Dice tray</span><br><span class="big">' + e.tray[s].big + "</span><br>" + e.tray[s].text;
+    });
+  }
+  if (e.atkSide) {
+    var tok = $("tok" + e.atkSide), other = $("tok" + (e.atkSide === "A" ? "B" : "A"));
+    tok.classList.add(e.atkSide === "A" ? "lunge-a" : "lunge-b");
+    if (e.type === "hit" || e.type === "finisher" || e.type === "counter") other.classList.add("shake");
+    setTimeout(function () { tok.classList.remove("lunge-a", "lunge-b"); other.classList.remove("shake"); }, 420);
+  }
+  var log = $("log");
+  (e.lines || []).forEach(function (ln) {
+    var div = document.createElement("div");
+    if (ln.c) div.className = ln.c;
+    div.textContent = ln.t;
+    log.appendChild(div);
+  });
+  log.scrollTop = log.scrollHeight;
+  renderSnap(e);
+}
+function schedule() {
+  if (!playing) return;
+  if (idx >= match.events.length) { playing = false; $("btnPlay").textContent = "Watch Again"; idx = 0; return; }
+  var e = match.events[idx]; idx += 1;
+  renderEvent(e);
+  timer = setTimeout(schedule, e.dur / speed);
+}
+function play() {
+  if (idx >= match.events.length) { resetPlayback(); }
+  playing = true; $("btnPlay").textContent = "Pause";
+  schedule();
+}
+function pause() { playing = false; $("btnPlay").textContent = "Watch"; if (timer) clearTimeout(timer); }
+function resetPlayback() {
+  idx = 0; $("log").innerHTML = "";
+  $("boxA").classList.remove("won"); $("boxB").classList.remove("won");
+  $("trayA").innerHTML = '<span class="traylabel">Dice tray</span><br>Waiting for the bell.';
+  $("trayB").innerHTML = '<span class="traylabel">Dice tray</span><br>Waiting for the bell.';
+  var s0 = { sta: match.A.maxSta, maxSta: match.A.maxSta, fatigue: match.A.fatigue, hits: 0, misses: 0, damage: 0, crits: 0, counters: 0, payoffs: 0, finAtt: 0, finLanded: 0, kickouts: 0, kon: 10, zone: "Green" };
+  var s1 = { sta: match.B.maxSta, maxSta: match.B.maxSta, fatigue: match.B.fatigue, hits: 0, misses: 0, damage: 0, crits: 0, counters: 0, payoffs: 0, finAtt: 0, finLanded: 0, kickouts: 0, kon: 10, zone: "Green" };
+  $("apron").innerHTML = meterHTML(s0, s1);
+  $("liveA").innerHTML = liveHTML(s0, match.A);
+  $("liveB").innerHTML = liveHTML(s1, match.B);
+  $("roundLab").textContent = "ROUND 0";
+  $("flash").innerHTML = "";
+  renderCards();
+}
+function newMatch() {
+  pause();
+  match = buildMatch();
+  resetPlayback();
+  play();
+}
+$("btnPlay").addEventListener("click", function () { playing ? pause() : play(); });
+$("btnStep").addEventListener("click", function () {
+  pause();
+  if (idx >= match.events.length) resetPlayback();
+  if (idx < match.events.length) { renderEvent(match.events[idx]); idx += 1; }
+});
+$("btnSpeed").addEventListener("click", function () {
+  speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+  this.textContent = "Speed " + speed + "x";
+});
+$("btnNew").addEventListener("click", newMatch);
+$("cardA").addEventListener("click", function () { this.classList.toggle("flipped"); });
+$("cardB").addEventListener("click", function () { this.classList.toggle("flipped"); });
+newMatch();
+</script>
+</body>
+</html>
