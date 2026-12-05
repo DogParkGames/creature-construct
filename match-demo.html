@@ -337,11 +337,12 @@ function attackMove(att, stat, rnd) {
       dfd.readCount[key] = (dfd.readCount[key] || 0) + 1;
       if (dfd.readCount[key] >= 2 && !dfd.readPatterns[att.name]) { dfd.readPatterns[att.name] = true; readNow = true; }
     }
-    var cneed = payoff ? 7 : 11;
-    var cd = d(20);
-    var full = cd === 20;
+    var cneed = 16 + cm(att, stat) - (payoff ? 4 : 0);
+    var cdie = d(20);
+    var cd = cdie + cm(dfd, dr.ans);
+    var full = cdie === 20;
     var countered = cd >= cneed;
-    tr[dSide] = { big: "d20: " + dr.rd, text: dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note + " · counter check d20: " + cd + " (needs " + cneed + "+)" };
+    tr[dSide] = { big: "d20: " + dr.rd, text: dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note + " · counter check: d20 " + cdie + " + " + dr.ans + " MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + cd + " · needs " + cneed + " (16 + " + att.name + " " + stat + " MOD " + (cm(att, stat) >= 0 ? "+" : "") + cm(att, stat) + (payoff ? " − 4 payoff" : "") + ")" };
     lines[0].t += " · counter check " + cd + " vs " + cneed + "+" + (countered ? " · COUNTERED" : " · no counter");
     if (countered) {
       dfd.counters += 1;
