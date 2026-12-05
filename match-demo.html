@@ -21,8 +21,8 @@
   .ringcards .cardbox { flex: 1; max-width: 320px; }
   .vs { align-self: center; font-size: 20px; color: #ffd75e; letter-spacing: 2px; }
   @media (max-width: 560px) {
-    .face img.art { height: 92px; }
-    .card { min-height: 348px; }
+    .face img.art { height: 42%; }
+
     .face h2 { font-size: 14px; }
     .stat { font-size: 11px; }
     .ring { padding: 36px 6px 50px; }
@@ -30,12 +30,12 @@
   }
   /* cards */
   .cardbox { perspective: 1100px; }
-  .card { position: relative; min-height: 376px; transform-style: preserve-3d; transition: transform .65s; }
+  .card { position: relative; aspect-ratio: 5 / 7; transform-style: preserve-3d; transition: transform .65s; }
   .card.flipped { transform: rotateY(180deg); }
   .cardbox.turnpulse .card { animation: pulse 1.1s infinite; }
   @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,215,94,.0); } 50% { box-shadow: 0 0 22px 4px rgba(255,215,94,.55); } }
   .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 2px solid #ffd75e; border-radius: 12px; background: linear-gradient(160deg, #23202e, #14121c); overflow: hidden; display: flex; flex-direction: column; }
-  .face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #1c2436, #101623); padding: 12px; font-size: 12.5px; }
+  .face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #1c2436, #101623); padding: 12px; font-size: 12.5px; overflow-y: auto; }
   .face .mark { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(255,215,94,.85); background: #0a0e1a; z-index: 3; }
   .namebanner { border-radius: 6px; padding: 3px 8px; margin-bottom: 4px; }
   .namebanner h2 { color: #17130a; margin: 0; }
@@ -44,7 +44,7 @@
   .namebanner.bronze { background: linear-gradient(90deg, #6e4520, #c98d4e, #6e4520); }
   .namebanner.iron { background: linear-gradient(90deg, #3c4046, #8b9096, #3c4046); }
   .namebanner.iron h2 { color: #f0e9d6; }
-  .face img.art { width: 100%; height: 118px; object-fit: cover; object-position: top center; display: block; }
+  .face img.art { width: 100%; height: 46%; flex: none; object-fit: cover; object-position: top center; display: block; }
   .face .body { padding: 8px 10px 10px; }
   .face h2 { font-size: 17px; color: #ffd75e; letter-spacing: 1px; line-height: 1.15; }
   .face .tier { font-size: 11px; letter-spacing: 2px; color: #b8a888; text-transform: uppercase; margin: 2px 0 6px; }
@@ -135,10 +135,10 @@
   .meter .track { height: 14px; background: #33303f; border-radius: 7px; overflow: hidden; margin-top: 2px; }
   .meter .fill { height: 100%; width: 100%; transition: width .7s ease .25s; }
   .fill.g { background: #58b368; } .fill.y { background: #e3c04a; } .fill.r { background: #d64541; } .fill.d { background: #555; }
-  #pbp { margin-top: 12px; background: #12100a; border: 2px solid #ffd75e; border-radius: 10px; padding: 10px 12px; height: 148px; overflow-y: auto; font-size: 14.5px; line-height: 1.55; }
+  #pbp { margin-top: 12px; background: #12100a; border: 2px solid #ffd75e; border-radius: 10px; padding: 10px 12px; height: 176px; overflow-y: auto; font-size: 15.5px; line-height: 1.6; }
   #pbp .plab { font-size: 11px; letter-spacing: 3px; color: #ffd75e; text-transform: uppercase; margin-bottom: 4px; }
   #pbp div.call { padding: 1px 0; color: #e8ddc4; }
-  #pbp div.call.latest { color: #fff; font-weight: bold; }
+  #pbp div.call.latest { color: #fff; font-weight: bold; background: rgba(255,215,94,.09); border-left: 3px solid #ffd75e; padding-left: 8px; border-radius: 4px; }
   #pbp div.call.big { color: #ffd75e; font-weight: bold; }
   #log { margin-top: 12px; background: #101016; border: 1px solid #33303f; border-radius: 10px; padding: 10px 12px; height: 190px; overflow-y: auto; font-size: 13.5px; line-height: 1.5; }
   #log .llab { font-size: 11px; letter-spacing: 3px; color: #7d8aa0; text-transform: uppercase; margin-bottom: 4px; }
@@ -189,7 +189,7 @@
   <div id="pbp"><div class="plab">Play by Play</div></div>
   <div id="log"><div class="llab">The Book · official math</div></div>
   <div id="recordbar" style="margin-top:10px;text-align:center;font-size:14px;color:#ffd75e;letter-spacing:1px"></div>
-  <div class="rules">How it plays: the cards fight in the ring. On your turn, tap your card to flip it: the back carries his tale of the tape, his live tracking, and his dice tray. Your action buttons are underneath the ring, spread out with the number each move has to beat, and the cards in the ring perform the move you pick: Power slams, Speed dives, Technique locks, Grit brawls, Charisma poses. Tap a move to throw it. Hits land with a burst and the damage floats off the man it hit, the ring shakes on the big ones, and a whiff sends the attacker stumbling past. When a man is down, the kickout meter races the count: the fill is his kick-out roll, the red line is the number he has to cross, and a kick-out puts him back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Red meter unlocks the Finisher. At zero the count starts and the Kick-Out Number decides. Desperation: at Red health a man's Grit runs +1 (tagged DESPERATE on his card), and a man who has kicked out once digs +1 deeper on every later count, against the +3 the count itself climbs. Watch mode plays both sides by itself, same as the old demo.</div>
+  <div class="rules">How it plays: the cards are regular playing card size and they fight in the ring. The play by play under the ring calls every action in plain words, including what shape the man who got hit is in. On your turn, tap your card to flip it: the back carries his tale of the tape, his live tracking, and his dice tray. Your action buttons are underneath the ring, spread out with the number each move has to beat, and the cards in the ring perform the move you pick: Power slams, Speed dives, Technique locks, Grit brawls, Charisma poses. Tap a move to throw it. Hits land with a burst and the damage floats off the man it hit, the ring shakes on the big ones, and a whiff sends the attacker stumbling past. When a man is down, the kickout meter races the count: the fill is his kick-out roll, the red line is the number he has to cross, and a kick-out puts him back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Red meter unlocks the Finisher. At zero the count starts and the Kick-Out Number decides. Desperation: at Red health a man's Grit runs +1 (tagged DESPERATE on his card), and a man who has kicked out once digs +1 deeper on every later count, against the +3 the count itself climbs. Watch mode plays both sides by itself, same as the old demo.</div>
 </div>
 <script>
 "use strict";
@@ -276,6 +276,14 @@ function sideOf(w) { return w === A ? "A" : "B"; }
 function otherOf(w) { return w === A ? B : A; }
 /* commentary */
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function statePhrase(w) {
+  if (w.sta <= 0) return "";
+  var p = w.sta / w.maxSta;
+  if (p <= 0.25) return pick([" " + w.name + " is in the red and reeling.", " " + w.name + " is barely upright, deep in the red."]);
+  if (p <= 0.5) return pick([" " + w.name + " is rocked, down into the yellow.", " " + w.name + " is hurt, yellow on the meter."]);
+  if (p <= 0.75) return " " + w.name + " felt that one.";
+  return " " + w.name + " is still standing tall.";
+}
 function callHit(att, stat, dmg, rname) {
   var base = pick([
     att.name + " throws the " + stat + " and it lands for " + dmg + ".",
@@ -376,7 +384,7 @@ function attackMove(att, stat, rnd) {
       if (full) att.exposed = true;
       lines.push({ t: "COUNTER · " + (full ? "FULL · " : "") + dfd.name + " fires back with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ") · energy: " + dr.ans + " +1 to " + dfd.name + ", " + stat + " -1 to " + att.name, c: "ct" });
       pushEv(out, { type: "counter", move: dr.ans, dur: 1300, flash: full ? "FULL COUNTER" : "COUNTER", small: dfd.name + " hits back for " + cdmg, cls: "counter", lines: lines, tray: tr, atkSide: dSide,
-        pbp: "And " + dfd.name + " answers back, a " + (full ? "full counter" : "counter") + " with the " + dr.ans + " for " + cdmg + "." });
+        pbp: "And " + dfd.name + " answers back, a " + (full ? "full counter" : "counter") + " with the " + dr.ans + " for " + cdmg + "." + statePhrase(att) });
       if (readNow) pushEv(out, { type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 vs " + att.name, cls: "", pbp: dfd.name + " has read the pattern. He is waiting on it now.", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
       if (att.sta <= 0) { kickoutMove(att, full ? "full_counter" : "counter", out); return out; }
       return out;
@@ -397,7 +405,7 @@ function attackMove(att, stat, rnd) {
   trackState();
   var call = payoff ? "The payoff. " + att.name + " completes the combo and the " + stat + " lands for " + dmg + "." : callHit(att, stat, dmg, rname);
   if (crit) call = "CRITICAL. " + call;
-  pushEv(out, { type: "hit", move: stat, dur: 1200, flash: (crit ? "CRITICAL HIT" : (payoff ? "PAYOFF" : "HIT")) + " · " + dmg, small: att.name + " " + stat + " · " + rname + " x" + r, cls: crit ? "crit" : "", tray: tr, atkSide: aSide, pbp: call,
+  pushEv(out, { type: "hit", move: stat, dur: 1200, flash: (crit ? "CRITICAL HIT" : (payoff ? "PAYOFF" : "HIT")) + " · " + dmg, small: att.name + " " + stat + " · " + rname + " x" + r, cls: crit ? "crit" : "", tray: tr, atkSide: aSide, pbp: call + statePhrase(dfd),
     lines: [{ t: "R" + rnd + " · " + att.name + " [" + stat + (payoff ? " PAYOFF" : "") + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (crit ? "CRIT " : "") + "HIT · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ") · " + stat + " energy +1 (" + att.name + " now " + (att.energy[stat] >= 0 ? "+" : "") + att.energy[stat] + ")", c: crit ? "fn" : "" }] });
   if (onPattern) {
     att.chain += 1;
@@ -439,7 +447,7 @@ function finisherMove(att, rnd) {
   var before = dfd.sta; dfd.sta -= dmg;
   trackState();
   pushEv(out, { type: "finisher", move: "finisher", dur: 1450, flash: FINNAME[stat], small: att.name + " lands it for " + dmg, cls: "fin", tray: tr, atkSide: aSide,
-    pbp: "Here it comes. " + FINNAME[stat] + ". " + att.name + " lands the finisher for " + dmg + ".",
+    pbp: "Here it comes. " + FINNAME[stat] + ". " + att.name + " lands the finisher for " + dmg + "." + statePhrase(dfd),
     lines: [{ t: "R" + rnd + " · FINISHER · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · LANDS · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ")", c: "fn" }] });
   if (dfd.sta <= 0) kickoutMove(dfd, crit ? "crit_finisher" : "finisher", out);
   return out;
@@ -713,6 +721,7 @@ function finishMatch(byDecision) {
   flash.innerHTML = W.name + " WINS<small>by " + (byDecision ? "decision · round limit" : "three-count") + " · " + round + " rounds</small>";
   flash.className = "flash count";
   bookLine("RESULT · " + W.name + " def. " + L.name + " · " + (byDecision ? "decision (round limit)" : "three-count") + " · " + round + " rounds", "rs");
+  pbpLine(byDecision ? "It goes to the judges at the round limit, and " + W.name + " takes it on health, " + Math.max(W.sta, 0) + " to " + Math.max(L.sta, 0) + "." : W.name + " wins it by three-count in round " + round + ".", true);
   if (W.maxDeficit > 0) {
     bookLine("COMEBACK · " + W.name + " was down by as much as " + W.maxDeficit + " (as low as " + W.minSta + " health) and still won", "ko");
     pbpLine(W.name + " dug out of a " + W.maxDeficit + " point hole to win that. Down to " + W.minSta + " health at the worst of it.", true);
