@@ -169,7 +169,7 @@
   <div id="pbp"><div class="plab">Play by Play</div></div>
   <div id="log"><div class="llab">The Book · official math</div></div>
   <div id="recordbar" style="margin-top:10px;text-align:center;font-size:14px;color:#ffd75e;letter-spacing:1px"></div>
-  <div class="rules">How it plays: the cards fight in the ring. On your turn, tap your card to flip it: the back carries his tale of the tape, his live tracking, and his dice tray. Your action buttons are underneath the ring, spread out with the number each move has to beat, and the cards in the ring perform the move you pick: Power slams, Speed dives, Technique locks, Grit brawls, Charisma poses. Tap a move to throw it. When a man is down, the kickout meter races the count: the fill is his kick-out roll, the red line is the number he has to cross, and a kick-out puts him back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Red meter unlocks the Finisher. At zero the count starts and the Kick-Out Number decides. Watch mode plays both sides by itself, same as the old demo.</div>
+  <div class="rules">How it plays: the cards fight in the ring. On your turn, tap your card to flip it: the back carries his tale of the tape, his live tracking, and his dice tray. Your action buttons are underneath the ring, spread out with the number each move has to beat, and the cards in the ring perform the move you pick: Power slams, Speed dives, Technique locks, Grit brawls, Charisma poses. Tap a move to throw it. When a man is down, the kickout meter races the count: the fill is his kick-out roll, the red line is the number he has to cross, and a kick-out puts him back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Red meter unlocks the Finisher. At zero the count starts and the Kick-Out Number decides. Desperation: at Red health a man's Grit runs +1 (tagged DESPERATE on his card), and a man who has kicked out once digs +1 deeper on every later count, against the +3 the count itself climbs. Watch mode plays both sides by itself, same as the old demo.</div>
 </div>
 <script>
 "use strict";
@@ -224,7 +224,8 @@ function makeW(name, tier, budget, img) {
   w.pattern = STATS.slice().sort(function (x, y) { return w.stats[y] - w.stats[x]; }).slice(0, 3);
   return w;
 }
-function cm(w, stat) { return mod(w.stats[stat]) + Math.max(-3, Math.min(3, w.energy[stat])); }
+function desperate(w) { return w.sta > 0 && w.sta * 4 <= w.maxSta; }
+function cm(w, stat) { return mod(w.stats[stat]) + Math.max(-3, Math.min(3, w.energy[stat])) + ((stat === "Grit" && desperate(w)) ? 1 : 0); }
 function gainEnergy(w, stat, delta) { w.energy[stat] = Math.max(-3, Math.min(3, w.energy[stat] + delta)); }
 function trackState() {
   [A, B].forEach(function (w) {
@@ -272,12 +273,13 @@ function kickoutMove(w, kind, out) {
   if (overshoot >= 10) kon += 2;
   kon += w.konBonus;
   var side = sideOf(w);
-  var kroll = d(20), ktot = kroll + mod(w.stats.Grit);
+  var desp = w.konBonus > 0 ? 1 : 0;
+  var kroll = d(20), ktot = kroll + mod(w.stats.Grit) + desp;
   var koMeter = { name: w.name, fill: Math.min(100, Math.round(100 * ktot / (kon * 1.25))), mark: Math.round(100 * kon / (kon * 1.25)), nums: "rolled " + ktot + " · needs " + kon };
   pushEv(out, { type: "count", dur: 1600, flash: "THE COUNT", small: w.name + " is down", cls: "count", koMeter: koMeter,
     pbp: w.name + " is down. Watch the kickout meter: it has to cross the line before three.",
     lines: [{ t: "THE COUNT · " + w.name + " needs " + kon + " to kick out", c: "ko" }] });
-  var tr = tray(side, "d20: " + kroll, "Kick-out roll: " + kroll + " + Grit " + (mod(w.stats.Grit) >= 0 ? "+" : "") + mod(w.stats.Grit) + " = " + ktot + " · needed " + kon);
+  var tr = tray(side, "d20: " + kroll, "Kick-out roll: " + kroll + " + Grit " + (mod(w.stats.Grit) >= 0 ? "+" : "") + mod(w.stats.Grit) + (desp ? " + 1 DESPERATION" : "") + " = " + ktot + " · needed " + kon);
   if (ktot >= kon) {
     w.kickouts += 1; w.sta = Math.max(4, Math.ceil(w.maxSta * 0.25)); w.konBonus += 3;
     pushEv(out, { type: "kickout", popSide: side, dur: 1500, flash: "KICKS OUT AT TWO", small: w.name + " back up at " + w.sta + " · next Kick-Out Number " + (10 + w.konBonus), cls: "count", tray: tr,
@@ -442,20 +444,21 @@ var speed = 1, watchPlaying = false, parked = null, singleStep = false;
 var matchOver = false, winnerSide = null, curAtt = null, evList = [], evIdx = 0, evDone = null, gen = 0, evGen = 0;
 var lastTray = { A: null, B: null };
 
-function statRows(w, nrg) {
+function statRows(w, nrg, desp) {
   return STATS.map(function (k) {
-    var e = nrg[k], m = mod(w.stats[k]) + Math.max(-3, Math.min(3, e));
+    var e = nrg[k], m = mod(w.stats[k]) + Math.max(-3, Math.min(3, e)) + ((k === "Grit" && desp) ? 1 : 0);
     return '<div class="stat"><span class="nm">' + k + '</span><span class="vl">' + w.stats[k] + '</span>' +
       '<span class="bar"><i style="width:' + w.stats[k] + '%"></i></span>' +
       '<span class="md">' + (m >= 0 ? "+" : "") + m + '</span>' +
-      '<span class="ft' + (e > 0 ? " up" : "") + '">' + (e > 0 ? "▲".repeat(Math.min(e, 3)) : e < 0 ? "▼".repeat(Math.min(-e, 3)) : "") + '</span></div>';
+      '<span class="ft' + (e > 0 ? " up" : "") + '">' + (e > 0 ? "▲".repeat(Math.min(e, 3)) : e < 0 ? "▼".repeat(Math.min(-e, 3)) : "") + '</span>' + (k === "Grit" && desp ? '<span class="tag open">DESPERATE</span>' : "") + '</div>';
   }).join("");
 }
-function frontHTML(w, fat, oppSnap) {
+function frontHTML(w, selfSnap, oppSnap) {
   var unlocked = oppSnap.zone === "Yellow" || oppSnap.zone === "Red";
+  var desp = selfSnap.sta > 0 && selfSnap.sta * 4 <= selfSnap.maxSta;
   return '<img class="art" src="' + w.img + '" alt="' + w.name + '"><div class="body">' +
     "<h2>" + w.name + '</h2><div class="tier">' + w.tier + " · signature " + w.sig + "</div>" +
-    statRows(w, fat) +
+    statRows(w, selfSnap.energy, desp) +
     '<div class="pat">Pattern<br><b>' + w.pattern.join(" > ") + '</b></div>' +
     '<div class="fin">Finisher: <b>' + FINNAME[w.sig] + '</b> <span class="tag ' + (unlocked ? "open" : "locked") + '">' + (unlocked ? "UNLOCKED" : "LOCKED") + "</span></div></div>";
 }
@@ -479,8 +482,8 @@ function meterHTML(sA, sB) {
   return row(sA, A) + row(sB, B);
 }
 function renderAll(sA, sB) {
-  $("frontA").innerHTML = frontHTML(A, sA.energy, sB);
-  $("frontB").innerHTML = frontHTML(B, sB.energy, sA);
+  $("frontA").innerHTML = frontHTML(A, sA, sB);
+  $("frontB").innerHTML = frontHTML(B, sB, sA);
   $("backA").innerHTML = backHTML(A, sA);
   $("backB").innerHTML = backHTML(B, sB);
   $("apron").innerHTML = meterHTML(sA, sB);
