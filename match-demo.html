@@ -218,7 +218,7 @@ function makeW(name, tier, budget, img) {
     hits: 0, misses: 0, damage: 0, crits: 0, finAtt: 0, finLanded: 0,
     kickouts: 0, counters: 0, payoffs: 0, lastFinRound: -9, minSta: 0, maxDeficit: 0 };
   STATS.forEach(function (k) { w.energy[k] = 0; });
-  w.maxSta = 25 + 2 * mod(w.stats.Grit) + Math.floor(w.stats.Grit / 10);
+  w.maxSta = Math.min(100, Math.round(budget / 3)); /* flat health per tier on the 100 scale: 210->70, 240->80, 270->90, 300->100 */
   w.sta = w.maxSta; w.minSta = w.maxSta;
   w.sig = STATS.reduce(function (best, k) { return w.stats[k] > w.stats[best] ? k : best; }, STATS[0]);
   w.pattern = STATS.slice().sort(function (x, y) { return w.stats[y] - w.stats[x]; }).slice(0, 3);
@@ -270,7 +270,7 @@ function callHit(att, stat, dmg, rname) {
 function kickoutMove(w, kind, out) {
   var overshoot = -w.sta;
   var kon = { normal: 10, finisher: 14, crit_finisher: 16, full_counter: 14, counter: 10 }[kind];
-  if (overshoot >= 10) kon += 2;
+  if (overshoot >= 25) kon += 2;
   kon += w.konBonus;
   var side = sideOf(w);
   var desp = w.konBonus > 0 ? 1 : 0;
@@ -347,7 +347,7 @@ function attackMove(att, stat, rnd) {
     if (countered) {
       dfd.counters += 1;
       var cr = ratio(dfd.stats[dr.ans] - att.stats[ANSWER[dr.ans]])[0];
-      var cbase = (full ? d(8) : d(6)) + cm(dfd, dr.ans);
+      var cbase = (full ? d(8) + d(8) + d(8) : d(8) + d(8)) + 2 * cm(dfd, dr.ans);
       var cdmg = Math.max(full ? 1 : 0, Math.floor(cbase * cr));
       dfd.damage += cdmg;
       gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1);
@@ -366,7 +366,7 @@ function attackMove(att, stat, rnd) {
     return out;
   }
   att.hits += 1;
-  var dice = [d(8)]; if (crit) dice.push(d(8));
+  var dice = [d(8), d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); }
   var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
@@ -409,7 +409,7 @@ function finisherMove(att, rnd) {
     return out;
   }
   att.hits += 1; att.finLanded += 1;
-  var dice = [d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); }
+  var dice = [d(8), d(8), d(8), d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); }
   var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
