@@ -95,7 +95,7 @@
   .flash { position: absolute; left: 0; right: 0; top: 5%; text-align: center; font-size: 21px; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 6px #000; z-index: 4; padding: 0 8px; min-height: 30px; }
   .flash small { display: block; font-size: 13px; color: #ffd75e; letter-spacing: 2px; }
   .flash.crit { color: #ff9d5c; } .flash.counter { color: #7ec8e3; } .flash.fin { color: #ff6b5e; } .flash.count { color: #ffd75e; font-size: 30px; }
-  #screen { position: absolute; left: 4%; right: 4%; top: 24%; z-index: 5; background: rgba(8,10,18,.88); border: 2px solid #ffd75e; border-radius: 12px; padding: 10px; display: none; }
+  #screen { margin-top: 8px; background: rgba(8,10,18,.92); border: 2px solid #ffd75e; border-radius: 12px; padding: 10px; display: none; }
   #screen.on { display: block; }
   #screen .who { text-align: center; font-size: 13px; letter-spacing: 3px; color: #ffd75e; text-transform: uppercase; margin-bottom: 8px; }
   #screen .who span { color: #f2ead8; }
@@ -163,11 +163,11 @@
     <div class="centercol">
       <div class="ring" id="ring">
         <div class="flash" id="flash"></div>
-        <div id="screen"></div>
         <div id="koMeter"><div class="kolab"><span id="koName">Kickout meter</span><span id="koNums"></span></div><div class="kotrack"><div class="kofill" id="koFill"></div><div class="komark" id="koMark"><span>KICK OUT</span></div></div></div>
         <div class="token a" id="tokA" style="--dir:1"><img src="bruno-wreck.webp" alt="Bruno the Wreck"></div>
         <div class="token b" id="tokB" style="--dir:-1"><img src="axel-sky.webp" alt="Axel Sky"></div>
       </div>
+      <div id="screen"></div>
       <div class="apron" id="apron"></div>
     </div>
     <div>
@@ -184,6 +184,7 @@
   </div>
   <div id="pbp"><div class="plab">Play by Play</div></div>
   <div id="log"><div class="llab">The Book · official math</div></div>
+  <div id="recordbar" style="margin-top:10px;text-align:center;font-size:14px;color:#ffd75e;letter-spacing:1px"></div>
   <div class="rules">How it plays: on your turn, tap your card to flip it. Your moves go up on the ring screen, spread out with the number each one has to beat, and the figures in the ring perform the move you pick: Power slams, Speed dives, Technique locks, Grit brawls, Charisma poses. Tap a move to throw it. When a man is down, the kickout meter races the count: the fill is his kick-out roll, the red line is the number he has to cross, and a kick-out puts him back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Red meter unlocks the Finisher. At zero the count starts and the Kick-Out Number decides. Watch mode plays both sides by itself, same as the old demo.</div>
 </div>
 <script>
@@ -231,16 +232,24 @@ function makeW(name, tier, budget, img) {
     energy: {}, konBonus: 0, exposed: false, justCrit: false,
     step: 0, chain: 0, lastStat: null, readCount: {}, readPatterns: {},
     hits: 0, misses: 0, damage: 0, crits: 0, finAtt: 0, finLanded: 0,
-    kickouts: 0, counters: 0, payoffs: 0, lastFinRound: -9 };
+    kickouts: 0, counters: 0, payoffs: 0, lastFinRound: -9, minSta: 0, maxDeficit: 0 };
   STATS.forEach(function (k) { w.energy[k] = 0; });
   w.maxSta = 25 + 2 * mod(w.stats.Grit) + Math.floor(w.stats.Grit / 10);
-  w.sta = w.maxSta;
+  w.sta = w.maxSta; w.minSta = w.maxSta;
   w.sig = STATS.reduce(function (best, k) { return w.stats[k] > w.stats[best] ? k : best; }, STATS[0]);
   w.pattern = STATS.slice().sort(function (x, y) { return w.stats[y] - w.stats[x]; }).slice(0, 3);
   return w;
 }
 function cm(w, stat) { return mod(w.stats[stat]) + Math.max(-3, Math.min(3, w.energy[stat])); }
 function gainEnergy(w, stat, delta) { w.energy[stat] = Math.max(-3, Math.min(3, w.energy[stat] + delta)); }
+function trackState() {
+  [A, B].forEach(function (w) {
+    var o = otherOf(w), cur = Math.max(w.sta, 0);
+    if (cur < w.minSta) w.minSta = cur;
+    var deficit = Math.max(o.sta, 0) - cur;
+    if (deficit > w.maxDeficit) w.maxDeficit = deficit;
+  });
+}
 function zone(w) {
   if (w.sta <= 0) return "Down";
   var p = w.sta / w.maxSta;
@@ -352,6 +361,7 @@ function attackMove(att, stat, rnd) {
       var cdmg = Math.max(full ? 1 : 0, Math.floor(cbase * cr));
       dfd.damage += cdmg;
       gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1);
+      trackState();
       var beforeC = att.sta; att.sta -= cdmg;
       if (full) att.exposed = true;
       lines.push({ t: "COUNTER · " + dfd.name + " with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ") · energy: " + dr.ans + " +1 to " + dfd.name + ", " + stat + " -1 to " + att.name, c: "ct" });
@@ -374,6 +384,7 @@ function attackMove(att, stat, rnd) {
   gainEnergy(att, stat, 1);
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
+  trackState();
   var call = payoff ? "The payoff. " + att.name + " completes the combo and the " + stat + " lands for " + dmg + "." : callHit(att, stat, dmg, rname);
   if (crit) call = "CRITICAL. " + call;
   pushEv(out, { type: "hit", move: stat, dur: 1200, flash: (crit ? "CRITICAL HIT" : (payoff ? "PAYOFF" : "HIT")) + " · " + dmg, small: att.name + " " + stat + " · " + rname + " x" + r, cls: crit ? "crit" : "", tray: tr, atkSide: aSide, pbp: call,
@@ -416,6 +427,7 @@ function finisherMove(att, rnd) {
   gainEnergy(att, stat, 1);
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
+  trackState();
   pushEv(out, { type: "finisher", move: "finisher", dur: 1450, flash: FINNAME[stat], small: att.name + " lands it for " + dmg, cls: "fin", tray: tr, atkSide: aSide,
     pbp: "Here it comes. " + FINNAME[stat] + ". " + att.name + " lands the finisher for " + dmg + ".",
     lines: [{ t: "R" + rnd + " · FINISHER · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · LANDS · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ")", c: "fn" }] });
@@ -683,10 +695,29 @@ function finishMatch(byDecision) {
   flash.innerHTML = W.name + " WINS<small>by " + (byDecision ? "decision · round limit" : "three-count") + " · " + round + " rounds</small>";
   flash.className = "flash count";
   bookLine("RESULT · " + W.name + " def. " + L.name + " · " + (byDecision ? "decision (round limit)" : "three-count") + " · " + round + " rounds", "rs");
+  if (W.maxDeficit > 0) {
+    bookLine("COMEBACK · " + W.name + " was down by as much as " + W.maxDeficit + " (as low as " + W.minSta + " health) and still won", "ko");
+    pbpLine(W.name + " dug out of a " + W.maxDeficit + " point hole to win that. Down to " + W.minSta + " health at the worst of it.", true);
+    saveComebackRecord(W, L);
+  }
   bookLine("BOOK · " + A.name + ": hits " + A.hits + ", damage " + A.damage + ", crits " + A.crits + ", counters " + A.counters + ", payoffs " + A.payoffs + ", finishers " + A.finLanded + "/" + A.finAtt + ", kick-outs " + A.kickouts + " · grade +" + gradePoints(A, winnerSide === "A"));
   bookLine("BOOK · " + B.name + ": hits " + B.hits + ", damage " + B.damage + ", crits " + B.crits + ", counters " + B.counters + ", payoffs " + B.payoffs + ", finishers " + B.finLanded + "/" + B.finAtt + ", kick-outs " + B.kickouts + " · grade +" + gradePoints(B, winnerSide === "B"));
   pbpLine(W.name + " takes it " + (byDecision ? "on the cards at the round limit" : "by three-count") + ". The book is written.", true);
   setPrompt("Match over · New Match to run it back");
+}
+function renderRecordBar() {
+  var rec = null;
+  try { rec = JSON.parse(localStorage.getItem("me_biggest_comeback") || "null"); } catch (err) { rec = null; }
+  $("recordbar").textContent = rec ? "BIGGEST COMEBACK ON RECORD · " + rec.name + " · down " + rec.deficit + " (as low as " + rec.low + " health) vs " + rec.opp : "";
+}
+function saveComebackRecord(W, L) {
+  var rec = null;
+  try { rec = JSON.parse(localStorage.getItem("me_biggest_comeback") || "null"); } catch (err) { rec = null; }
+  if (!rec || W.maxDeficit > rec.deficit) {
+    try { localStorage.setItem("me_biggest_comeback", JSON.stringify({ name: W.name, deficit: W.maxDeficit, low: W.minSta, opp: L.name })); } catch (err) {}
+    pbpLine("That is the biggest comeback on record.", true);
+    renderRecordBar();
+  }
 }
 /* controls */
 $("cardA").addEventListener("click", function () {
@@ -723,6 +754,7 @@ $("btnSpeed").addEventListener("click", function () {
   speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
   this.textContent = "Speed " + speed + "x";
 });
+renderRecordBar();
 newMatch();
 </script>
 </body>
