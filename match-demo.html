@@ -440,7 +440,7 @@ function $(id) { return document.getElementById(id); }
 var MOVENAME = { Power: "Slam", Speed: "Dive", Technique: "Lock", Grit: "Brawl", Charisma: "Spotlight" };
 var mode = "play", round = 0, order = [], turnPos = 0, phase = "idle";
 var speed = 1, watchPlaying = false, parked = null, singleStep = false;
-var matchOver = false, winnerSide = null, curAtt = null, evList = [], evIdx = 0, evDone = null, gen = 0;
+var matchOver = false, winnerSide = null, curAtt = null, evList = [], evIdx = 0, evDone = null, gen = 0, evGen = 0;
 
 function statRows(w, fat) {
   return STATS.map(function (k) {
@@ -578,10 +578,11 @@ function unflipAll() { $("cardA").classList.remove("flipped"); $("cardB").classL
 /* event playback with a watch-mode gate */
 function gateOpen() { return mode !== "watch" || watchPlaying || singleStep; }
 function playEvents(list, done) {
-  evList = list; evIdx = 0; evDone = done;
+  evList = list; evIdx = 0; evDone = done; evGen = gen;
   advanceEvent();
 }
 function advanceEvent() {
+  if (evGen !== gen) return;
   if (evIdx >= evList.length) { var d = evDone; evDone = null; if (d) d(); return; }
   if (!gateOpen()) { parked = advanceEvent; return; }
   singleStep = false;
@@ -593,6 +594,7 @@ function advanceEvent() {
 /* turn flow */
 function newMatch() {
   gen += 1;
+  parked = null; singleStep = false; evList = []; evDone = null;
   A = makeW("BRUNO THE WRECK", "Main Event", 300, "bruno-wreck.webp");
   B = makeW("AXEL SKY", "Co-Main Event", 270, "axel-sky.webp");
   matchOver = false; winnerSide = null; round = 0; phase = "idle";
@@ -603,6 +605,7 @@ function newMatch() {
   $("trayB").innerHTML = '<span class="traylabel">Dice tray</span><br>Waiting for the bell.';
   $("flash").innerHTML = "";
   unflipAll(); hideScreen();
+  $("koMeter").classList.remove("on"); $("koFill").style.width = "0";
   renderAll(snap(A), snap(B));
   $("roundLab").textContent = "ROUND 0";
   bookLine("BRUNO THE WRECK · Main Event · " + STATS.map(function (k) { return k + " " + A.stats[k]; }).join(" · ") + " · Stamina " + A.maxSta + " · pattern " + A.pattern.join(" > "));
