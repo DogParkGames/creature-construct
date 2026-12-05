@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAIN EVENT · The Whole Game on One Page</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0e1a; color: #e9e2cf; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; line-height: 1.5; padding: 28px 18px 48px; }
+  .wrap { max-width: 680px; margin: 0 auto; }
+  .kicker { text-align: center; letter-spacing: .34em; font-size: 11px; color: #c9a84c; text-transform: uppercase; }
+  h1 { text-align: center; font-size: 44px; font-weight: 900; letter-spacing: .04em; margin: 8px 0 2px; color: #f5efdd; }
+  .promo { text-align: center; color: #9aa3b5; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; }
+  .marks { display: flex; justify-content: center; gap: 22px; margin: 22px 0 6px; }
+  .marks img { width: 86px; height: 86px; border-radius: 50%; border: 2px solid rgba(201,168,76,.65); background: #0d1220; }
+  .law { text-align: center; font-style: italic; color: #d8c690; font-size: 16.5px; margin: 18px auto 30px; max-width: 520px; }
+  h2 { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: #c9a84c; margin: 34px 0 14px; text-align: center; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+  .score { background: linear-gradient(165deg, #161c2e, #10141f); border: 1px solid #2a3350; border-radius: 14px; padding: 16px 18px; }
+  .score .nm { font-size: 21px; font-weight: 800; color: #f5efdd; }
+  .score .role { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: #8f97ab; margin: 2px 0 8px; }
+  .score p { font-size: 14.5px; color: #cfc8b2; }
+  .score .ans { margin-top: 9px; font-size: 12.5px; color: #c9a84c; letter-spacing: .06em; }
+  .wide { grid-column: 1 / -1; }
+  .roll { background: linear-gradient(165deg, #1a2138, #10141f); border: 1px solid #39466e; border-radius: 14px; padding: 18px; text-align: center; font-size: 16px; color: #e6dfc8; }
+  .roll b { color: #ffd75e; }
+  .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 520px) { .tiers { grid-template-columns: 1fr 1fr; } }
+  .tier { border-radius: 12px; padding: 13px 10px; text-align: center; border: 1px solid #2a3350; background: #10141f; }
+  .tier .tn { font-weight: 800; font-size: 14.5px; color: #f5efdd; }
+  .tier .tv { font-size: 12px; color: #9aa3b5; margin-top: 3px; line-height: 1.65; }
+  .banner { height: 9px; border-radius: 5px; margin-bottom: 10px; }
+  .gold { background: linear-gradient(90deg, #8a6a1f, #e8c85a, #8a6a1f); }
+  .silver { background: linear-gradient(90deg, #6d7278, #d7dce2, #6d7278); }
+  .bronze { background: linear-gradient(90deg, #6e4520, #c98d4e, #6e4520); }
+  .iron { background: linear-gradient(90deg, #3c4046, #8b9096, #3c4046); }
+  .beats { display: grid; gap: 12px; }
+  .beat { display: flex; gap: 14px; background: #10141f; border: 1px solid #232c47; border-radius: 14px; padding: 15px 17px; }
+  .beat .n { font-size: 30px; font-weight: 900; color: #c9a84c; line-height: 1; min-width: 34px; text-align: center; }
+  .beat .bt { font-weight: 800; font-size: 16px; color: #f5efdd; }
+  .beat p { font-size: 14.5px; color: #cfc8b2; margin-top: 2px; }
+  .foot { text-align: center; color: #77809a; font-size: 12.5px; margin-top: 36px; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">Geniuse Parodies presents</div>
+  <h1>MAIN EVENT</h1>
+  <div class="promo">The whole game on one page</div>
+  <div class="marks">
+    <img src="bruno-mark.webp" alt="Bruno trademark">
+    <img src="axel-mark.webp" alt="Axel trademark">
+  </div>
+  <div class="law">The first law: everything has cause and effect, equal but opposite. No free moves. No power from nowhere.</div>
+
+  <h2>The Six Scores</h2>
+  <div class="grid">
+    <div class="score">
+      <div class="nm">Power</div><div class="role">The heavy hands</div>
+      <p>The slam. His biggest damage when it lands clean, and one of two stats that never answer anything: Power only hits.</p>
+      <div class="ans">Answered by Grit</div>
+    </div>
+    <div class="score">
+      <div class="nm">Speed</div><div class="role">The dive</div>
+      <p>First move of every round runs on Speed, and Speed answers both itself and Grit. The busiest stat on the card.</p>
+      <div class="ans">Answered by Speed</div>
+    </div>
+    <div class="score">
+      <div class="nm">Technique</div><div class="role">The lock</div>
+      <p>The technician's game. Technique answers only itself, so a technician is a puzzle only another technician solves clean.</p>
+      <div class="ans">Answered by Technique</div>
+    </div>
+    <div class="score">
+      <div class="nm">Grit</div><div class="role">The brawl and the count</div>
+      <p>Answers Power and Charisma, and Grit alone rolls the kick-out when the count starts. At red health it runs +1: Desperation.</p>
+      <div class="ans">Answered by Speed</div>
+    </div>
+    <div class="score">
+      <div class="nm">Charisma</div><div class="role">The pose</div>
+      <p>The crowd stat. It fights like a move and, like Power, answers nothing, which is its price: Charisma is all offense.</p>
+      <div class="ans">Answered by Grit</div>
+    </div>
+    <div class="score wide">
+      <div class="nm">Health</div><div class="role">The sixth score · never rolled</div>
+      <p>Health is not part of the roll. It is set flat by his tier, the same for every card at that spot on the card: Opener 70, Midcard 80, Co-Main Event 90, Main Event 100. Green above half, yellow to a quarter, red below that, and at zero the count starts.</p>
+    </div>
+  </div>
+
+  <h2>The Roll</h2>
+  <div class="roll">At mint, the five stats roll <b>completely random</b> and lock into the registry forever. Every stat lands between <b>15 and 95</b>, and the five always add up to exactly his tier budget. Nobody is tuned. A pretty poster can mint as a technician, a brawler, a glass cannon, or a wall.</div>
+
+  <h2>The Four Tiers</h2>
+  <div class="tiers">
+    <div class="tier"><div class="banner iron"></div><div class="tn">Opener</div><div class="tv">Budget 210<br>Health 70<br>Iron banner · $10</div></div>
+    <div class="tier"><div class="banner bronze"></div><div class="tn">Midcard</div><div class="tv">Budget 240<br>Health 80<br>Bronze banner · $25</div></div>
+    <div class="tier"><div class="banner silver"></div><div class="tn">Co-Main</div><div class="tv">Budget 270<br>Health 90<br>Silver banner · $50</div></div>
+    <div class="tier"><div class="banner gold"></div><div class="tn">Main Event</div><div class="tv">Budget 300<br>Health 100<br>Gold banner · $100</div></div>
+  </div>
+
+  <h2>A Match in Four Beats</h2>
+  <div class="beats">
+    <div class="beat"><div class="n">1</div><div><div class="bt">The roll-off</div><p>Every move is two dice rolls. The attacker rolls a twenty-sided die plus his MOD, plus 2 for attacking. The defender rolls plus the MOD of his answering stat. Beat the number and it lands; tie or under and it is held. A stat's MOD is every full 10 points over 50, plus his Energy.</p></div></div>
+    <div class="beat"><div class="n">2</div><div><div class="bt">The damage</div><p>A landed move rolls three eight-sided dice, multiplied by the matchup of his stat against the answering stat: way ahead pays double, ahead pays one and a half, even pays even, behind pays half, way behind pays a quarter. A natural 20 doubles the dice. A natural 1 is a whiff, and he stumbles past exposed.</p></div></div>
+    <div class="beat"><div class="n">3</div><div><div class="bt">The energy</div><p>Nobody gets tired; everybody gets momentum. Land a move and that stat gains +1 Energy, up to +3, added straight to its MOD. Get countered and it swings: his stat loses 1, the answering stat gains 1. A held move costs nothing and pays nothing.</p></div></div>
+    <div class="beat"><div class="n">4</div><div><div class="bt">The count</div><p>At zero health the count starts. He rolls a twenty-sided die plus his Grit MOD against his Kick-Out Number: 10 off a normal knockdown, 14 off a finisher, 16 off a critical finisher. Make it and he is back up at a quarter of his health, digging +1 deeper from experience, while the number itself climbs +3 against him. Miss it and the match is over.</p></div></div>
+  </div>
+
+  <div class="foot">Series 1 · 30 wrestlers · 4 Main Event · 6 Co-Main · 8 Midcard · 12 Opener · one Rumble field</div>
+</div>
+</body>
+</html>
