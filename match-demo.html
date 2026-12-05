@@ -3,77 +3,132 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MAIN EVENT · Match Demo · Geniuse Parodies</title>
+<title>MAIN EVENT · Play the Match · Geniuse Parodies</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #0b0b10; color: #f2ead8; font-family: Georgia, 'Times New Roman', serif; padding: 10px; }
   .wrap { max-width: 1060px; margin: 0 auto; }
   header { text-align: center; padding: 8px 0 2px; }
-  header h1 { font-size: 30px; letter-spacing: 3px; color: #ffd75e; text-shadow: 0 2px 0 #7a5b00; }
+  header h1 { font-size: 26px; letter-spacing: 3px; color: #ffd75e; text-shadow: 0 2px 0 #7a5b00; }
   header .promo { font-size: 13px; letter-spacing: 4px; color: #b8a888; text-transform: uppercase; }
   header .bout { font-size: 14px; color: #e8ddc4; margin-top: 2px; }
   .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
-  .controls button { background: #1d1d28; color: #ffd75e; border: 1px solid #ffd75e; border-radius: 8px; padding: 8px 16px; font-size: 15px; font-family: inherit; cursor: pointer; }
+  .controls button { background: #1d1d28; color: #ffd75e; border: 1px solid #ffd75e; border-radius: 8px; padding: 8px 14px; font-size: 15px; font-family: inherit; cursor: pointer; }
   .controls button:active { background: #ffd75e; color: #14100a; }
   .controls .round { align-self: center; font-size: 15px; color: #b8a888; letter-spacing: 2px; }
-  .arena { display: grid; grid-template-columns: 235px 1fr 235px; gap: 10px; align-items: start; }
-  @media (max-width: 780px) {
+  #prompt { text-align: center; font-size: 17px; color: #ffd75e; min-height: 24px; margin: 2px 0 8px; letter-spacing: 1px; }
+  .arena { display: grid; grid-template-columns: 218px 1fr 218px; gap: 10px; align-items: start; }
+  @media (max-width: 820px) {
     .arena { grid-template-columns: 1fr 1fr; }
     .centercol { grid-column: 1 / -1; order: -1; }
   }
   /* cards */
-  .cardbox { perspective: 900px; }
-  .card { position: relative; min-height: 348px; transform-style: preserve-3d; transition: transform .6s; cursor: pointer; }
+  .cardbox { perspective: 1100px; }
+  .card { position: relative; min-height: 428px; transform-style: preserve-3d; transition: transform .65s; }
   .card.flipped { transform: rotateY(180deg); }
-  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 2px solid #ffd75e; border-radius: 12px; padding: 10px; background: linear-gradient(160deg, #23202e, #14121c); overflow: hidden; }
-  .face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #1c2436, #101623); }
+  .cardbox.turnpulse .card { animation: pulse 1.1s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,215,94,.0); } 50% { box-shadow: 0 0 22px 4px rgba(255,215,94,.55); } }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 2px solid #ffd75e; border-radius: 12px; background: linear-gradient(160deg, #23202e, #14121c); overflow: hidden; display: flex; flex-direction: column; }
+  .face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #1c2436, #101623); padding: 12px; }
+  .face img.art { width: 100%; height: 168px; object-fit: cover; object-position: top center; display: block; }
+  .face .body { padding: 8px 10px 10px; }
   .face h2 { font-size: 17px; color: #ffd75e; letter-spacing: 1px; line-height: 1.15; }
-  .face .tier { font-size: 11px; letter-spacing: 2px; color: #b8a888; text-transform: uppercase; margin: 2px 0 8px; }
-  .stat { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 4px 0; }
+  .face .tier { font-size: 11px; letter-spacing: 2px; color: #b8a888; text-transform: uppercase; margin: 2px 0 6px; }
+  .stat { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 3px 0; }
   .stat .nm { width: 74px; color: #e8ddc4; }
   .stat .vl { width: 26px; text-align: right; font-weight: bold; }
   .stat .bar { flex: 1; height: 8px; background: #33303f; border-radius: 4px; overflow: hidden; }
   .stat .bar i { display: block; height: 100%; background: #ffd75e; }
   .stat .md { width: 30px; text-align: right; color: #9fd48a; }
   .stat .ft { width: 40px; color: #e06c5a; font-size: 11px; letter-spacing: 1px; }
-  .card .pat { margin-top: 8px; font-size: 12px; color: #b8a888; line-height: 1.45; }
+  .card .pat { margin-top: 7px; font-size: 12px; color: #b8a888; line-height: 1.45; }
   .card .pat b { color: #f2ead8; }
-  .fin { margin-top: 6px; font-size: 12px; }
+  .fin { margin-top: 5px; font-size: 12px; }
   .fin .tag { padding: 1px 7px; border-radius: 8px; font-size: 11px; letter-spacing: 1px; }
   .fin .locked { background: #33303f; color: #b8a888; }
   .fin .open { background: #7a1f14; color: #ffd75e; }
-  .winner-stamp { display: none; margin-top: 8px; text-align: center; font-size: 16px; letter-spacing: 3px; color: #14100a; background: #ffd75e; border-radius: 6px; padding: 3px 0; transform: rotate(-3deg); }
+  .winner-stamp { display: none; margin: 8px 10px 0; text-align: center; font-size: 16px; letter-spacing: 3px; color: #14100a; background: #ffd75e; border-radius: 6px; padding: 3px 0; transform: rotate(-3deg); }
   .cardbox.won .winner-stamp { display: block; }
-  .livepanel { margin-top: 8px; background: #14121c; border: 1px solid #33303f; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; line-height: 1.55; color: #e8ddc4; min-height: 118px; }
+  .livepanel { margin-top: 8px; background: #14121c; border: 1px solid #33303f; border-radius: 10px; padding: 8px 10px; font-size: 12.5px; line-height: 1.55; color: #e8ddc4; min-height: 96px; }
   .livepanel .kon { color: #ffd75e; }
   .tray { margin-top: 8px; background: #101623; border: 1px dashed #4a5468; border-radius: 10px; padding: 8px 10px; font-size: 13px; min-height: 62px; color: #cfe0ff; }
   .tray .big { font-size: 20px; color: #fff; font-weight: bold; }
   .traylabel { font-size: 10.5px; letter-spacing: 2px; color: #7d8aa0; text-transform: uppercase; }
-  /* ring */
-  .ring { position: relative; aspect-ratio: 1.35; background: radial-gradient(ellipse at center, #3d3a4d 0%, #26232f 70%); border: 4px solid #8a2f23; border-radius: 10px; box-shadow: 0 0 0 6px #191722, inset 0 0 0 3px rgba(255,255,255,.08); overflow: hidden; }
-  .ring:before, .ring:after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: rgba(255,90,70,.55); }
-  .ring:before { top: 16%; } .ring:after { bottom: 16%; }
-  .token { position: absolute; top: 50%; width: 64px; height: 64px; margin-top: -32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: #14100a; border: 3px solid #0b0b10; transition: left .3s, right .3s, transform .3s, opacity .3s; z-index: 3; }
-  .token.a { left: 16%; background: #ffd75e; }
-  .token.b { right: 16%; background: #7ec8e3; }
-  .token.lunge-a { left: 38%; } .token.lunge-b { right: 38%; }
+  /* ring + broadcast screen */
+  .ring { position: relative; aspect-ratio: 1.3; background: radial-gradient(ellipse at center, #3d3a4d 0%, #26232f 70%); border: 4px solid #8a2f23; border-radius: 10px; box-shadow: 0 0 0 6px #191722, inset 0 0 0 3px rgba(255,255,255,.08); overflow: hidden; }
+  .ring:before, .ring:after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: rgba(255,90,70,.55); z-index: 1; }
+  .ring:before { top: 14%; } .ring:after { bottom: 14%; }
+  .token { position: absolute; bottom: 8%; width: 58px; height: 58px; border-radius: 50%; overflow: hidden; border: 3px solid #0b0b10; transition: left .3s, right .3s, transform .3s, opacity .3s; z-index: 3; }
+  .token img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .token.a { left: 13%; border-color: #ffd75e; }
+  .token.b { right: 13%; border-color: #7ec8e3; }
+  .token.lunge-a { left: 36%; } .token.lunge-b { right: 36%; }
   .token.shake { animation: shake .35s; }
   .token.down { transform: rotate(90deg) translateY(10px); opacity: .55; }
+  .token.mv-power { animation: mvPower .62s ease-in-out; }
+  .token.mv-speed { animation: mvSpeed .62s ease-in-out; }
+  .token.mv-technique { animation: mvTech .68s ease-in-out; }
+  .token.mv-grit { animation: mvGrit .62s ease-in-out; }
+  .token.mv-charisma { animation: mvChar .68s ease-in-out; }
+  .token.mv-fin { animation: mvFin .8s ease-in-out; }
+  .token.react { animation: react .5s ease-in-out; }
+  .token.dodge { animation: dodge .5s ease-in-out; }
+  .token.pop { animation: pop .55s ease-out; }
+  @keyframes mvPower { 0% { transform: translate(0,0); } 40% { transform: translate(calc(var(--dir) * 88px), -6px) scale(1.12); } 62% { transform: translate(calc(var(--dir) * 96px), 12px) scale(1.05); } 100% { transform: translate(0,0); } }
+  @keyframes mvSpeed { 0% { transform: translate(0,0); } 42% { transform: translate(calc(var(--dir) * 108px), -48px); } 70% { transform: translate(calc(var(--dir) * 112px), -2px); } 100% { transform: translate(0,0); } }
+  @keyframes mvTech { 0% { transform: translate(0,0); } 30% { transform: translate(calc(var(--dir) * 82px), 0) rotate(9deg); } 55% { transform: translate(calc(var(--dir) * 86px), 0) rotate(-11deg); } 78% { transform: translate(calc(var(--dir) * 84px), 0) rotate(6deg); } 100% { transform: translate(0,0); } }
+  @keyframes mvGrit { 0% { transform: translate(0,0); } 18% { transform: translate(calc(var(--dir) * 74px), -2px); } 36% { transform: translate(calc(var(--dir) * 88px), 2px); } 54% { transform: translate(calc(var(--dir) * 72px), -2px); } 72% { transform: translate(calc(var(--dir) * 90px), 2px); } 100% { transform: translate(0,0); } }
+  @keyframes mvChar { 0% { transform: scale(1); } 35% { transform: scale(1.28); box-shadow: 0 0 26px 8px rgba(255,215,94,.75); } 65% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes mvFin { 0% { transform: translate(0,0); } 35% { transform: translate(calc(var(--dir) * 58px), -32px) scale(1.3); } 65% { transform: translate(calc(var(--dir) * 100px), 14px) scale(1.08); } 100% { transform: translate(0,0); } }
+  @keyframes react { 0% { transform: translate(0,0); } 30% { transform: translate(calc(var(--dir) * -20px), 2px) rotate(-5deg); } 60% { transform: translate(calc(var(--dir) * -12px), 0) rotate(3deg); } 100% { transform: translate(0,0); } }
+  @keyframes dodge { 0% { transform: translate(0,0); } 40% { transform: translate(calc(var(--dir) * -14px), -14px); } 100% { transform: translate(0,0); } }
+  @keyframes pop { 0% { transform: rotate(90deg) translateY(10px); opacity: .55; } 60% { transform: rotate(-8deg) translateY(-4px); opacity: 1; } 100% { transform: rotate(0deg); opacity: 1; } }
+  #koMeter { position: absolute; left: 12%; right: 12%; bottom: 6%; z-index: 6; background: rgba(8,10,18,.9); border: 2px solid #ffd75e; border-radius: 10px; padding: 7px 10px 9px; display: none; }
+  #koMeter.on { display: block; }
+  #koMeter .kolab { display: flex; justify-content: space-between; font-size: 11.5px; letter-spacing: 2px; color: #ffd75e; text-transform: uppercase; margin-bottom: 5px; }
+  #koMeter .kotrack { position: relative; height: 16px; background: #33303f; border-radius: 8px; overflow: visible; }
+  #koMeter .kofill { height: 100%; width: 0; background: linear-gradient(90deg, #e3c04a, #58b368); border-radius: 8px; transition: width 1.35s ease-out; }
+  #koMeter .komark { position: absolute; top: -4px; bottom: -4px; width: 3px; background: #ff6b5e; }
+  #koMeter .komark span { position: absolute; top: -15px; left: -14px; font-size: 9.5px; color: #ff6b5e; letter-spacing: 1px; white-space: nowrap; }
   @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-  .flash { position: absolute; left: 0; right: 0; top: 8%; text-align: center; font-size: 21px; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 6px #000; z-index: 4; padding: 0 8px; min-height: 30px; }
+  .flash { position: absolute; left: 0; right: 0; top: 5%; text-align: center; font-size: 21px; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 6px #000; z-index: 4; padding: 0 8px; min-height: 30px; }
   .flash small { display: block; font-size: 13px; color: #ffd75e; letter-spacing: 2px; }
   .flash.crit { color: #ff9d5c; } .flash.counter { color: #7ec8e3; } .flash.fin { color: #ff6b5e; } .flash.count { color: #ffd75e; font-size: 30px; }
+  #screen { position: absolute; left: 4%; right: 4%; top: 24%; z-index: 5; background: rgba(8,10,18,.88); border: 2px solid #ffd75e; border-radius: 12px; padding: 10px; display: none; }
+  #screen.on { display: block; }
+  #screen .who { text-align: center; font-size: 13px; letter-spacing: 3px; color: #ffd75e; text-transform: uppercase; margin-bottom: 8px; }
+  #screen .who span { color: #f2ead8; }
+  .statgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  @media (max-width: 560px) { .statgrid { grid-template-columns: repeat(3, 1fr); } }
+  .sblock { background: #1d1d28; border: 1px solid #4a5468; border-radius: 9px; padding: 7px 4px; text-align: center; color: #f2ead8; font-family: inherit; }
+  button.sblock { cursor: pointer; width: 100%; }
+  button.sblock:active { background: #ffd75e; color: #14100a; }
+  .sblock .sn { font-size: 11px; letter-spacing: 1px; color: #b8a888; text-transform: uppercase; }
+  .sblock .sv { font-size: 20px; font-weight: bold; color: #fff; line-height: 1.1; }
+  .sblock .sm { font-size: 12px; color: #9fd48a; }
+  .sblock .sf { font-size: 11px; color: #e06c5a; min-height: 13px; }
+  .sblock .svs { font-size: 10.5px; color: #7d8aa0; margin-top: 2px; }
+  .sblock.combo { border-color: #ffd75e; box-shadow: 0 0 10px rgba(255,215,94,.5); }
+  .sblock.combo .sn { color: #ffd75e; }
+  .sblock .combo-tag { font-size: 9.5px; letter-spacing: 1px; color: #14100a; background: #ffd75e; border-radius: 6px; padding: 0 5px; display: inline-block; margin-top: 2px; }
+  #finBtn { display: none; margin: 9px auto 0; background: #7a1f14; color: #ffd75e; border: 1px solid #ff6b5e; border-radius: 8px; padding: 8px 18px; font-size: 15px; font-family: inherit; letter-spacing: 1px; cursor: pointer; }
+  #finBtn.on { display: block; }
   .apron { margin-top: 8px; background: #191722; border: 1px solid #33303f; border-radius: 10px; padding: 8px 10px; }
   .meter { margin: 5px 0; }
   .meter .lab { display: flex; justify-content: space-between; font-size: 12.5px; color: #e8ddc4; }
   .meter .track { height: 14px; background: #33303f; border-radius: 7px; overflow: hidden; margin-top: 2px; }
   .meter .fill { height: 100%; width: 100%; transition: width .5s; }
   .fill.g { background: #58b368; } .fill.y { background: #e3c04a; } .fill.r { background: #d64541; } .fill.d { background: #555; }
-  #log { margin-top: 12px; background: #101016; border: 1px solid #33303f; border-radius: 10px; padding: 10px 12px; height: 260px; overflow-y: auto; font-size: 13.5px; line-height: 1.5; }
+  #pbp { margin-top: 12px; background: #12100a; border: 2px solid #ffd75e; border-radius: 10px; padding: 10px 12px; height: 148px; overflow-y: auto; font-size: 14.5px; line-height: 1.55; }
+  #pbp .plab { font-size: 11px; letter-spacing: 3px; color: #ffd75e; text-transform: uppercase; margin-bottom: 4px; }
+  #pbp div.call { padding: 1px 0; color: #e8ddc4; }
+  #pbp div.call.latest { color: #fff; font-weight: bold; }
+  #pbp div.call.big { color: #ffd75e; font-weight: bold; }
+  #log { margin-top: 12px; background: #101016; border: 1px solid #33303f; border-radius: 10px; padding: 10px 12px; height: 190px; overflow-y: auto; font-size: 13.5px; line-height: 1.5; }
+  #log .llab { font-size: 11px; letter-spacing: 3px; color: #7d8aa0; text-transform: uppercase; margin-bottom: 4px; }
   #log div { padding: 1px 0; border-bottom: 1px dotted #26232f; }
   #log .ko { color: #ffd75e; } #log .ct { color: #7ec8e3; } #log .fn { color: #ff9d8a; } #log .rs { color: #fff; font-weight: bold; }
   .rules { margin-top: 10px; font-size: 12.5px; color: #b8a888; line-height: 1.55; text-align: center; }
-  .tap { font-size: 11px; color: #7d8aa0; text-align: center; margin-top: 4px; letter-spacing: 1px; }
 </style>
 </head>
 <body>
@@ -81,15 +136,17 @@
   <header>
     <h1>MAIN EVENT</h1>
     <div class="promo">Geniuse Parodies presents</div>
-    <div class="bout">Demo bout · builds roll random at the bell · tap a card to flip it</div>
+    <div class="bout">You play Bruno the Wreck · builds roll random at the bell · Watch mode keeps the old auto-play for testing</div>
   </header>
   <div class="controls">
-    <button id="btnPlay">Pause</button>
-    <button id="btnStep">Step</button>
-    <button id="btnSpeed">Speed 1x</button>
+    <button id="btnMode">Mode: PLAY</button>
+    <button id="btnPause" style="display:none">Pause</button>
+    <button id="btnStep" style="display:none">Step</button>
+    <button id="btnSpeed" style="display:none">Speed 1x</button>
     <button id="btnNew">New Match</button>
     <span class="round" id="roundLab">ROUND 0</span>
   </div>
+  <div id="prompt"></div>
   <div class="arena">
     <div>
       <div class="cardbox" id="boxA">
@@ -98,15 +155,17 @@
           <div class="face back" id="backA"></div>
         </div>
       </div>
-      <div class="tap">TAP CARD TO FLIP</div>
+      <div class="winner-stamp" id="stampA">WINNER</div>
       <div class="livepanel" id="liveA"></div>
       <div class="tray" id="trayA"><span class="traylabel">Dice tray</span><br>Waiting for the bell.</div>
     </div>
     <div class="centercol">
       <div class="ring" id="ring">
         <div class="flash" id="flash"></div>
-        <div class="token a" id="tokA">B</div>
-        <div class="token b" id="tokB">A</div>
+        <div id="screen"></div>
+        <div id="koMeter"><div class="kolab"><span id="koName">Kickout meter</span><span id="koNums"></span></div><div class="kotrack"><div class="kofill" id="koFill"></div><div class="komark" id="koMark"><span>KICK OUT</span></div></div></div>
+        <div class="token a" id="tokA" style="--dir:1"><img src="bruno-wreck.webp" alt="Bruno the Wreck"></div>
+        <div class="token b" id="tokB" style="--dir:-1"><img src="axel-sky.webp" alt="Axel Sky"></div>
       </div>
       <div class="apron" id="apron"></div>
     </div>
@@ -117,19 +176,21 @@
           <div class="face back" id="backB"></div>
         </div>
       </div>
-      <div class="tap">TAP CARD TO FLIP</div>
+      <div class="winner-stamp" id="stampB">WINNER</div>
       <div class="livepanel" id="liveB"></div>
       <div class="tray" id="trayB"><span class="traylabel">Dice tray</span><br>Waiting for the bell.</div>
     </div>
   </div>
-  <div id="log"></div>
-  <div class="rules">How to read it: both men roll every move, attack total against defense total. Green meter above half, Yellow half to a quarter, Red under a quarter, and Red unlocks the Finisher. At zero the count starts: he rolls against his Kick-Out Number, and every kick-out raises that number by 3. Attacking tires the stat swung with; answering tires the stat that answered. Nothing is free.</div>
+  <div id="pbp"><div class="plab">Play by Play</div></div>
+  <div id="log"><div class="llab">The Book · official math</div></div>
+  <div class="rules">How it plays: on your turn, tap your card to flip it. Your moves go up on the ring screen, spread out with the number each one has to beat, and the figures in the ring perform the move you pick: Power slams, Speed dives, Technique locks, Grit brawls, Charisma poses. Tap a move to throw it. When a man is down, the kickout meter races the count: the fill is his kick-out roll, the red line is the number he has to cross. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Red meter unlocks the Finisher. At zero the count starts and the Kick-Out Number decides. Watch mode plays both sides by itself, same as the old demo.</div>
 </div>
 <script>
 "use strict";
-/* MAIN EVENT engine: the tuned sim rules (opposed rolls, counters, patterns,
-   defense fatigue, finishers by margin, kick-outs 10/14/16). Pure: builds an
-   event list with state snapshots; the renderer just plays it back. */
+/* MAIN EVENT engine v2: tuned rules, action-at-a-time. Each move resolves into
+   an event list carrying the book lines (math), a play-by-play call, dice tray
+   data, and state snapshots. The controller renders; the engine never touches
+   the page. */
 var STATS = ["Power", "Speed", "Technique", "Grit", "Charisma"];
 var ANSWER = { Power: "Grit", Speed: "Speed", Technique: "Technique", Grit: "Speed", Charisma: "Grit" };
 var RING = ["Power", "Grit", "Technique", "Speed", "Charisma"];
@@ -154,7 +215,7 @@ function relation(prev, cur) {
   return ["Strained", 0, 1];
 }
 function rollBuild(budget) {
-  var s = {}, i, remaining = budget - 75;
+  var s = {}, remaining = budget - 75;
   STATS.forEach(function (k) { s[k] = 15; });
   while (remaining > 0) {
     var k = STATS[Math.floor(Math.random() * 5)];
@@ -164,8 +225,8 @@ function rollBuild(budget) {
   }
   return s;
 }
-function makeW(name, tier, budget) {
-  var w = { name: name, tier: tier, budget: budget, stats: rollBuild(budget),
+function makeW(name, tier, budget, img) {
+  var w = { name: name, tier: tier, budget: budget, img: img, stats: rollBuild(budget),
     fatigue: {}, konBonus: 0, exposed: false, justCrit: false,
     step: 0, chain: 0, lastStat: null, readCount: {}, readPatterns: {},
     hits: 0, misses: 0, damage: 0, crits: 0, finAtt: 0, finLanded: 0,
@@ -185,7 +246,7 @@ function zone(w) {
   if (p > 0.25) return "Yellow";
   return "Red";
 }
-var EV = [], A = null, B = null;
+var A = null, B = null;
 function snap(w) {
   var f = {}; STATS.forEach(function (k) { f[k] = w.fatigue[k]; });
   return { sta: w.sta, maxSta: w.maxSta, fatigue: f, hits: w.hits, misses: w.misses,
@@ -193,25 +254,44 @@ function snap(w) {
     finAtt: w.finAtt, finLanded: w.finLanded, kickouts: w.kickouts,
     kon: 10 + w.konBonus, zone: zone(w) };
 }
-function pushEv(e) { e.snapA = snap(A); e.snapB = snap(B); EV.push(e); }
+function pushEv(out, e) { e.snapA = snap(A); e.snapB = snap(B); out.push(e); }
 function tray(side, big, text) { var t = {}; t[side] = { big: big, text: text }; return t; }
-function kickout(w, kind, attSide) {
+function sideOf(w) { return w === A ? "A" : "B"; }
+function otherOf(w) { return w === A ? B : A; }
+/* commentary */
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function callHit(att, stat, dmg, rname) {
+  var base = pick([
+    att.name + " throws the " + stat + " and it lands for " + dmg + ".",
+    att.name + " connects with " + stat + ", " + dmg + " damage.",
+    "The " + stat + " finds its mark for " + att.name + ", " + dmg + " on the meter."]);
+  if (rname === "devastating") base += " That one shook the ring.";
+  if (rname === "super effective") base += " Right into the weakness.";
+  if (rname === "not very effective") base += " Glances off, he is built to take that.";
+  if (rname === "hard countered") base += " He walked into the wall and paid for it anyway.";
+  return base;
+}
+function kickoutMove(w, kind, out) {
   var overshoot = -w.sta;
   var kon = { normal: 10, finisher: 14, crit_finisher: 16, full_counter: 14, counter: 10 }[kind];
   if (overshoot >= 10) kon += 2;
   kon += w.konBonus;
-  var side = (w === A) ? "A" : "B";
-  pushEv({ type: "count", dur: 1500, flash: "THE COUNT", small: w.name + " is down", cls: "count",
-    lines: [{ t: "THE COUNT · " + w.name + " needs " + kon + " to kick out", c: "ko" }] });
+  var side = sideOf(w);
   var kroll = d(20), ktot = kroll + mod(w.stats.Grit);
+  var koMeter = { name: w.name, fill: Math.min(100, Math.round(100 * ktot / (kon * 1.25))), mark: Math.round(100 * kon / (kon * 1.25)), nums: "rolled " + ktot + " · needs " + kon };
+  pushEv(out, { type: "count", dur: 1600, flash: "THE COUNT", small: w.name + " is down", cls: "count", koMeter: koMeter,
+    pbp: w.name + " is down. Watch the kickout meter: it has to cross the line before three.",
+    lines: [{ t: "THE COUNT · " + w.name + " needs " + kon + " to kick out", c: "ko" }] });
   var tr = tray(side, "d20: " + kroll, "Kick-out roll: " + kroll + " + Grit " + (mod(w.stats.Grit) >= 0 ? "+" : "") + mod(w.stats.Grit) + " = " + ktot + " · needed " + kon);
   if (ktot >= kon) {
     w.kickouts += 1; w.sta = 1; w.konBonus += 3;
-    pushEv({ type: "kickout", dur: 1500, flash: "KICKS OUT AT TWO", small: w.name + " is up at 1 · next Kick-Out Number " + (10 + w.konBonus), cls: "count", tray: tr,
+    pushEv(out, { type: "kickout", popSide: side, dur: 1500, flash: "KICKS OUT AT TWO", small: w.name + " up at 1 · next Kick-Out Number " + (10 + w.konBonus), cls: "count", tray: tr,
+      pbp: "One, two, and " + w.name + " KICKS OUT. Up at 1, and the next count will be harder.",
       lines: [{ t: "KICK-OUT · " + w.name + " rolls " + ktot + " against " + kon + " · KICKS OUT · up at 1 Stamina", c: "ko" }] });
     return false;
   }
-  pushEv({ type: "threecount", dur: 1800, flash: "THREE COUNT", small: w.name + " stays down", cls: "fin", tray: tr,
+  pushEv(out, { type: "threecount", dur: 1800, flash: "THREE COUNT", small: w.name + " stays down", cls: "fin", tray: tr, over: true, loser: side,
+    pbp: "One, two, THREE. " + w.name + " stays down. That is the match.",
     lines: [{ t: "THE COUNT · " + w.name + " rolls " + ktot + " against " + kon + " · NO · THREE COUNT", c: "ko" }] });
   return true;
 }
@@ -223,12 +303,17 @@ function defenseRoll(att, dfd, atkStat, isPattern) {
   if (isPattern && dfd.readPatterns[att.name]) { total += 2; notes.push("read +2"); }
   return { ans: ans, rd: rd, total: total, note: notes.length ? " (" + notes.join(", ") + ")" : "" };
 }
-function patternAttack(att, dfd, rnd) {
-  var stat = att.pattern[att.step];
-  var rel = relation(att.lastStat, stat), relName = rel[0], relMod = rel[1], fatCost = rel[2];
-  var payoff = att.step === 2 && att.chain >= 2;
+/* One attack with a chosen stat. Following the printed pattern step runs the
+   combo (transitions, payoff); any other stat is a freelance shot: clean
+   numbers, no bonus, and the combo is lost. */
+function attackMove(att, stat, rnd) {
+  var out = [], dfd = otherOf(att);
+  var onPattern = stat === att.pattern[att.step];
+  var rel = onPattern ? relation(att.lastStat, stat) : ["freelance", 0, 1];
+  var relName = rel[0], relMod = rel[1], fatCost = rel[2];
+  var payoff = onPattern && att.step === 2 && att.chain >= 2;
   if (payoff) att.payoffs += 1;
-  var dr = defenseRoll(att, dfd, stat, true);
+  var dr = defenseRoll(att, dfd, stat, onPattern);
   dfd.fatigue[dr.ans] += 1;
   var ra = d(20), m = cm(att, stat);
   var atkTotal = ra + m + 2 + relMod + (payoff ? 2 : 0);
@@ -237,24 +322,28 @@ function patternAttack(att, dfd, rnd) {
   var crit = ra === 20, whiff = ra === 1;
   var hit = crit || (!whiff && atkTotal > dr.total);
   att.lastStat = stat;
-  var aSide = (att === A) ? "A" : "B", dSide = (att === A) ? "B" : "A";
-  var trA = tray(aSide, "d20: " + ra, att.name + " " + stat + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2" + (relMod ? " " + (relMod > 0 ? "+" : "") + relMod + " " + relName : "") + (payoff ? " + 2 PAYOFF" : "") + " = " + atkTotal);
-  var trB = tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note);
-  var tr = Object.assign(trA, trB);
+  var aSide = sideOf(att), dSide = sideOf(dfd);
+  var tr = Object.assign(
+    tray(aSide, "d20: " + ra, att.name + " " + stat + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2" + (relMod ? " " + (relMod > 0 ? "+" : "") + relMod + " " + relName : "") + (payoff ? " + 2 PAYOFF" : "") + " = " + atkTotal),
+    tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note));
   if (!hit) {
     att.misses += 1;
     att.fatigue[stat] += fatCost * (crit ? 2 : 1);
     att.justCrit = false;
     if (whiff) att.exposed = true;
     var heldStep = att.step;
-    att.step = 0; att.chain = 0;
-    var lines = [{ t: "R" + rnd + " · " + att.name + " [" + stat + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (whiff ? "WHIFF" : "HELD") + " · pattern breaks", c: "" }];
-    var key = att.name + ":" + heldStep;
-    dfd.readCount[key] = (dfd.readCount[key] || 0) + 1;
+    if (onPattern) { att.step = 0; att.chain = 0; }
+    var lines = [{ t: "R" + rnd + " · " + att.name + " [" + stat + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (whiff ? "WHIFF" : "HELD") + (onPattern ? " · pattern breaks" : " · freelance"), c: "" }];
+    var pbp = whiff ? att.name + " swings at air with the " + stat + ". He is exposed."
+      : dfd.name + " shuts down the " + stat + "." + (onPattern ? " The combo is broken." : "");
     var readNow = false;
-    if (dfd.readCount[key] >= 2 && !dfd.readPatterns[att.name]) { dfd.readPatterns[att.name] = true; readNow = true; }
+    if (onPattern) {
+      var key = att.name + ":" + heldStep;
+      dfd.readCount[key] = (dfd.readCount[key] || 0) + 1;
+      if (dfd.readCount[key] >= 2 && !dfd.readPatterns[att.name]) { dfd.readPatterns[att.name] = true; readNow = true; }
+    }
     var cthr = payoff ? 6 : 8, fthr = payoff ? 11 : 13;
-    var cmargin = dr.total - atkTotal, counterEv = null;
+    var cmargin = dr.total - atkTotal;
     if (cmargin >= cthr) {
       var full = cmargin >= fthr;
       dfd.counters += 1;
@@ -265,15 +354,15 @@ function patternAttack(att, dfd, rnd) {
       var beforeC = att.sta; att.sta -= cdmg;
       if (full) att.exposed = true;
       lines.push({ t: "COUNTER · " + dfd.name + " with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ")", c: "ct" });
-      counterEv = { type: "counter", dur: 1250, flash: (full ? "FULL COUNTER" : "COUNTER"), small: dfd.name + " hits back for " + cdmg, cls: "counter", lines: lines, tray: tr, atkSide: dSide };
-      pushEv(counterEv);
-      if (readNow) pushEv({ type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 defense vs " + att.name, cls: "", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
-      if (att.sta <= 0) return kickout(att, full ? "full_counter" : "counter", dSide);
-      return false;
+      pushEv(out, { type: "counter", move: dr.ans, dur: 1300, flash: full ? "FULL COUNTER" : "COUNTER", small: dfd.name + " hits back for " + cdmg, cls: "counter", lines: lines, tray: tr, atkSide: dSide,
+        pbp: "And " + dfd.name + " answers back, a " + (full ? "full counter" : "counter") + " with the " + dr.ans + " for " + cdmg + "." });
+      if (readNow) pushEv(out, { type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 vs " + att.name, cls: "", pbp: dfd.name + " has read the pattern. He is waiting on it now.", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
+      if (att.sta <= 0) { kickoutMove(att, full ? "full_counter" : "counter", out); return out; }
+      return out;
     }
-    pushEv({ type: "held", dur: 950, flash: whiff ? "WHIFF" : "HELD", small: dfd.name + " answers " + dr.ans, cls: "", lines: lines, tray: tr, atkSide: aSide });
-    if (readNow) pushEv({ type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 defense vs " + att.name, cls: "", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
-    return false;
+    pushEv(out, { type: "held", move: stat, dur: 1000, flash: whiff ? "WHIFF" : "HELD", small: dfd.name + " answers " + dr.ans, cls: "", lines: lines, tray: tr, atkSide: aSide, pbp: pbp });
+    if (readNow) pushEv(out, { type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 vs " + att.name, cls: "", pbp: dfd.name + " has read the pattern. He is waiting on it now.", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
+    return out;
   }
   att.hits += 1;
   var dice = [d(8)]; if (crit) dice.push(d(8));
@@ -284,14 +373,19 @@ function patternAttack(att, dfd, rnd) {
   att.fatigue[stat] += fatCost * (crit ? 2 : 1);
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
-  pushEv({ type: "hit", dur: 1150, flash: (crit ? "CRITICAL HIT" : (payoff ? "PAYOFF" : "HIT")) + " · " + dmg, small: att.name + " " + stat + " · " + rname + " x" + r, cls: crit ? "crit" : "", tray: tr, atkSide: aSide,
+  var call = payoff ? "The payoff. " + att.name + " completes the combo and the " + stat + " lands for " + dmg + "." : callHit(att, stat, dmg, rname);
+  if (crit) call = "CRITICAL. " + call;
+  pushEv(out, { type: "hit", move: stat, dur: 1200, flash: (crit ? "CRITICAL HIT" : (payoff ? "PAYOFF" : "HIT")) + " · " + dmg, small: att.name + " " + stat + " · " + rname + " x" + r, cls: crit ? "crit" : "", tray: tr, atkSide: aSide, pbp: call,
     lines: [{ t: "R" + rnd + " · " + att.name + " [" + stat + (payoff ? " PAYOFF" : "") + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (crit ? "CRIT " : "") + "HIT · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ")", c: crit ? "fn" : "" }] });
-  att.chain += 1;
-  if (att.step === 2) { att.step = 0; att.chain = 0; } else { att.step += 1; }
-  if (dfd.sta <= 0) return kickout(dfd, "normal", aSide);
-  return false;
+  if (onPattern) {
+    att.chain += 1;
+    if (att.step === 2) { att.step = 0; att.chain = 0; } else { att.step += 1; }
+  } else { att.chain = 0; att.step = 0; }
+  if (dfd.sta <= 0) kickoutMove(dfd, "normal", out);
+  return out;
 }
-function finisher(att, dfd, rnd) {
+function finisherMove(att, rnd) {
+  var out = [], dfd = otherOf(att);
   att.finAtt += 1; att.lastFinRound = rnd;
   var stat = att.sig;
   var dr = defenseRoll(att, dfd, stat, false);
@@ -302,15 +396,16 @@ function finisher(att, dfd, rnd) {
   var crit = ra === 20, whiff = ra === 1;
   var landed = crit || (!whiff && atkTotal >= dr.total + 4);
   att.lastStat = stat; att.step = 0; att.chain = 0;
-  var aSide = (att === A) ? "A" : "B", dSide = (att === A) ? "B" : "A";
+  var aSide = sideOf(att), dSide = sideOf(dfd);
   var tr = Object.assign(
     tray(aSide, "d20: " + ra, "FINISHER " + FINNAME[stat] + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2 = " + atkTotal + " · needed " + (dr.total + 4) + "+"),
     tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": total " + dr.total));
   if (!landed) {
     att.misses += 1; att.fatigue[stat] += 2; att.exposed = true; att.justCrit = false;
-    pushEv({ type: "finmiss", dur: 1250, flash: "FINISHER SLIPS", small: att.name + " is exposed", cls: "fin", tray: tr, atkSide: aSide,
+    pushEv(out, { type: "finmiss", move: "finisher", dur: 1300, flash: "FINISHER SLIPS", small: att.name + " is exposed", cls: "fin", tray: tr, atkSide: aSide,
+      pbp: att.name + " goes for " + FINNAME[stat] + " and it slips. He is wide open.",
       lines: [{ t: "R" + rnd + " · FINISHER · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · needed +4 · SLIPS IT · exposed", c: "fn" }] });
-    return false;
+    return out;
   }
   att.hits += 1; att.finLanded += 1;
   var dice = [d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); }
@@ -321,74 +416,57 @@ function finisher(att, dfd, rnd) {
   att.fatigue[stat] += crit ? 4 : 2;
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
-  pushEv({ type: "finisher", dur: 1400, flash: FINNAME[stat], small: att.name + " lands it for " + dmg, cls: "fin", tray: tr, atkSide: aSide,
+  pushEv(out, { type: "finisher", move: "finisher", dur: 1450, flash: FINNAME[stat], small: att.name + " lands it for " + dmg, cls: "fin", tray: tr, atkSide: aSide,
+    pbp: "Here it comes. " + FINNAME[stat] + ". " + att.name + " lands the finisher for " + dmg + ".",
     lines: [{ t: "R" + rnd + " · FINISHER · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · LANDS · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ")", c: "fn" }] });
-  if (dfd.sta <= 0) return kickout(dfd, crit ? "crit_finisher" : "finisher", aSide);
-  return false;
+  if (dfd.sta <= 0) kickoutMove(dfd, crit ? "crit_finisher" : "finisher", out);
+  return out;
 }
-function buildMatch() {
-  EV = [];
-  A = makeW("BRUNO THE WRECK", "Main Event", 300);
-  B = makeW("AXEL SKY", "Co-Main Event", 270);
-  pushEv({ type: "intro", dur: 1200, flash: "THE BELL", small: "builds rolled · patterns set", cls: "",
-    lines: [{ t: "BRUNO THE WRECK · Main Event · " + STATS.map(function (k) { return k + " " + A.stats[k]; }).join(" · ") + " · Stamina " + A.maxSta + " · pattern " + A.pattern.join(" > "), c: "" },
-            { t: "AXEL SKY · Co-Main Event · " + STATS.map(function (k) { return k + " " + B.stats[k]; }).join(" · ") + " · Stamina " + B.maxSta + " · pattern " + B.pattern.join(" > "), c: "" }] });
-  var over = false, rnd = 0;
-  while (!over && rnd < 12) {
-    rnd += 1;
-    var ia = d(20) + cm(A, "Speed"), ib = d(20) + cm(B, "Speed");
-    var order = ia >= ib ? [A, B] : [B, A];
-    for (var i = 0; i < 2 && !over; i++) {
-      var att = order[i], dfd = (att === A) ? B : A;
-      if (att.sta <= 0 || dfd.sta <= 0) continue;
-      att.exposed = false;
-      EV[EV.length - 1].round = rnd;
-      if (zone(dfd) === "Red" && att.finAtt < 2 && rnd - att.lastFinRound > 1) over = finisher(att, dfd, rnd);
-      else over = patternAttack(att, dfd, rnd);
-      EV[EV.length - 1].round = rnd;
-    }
-  }
-  var winner, finish;
-  if (over) { winner = (B.sta <= 0) ? A : B; finish = "three-count"; }
-  else { winner = (A.sta / A.maxSta >= B.sta / B.maxSta) ? A : B; finish = "decision (round limit)"; }
-  var loser = (winner === A) ? B : A;
-  function grade(w, won) { return (won ? 3 : 0) + w.finLanded * 2 + w.kickouts * 2 + w.crits * 1; }
-  pushEv({ type: "result", dur: 2000, flash: winner.name + " WINS", small: "by " + finish + " · " + rnd + " rounds", cls: "count", winner: (winner === A) ? "A" : "B",
-    lines: [{ t: "RESULT · " + winner.name + " def. " + loser.name + " · " + finish + " · " + rnd + " rounds", c: "rs" },
-            { t: "BOOK · " + A.name + ": hits " + A.hits + ", damage " + A.damage + ", crits " + A.crits + ", counters " + A.counters + ", payoffs " + A.payoffs + ", finishers " + A.finLanded + "/" + A.finAtt + ", kick-outs " + A.kickouts + " · grade +" + grade(A, winner === A), c: "" },
-            { t: "BOOK · " + B.name + ": hits " + B.hits + ", damage " + B.damage + ", crits " + B.crits + ", counters " + B.counters + ", payoffs " + B.payoffs + ", finishers " + B.finLanded + "/" + B.finAtt + ", kick-outs " + B.kickouts + " · grade +" + grade(B, winner === B), c: "" }] });
-  return { A: A, B: B, events: EV };
+function finisherUnlocked(att) {
+  var dfd = otherOf(att);
+  return zone(dfd) === "Yellow" || zone(dfd) === "Red" || att.justCrit;
 }
+function cpuChoose(att, rnd) {
+  var dfd = otherOf(att);
+  if (zone(dfd) === "Red" && att.finAtt < 2 && rnd - att.lastFinRound > 1) return { kind: "finisher" };
+  return { kind: "attack", stat: att.pattern[att.step] };
+}
+function gradePoints(w, won) { return (won ? 3 : 0) + w.finLanded * 2 + w.kickouts * 2 + w.crits; }
 </script>
 <script>
 "use strict";
-/* Renderer: plays the event list back on the match screen. */
-var match = null, idx = 0, playing = false, speed = 1, timer = null;
+/* Controller: turns, flips, the broadcast screen, play-by-play, watch mode. */
 function $(id) { return document.getElementById(id); }
-function statRows(w) {
+var MOVENAME = { Power: "Slam", Speed: "Dive", Technique: "Lock", Grit: "Brawl", Charisma: "Spotlight" };
+var mode = "play", round = 0, order = [], turnPos = 0, phase = "idle";
+var speed = 1, watchPlaying = false, parked = null, singleStep = false;
+var matchOver = false, winnerSide = null, curAtt = null, evList = [], evIdx = 0, evDone = null, gen = 0;
+
+function statRows(w, fat) {
   return STATS.map(function (k) {
-    var f = w.fatigue[k], m = mod(w.stats[k]);
+    var f = fat[k], m = mod(w.stats[k]);
     return '<div class="stat"><span class="nm">' + k + '</span><span class="vl">' + w.stats[k] + '</span>' +
       '<span class="bar"><i style="width:' + w.stats[k] + '%"></i></span>' +
       '<span class="md">' + (m >= 0 ? "+" : "") + m + '</span>' +
       '<span class="ft">' + (f ? "▼".repeat(Math.min(f, 3)) : "") + '</span></div>';
   }).join("");
 }
-function frontHTML(w, opp) {
-  var unlocked = (opp.sta / opp.maxSta) <= 0.5;
-  return "<h2>" + w.name + '</h2><div class="tier">' + w.tier + " · signature " + w.sig + "</div>" +
-    statRows(w) +
+function frontHTML(w, fat, oppSnap) {
+  var unlocked = oppSnap.zone === "Yellow" || oppSnap.zone === "Red";
+  return '<img class="art" src="' + w.img + '" alt="' + w.name + '"><div class="body">' +
+    "<h2>" + w.name + '</h2><div class="tier">' + w.tier + " · signature " + w.sig + "</div>" +
+    statRows(w, fat) +
     '<div class="pat">Pattern<br><b>' + w.pattern.join(" > ") + '</b></div>' +
-    '<div class="fin">Finisher: <b>' + FINNAME[w.sig] + '</b> <span class="tag ' + (unlocked ? "open" : "locked") + '">' + (unlocked ? "UNLOCKED" : "LOCKED") + "</span></div>" +
-    '<div class="winner-stamp">WINNER</div>';
+    '<div class="fin">Finisher: <b>' + FINNAME[w.sig] + '</b> <span class="tag ' + (unlocked ? "open" : "locked") + '">' + (unlocked ? "UNLOCKED" : "LOCKED") + "</span></div></div>";
 }
-function backHTML(w) {
+function backHTML(w, s) {
   return "<h2>" + w.name + '</h2><div class="tier">Tale of the tape</div>' +
     '<div class="pat">Pattern<br><b>' + w.pattern.join(" > ") + "</b><br><br>" +
     "Signature stat<br><b>" + w.sig + " " + w.stats[w.sig] + "</b><br><br>" +
     "Finisher<br><b>" + FINNAME[w.sig] + "</b><br><br>" +
-    "Kick-Out Number now<br><b>" + (10 + w.konBonus) + "</b> (base 10, +3 per kick-out)<br><br>" +
-    "Stamina<br><b>" + Math.max(w.sta, 0) + " / " + w.maxSta + "</b><br><br>" +
+    "Kick-Out Number now<br><b>" + s.kon + "</b> (base 10, +3 per kick-out)<br><br>" +
+    "Stamina<br><b>" + Math.max(s.sta, 0) + " / " + s.maxSta + "</b><br><br>" +
+    "Record tonight<br><b>" + s.hits + " hits · " + s.damage + " damage · " + s.kickouts + " kick-outs</b><br><br>" +
     "The roll made this fighter. The book keeps the rest.</div>";
 }
 function liveHTML(s, w) {
@@ -404,108 +482,244 @@ function meterHTML(sA, sB) {
     var cls = s.zone === "Green" ? "g" : s.zone === "Yellow" ? "y" : s.zone === "Red" ? "r" : "d";
     return '<div class="meter"><div class="lab"><span>' + w.name + '</span><span>' + Math.max(s.sta, 0) + " / " + s.maxSta + " · " + s.zone + '</span></div><div class="track"><div class="fill ' + cls + '" style="width:' + pct + '%"></div></div></div>';
   }
-  return row(sA, match.A) + row(sB, match.B);
+  return row(sA, A) + row(sB, B);
 }
-function renderCards() {
-  $("frontA").innerHTML = frontHTML(match.A, match.B);
-  $("frontB").innerHTML = frontHTML(match.B, match.A);
-  $("backA").innerHTML = backHTML(match.A);
-  $("backB").innerHTML = backHTML(match.B);
+function renderAll(sA, sB) {
+  $("frontA").innerHTML = frontHTML(A, sA.fatigue, sB);
+  $("frontB").innerHTML = frontHTML(B, sB.fatigue, sA);
+  $("backA").innerHTML = backHTML(A, sA);
+  $("backB").innerHTML = backHTML(B, sB);
+  $("apron").innerHTML = meterHTML(sA, sB);
+  $("liveA").innerHTML = liveHTML(sA, A);
+  $("liveB").innerHTML = liveHTML(sB, B);
+  $("tokA").className = "token a" + (sA.sta <= 0 ? " down" : "");
+  $("tokB").className = "token b" + (sB.sta <= 0 ? " down" : "");
 }
-function renderSnap(e) {
-  $("apron").innerHTML = meterHTML(e.snapA, e.snapB);
-  $("liveA").innerHTML = liveHTML(e.snapA, match.A);
-  $("liveB").innerHTML = liveHTML(e.snapB, match.B);
-  if (e.round) $("roundLab").textContent = "ROUND " + e.round;
-  var finA = $("frontA").querySelector(".fin .tag"), finB = $("frontB").querySelector(".fin .tag");
-  /* finisher tags follow the live meters */
-  var unA = e.snapB.zone === "Red" || e.snapB.zone === "Yellow", unB = e.snapA.zone === "Red" || e.snapA.zone === "Yellow";
-  if (finA) { finA.className = "tag " + (unA ? "open" : "locked"); finA.textContent = unA ? "UNLOCKED" : "LOCKED"; }
-  if (finB) { finB.className = "tag " + (unB ? "open" : "locked"); finB.textContent = unB ? "UNLOCKED" : "LOCKED"; }
-  $("tokA").className = "token a" + (e.snapA.sta <= 0 ? " down" : "");
-  $("tokB").className = "token b" + (e.snapB.sta <= 0 ? " down" : "");
-  if (e.type === "result") {
-    $("box" + e.winner).classList.add("won");
-    renderCardsFinal(e);
-  }
+function bookLine(text, cls) {
+  var log = $("log"), div = document.createElement("div");
+  if (cls) div.className = cls;
+  div.textContent = text;
+  log.appendChild(div); log.scrollTop = log.scrollHeight;
 }
-function renderCardsFinal(e) {
-  /* refresh fatigue marks on the fronts at the bell */
-  var fA = match.events[match.events.length - 1];
-  $("frontA").innerHTML = frontHTML(match.A, match.B);
-  $("frontB").innerHTML = frontHTML(match.B, match.A);
+function pbpLine(text, big) {
+  var box = $("pbp");
+  var prev = box.querySelector(".latest"); if (prev) prev.classList.remove("latest");
+  var div = document.createElement("div");
+  div.className = "call latest" + (big ? " big" : "");
+  div.textContent = text;
+  box.appendChild(div); box.scrollTop = box.scrollHeight;
 }
+function setPrompt(t) { $("prompt").textContent = t; }
 function renderEvent(e) {
   var flash = $("flash");
   flash.innerHTML = (e.flash || "") + (e.small ? "<small>" + e.small + "</small>" : "");
   flash.className = "flash " + (e.cls || "");
-  if (e.tray) {
-    ["A", "B"].forEach(function (s) {
-      if (e.tray[s]) $("tray" + s).innerHTML = '<span class="traylabel">Dice tray</span><br><span class="big">' + e.tray[s].big + "</span><br>" + e.tray[s].text;
-    });
-  }
-  if (e.atkSide) {
-    var tok = $("tok" + e.atkSide), other = $("tok" + (e.atkSide === "A" ? "B" : "A"));
-    tok.classList.add(e.atkSide === "A" ? "lunge-a" : "lunge-b");
-    if (e.type === "hit" || e.type === "finisher" || e.type === "counter") other.classList.add("shake");
-    setTimeout(function () { tok.classList.remove("lunge-a", "lunge-b"); other.classList.remove("shake"); }, 420);
-  }
-  var log = $("log");
-  (e.lines || []).forEach(function (ln) {
-    var div = document.createElement("div");
-    if (ln.c) div.className = ln.c;
-    div.textContent = ln.t;
-    log.appendChild(div);
+  if (e.tray) ["A", "B"].forEach(function (s) {
+    if (e.tray[s]) $("tray" + s).innerHTML = '<span class="traylabel">Dice tray</span><br><span class="big">' + e.tray[s].big + "</span><br>" + e.tray[s].text;
   });
-  log.scrollTop = log.scrollHeight;
-  renderSnap(e);
+  (e.lines || []).forEach(function (ln) { bookLine(ln.t, ln.c); });
+  if (e.pbp) pbpLine(e.pbp, e.type === "count" || e.type === "kickout" || e.type === "threecount" || e.type === "finisher");
+  renderAll(e.snapA, e.snapB);
+  if (e.round) $("roundLab").textContent = "ROUND " + e.round;
+  if (e.koMeter) {
+    $("koName").textContent = "Kickout meter · " + e.koMeter.name;
+    $("koNums").textContent = e.koMeter.nums;
+    $("koMark").style.left = e.koMeter.mark + "%";
+    var koFill = $("koFill"); koFill.style.width = "0";
+    $("koMeter").classList.add("on");
+    requestAnimationFrame(function () { requestAnimationFrame(function () { koFill.style.width = e.koMeter.fill + "%"; }); });
+  } else if (e.type !== "kickout" && e.type !== "threecount") {
+    $("koMeter").classList.remove("on");
+  }
+  if (e.type === "kickout" && e.popSide) {
+    var popTok = $("tok" + e.popSide);
+    popTok.classList.add("pop");
+    setTimeout(function () { popTok.classList.remove("pop"); }, 620);
+  }
+  if (e.atkSide && e.move) {
+    var atkTok = $("tok" + e.atkSide), defTok = $("tok" + (e.atkSide === "A" ? "B" : "A"));
+    var mvCls = e.move === "finisher" ? "mv-fin" : "mv-" + e.move.toLowerCase();
+    atkTok.classList.add(mvCls);
+    if (e.type === "hit" || e.type === "finisher" || e.type === "counter") defTok.classList.add("react");
+    if (e.type === "held" || e.type === "finmiss") defTok.classList.add("dodge");
+    setTimeout(function () { atkTok.classList.remove(mvCls); defTok.classList.remove("react", "dodge"); }, 880);
+  }
 }
-function schedule() {
-  if (!playing) return;
-  if (idx >= match.events.length) { playing = false; $("btnPlay").textContent = "Watch Again"; idx = 0; return; }
-  var e = match.events[idx]; idx += 1;
+/* broadcast screen: the active wrestler's stats, distributed on the ring */
+function showScreen(att, interactive) {
+  var dfd = otherOf(att), scr = $("screen");
+  var blocks = STATS.map(function (k) {
+    var isCombo = att.pattern[att.step] === k;
+    var m = cm(att, k);
+    var inner = '<div class="sn">' + k + ' · ' + MOVENAME[k] + '</div><div class="sv">' + att.stats[k] + '</div>' +
+      '<div class="sm">MOD ' + (m >= 0 ? "+" : "") + m + '</div>' +
+      '<div class="sf">' + (att.fatigue[k] ? "▼".repeat(Math.min(att.fatigue[k], 3)) + " tired" : "") + '</div>' +
+      '<div class="svs">vs his ' + ANSWER[k] + " " + dfd.stats[ANSWER[k]] + "</div>" +
+      (isCombo ? '<span class="combo-tag">COMBO STEP</span>' : "");
+    if (interactive) return '<button class="sblock' + (isCombo ? " combo" : "") + '" data-stat="' + k + '">' + inner + "</button>";
+    return '<div class="sblock' + (isCombo ? " combo" : "") + '">' + inner + "</div>";
+  }).join("");
+  var fin = "";
+  if (finisherUnlocked(att)) fin = '<button id="finBtn" class="on">FINISHER · ' + FINNAME[att.sig] + "</button>";
+  else if (interactive) fin = '<div style="text-align:center;font-size:12px;color:#b8a888;margin-top:8px">Finisher locked · drop his meter to Yellow or land a crit</div>';
+  scr.innerHTML = '<div class="who">On the screen · <span>' + att.name + "</span>" + (interactive ? " · pick your move" : " · moving") + '</div><div class="statgrid">' + blocks + "</div>" + fin;
+  scr.classList.add("on");
+  if (interactive) {
+    scr.querySelectorAll("button.sblock").forEach(function (b) {
+      b.addEventListener("click", function () { chooseMove({ kind: "attack", stat: b.getAttribute("data-stat") }); });
+    });
+    var fb = $("finBtn");
+    if (fb) fb.addEventListener("click", function () { chooseMove({ kind: "finisher" }); });
+  }
+}
+function hideScreen() { $("screen").classList.remove("on"); $("screen").innerHTML = ""; }
+function flipCard(w) { $("card" + sideOf(w)).classList.add("flipped"); }
+function unflipAll() { $("cardA").classList.remove("flipped"); $("cardB").classList.remove("flipped"); $("boxA").classList.remove("turnpulse"); $("boxB").classList.remove("turnpulse"); }
+/* event playback with a watch-mode gate */
+function gateOpen() { return mode !== "watch" || watchPlaying || singleStep; }
+function playEvents(list, done) {
+  evList = list; evIdx = 0; evDone = done;
+  advanceEvent();
+}
+function advanceEvent() {
+  if (evIdx >= evList.length) { var d = evDone; evDone = null; if (d) d(); return; }
+  if (!gateOpen()) { parked = advanceEvent; return; }
+  singleStep = false;
+  var e = evList[evIdx]; evIdx += 1;
+  e.round = round;
   renderEvent(e);
-  timer = setTimeout(schedule, e.dur / speed);
+  setTimeout(advanceEvent, e.dur / speed);
 }
-function play() {
-  if (idx >= match.events.length) { resetPlayback(); }
-  playing = true; $("btnPlay").textContent = "Pause";
-  schedule();
-}
-function pause() { playing = false; $("btnPlay").textContent = "Watch"; if (timer) clearTimeout(timer); }
-function resetPlayback() {
-  idx = 0; $("log").innerHTML = "";
-  $("boxA").classList.remove("won"); $("boxB").classList.remove("won");
+/* turn flow */
+function newMatch() {
+  gen += 1;
+  A = makeW("BRUNO THE WRECK", "Main Event", 300, "bruno-wreck.webp");
+  B = makeW("AXEL SKY", "Co-Main Event", 270, "axel-sky.webp");
+  matchOver = false; winnerSide = null; round = 0; phase = "idle";
+  $("log").innerHTML = '<div class="llab">The Book · official math</div>';
+  $("pbp").innerHTML = '<div class="plab">Play by Play</div>';
+  $("stampA").style.display = "none"; $("stampB").style.display = "none";
   $("trayA").innerHTML = '<span class="traylabel">Dice tray</span><br>Waiting for the bell.';
   $("trayB").innerHTML = '<span class="traylabel">Dice tray</span><br>Waiting for the bell.';
-  var s0 = { sta: match.A.maxSta, maxSta: match.A.maxSta, fatigue: match.A.fatigue, hits: 0, misses: 0, damage: 0, crits: 0, counters: 0, payoffs: 0, finAtt: 0, finLanded: 0, kickouts: 0, kon: 10, zone: "Green" };
-  var s1 = { sta: match.B.maxSta, maxSta: match.B.maxSta, fatigue: match.B.fatigue, hits: 0, misses: 0, damage: 0, crits: 0, counters: 0, payoffs: 0, finAtt: 0, finLanded: 0, kickouts: 0, kon: 10, zone: "Green" };
-  $("apron").innerHTML = meterHTML(s0, s1);
-  $("liveA").innerHTML = liveHTML(s0, match.A);
-  $("liveB").innerHTML = liveHTML(s1, match.B);
-  $("roundLab").textContent = "ROUND 0";
   $("flash").innerHTML = "";
-  renderCards();
+  unflipAll(); hideScreen();
+  renderAll(snap(A), snap(B));
+  $("roundLab").textContent = "ROUND 0";
+  bookLine("BRUNO THE WRECK · Main Event · " + STATS.map(function (k) { return k + " " + A.stats[k]; }).join(" · ") + " · Stamina " + A.maxSta + " · pattern " + A.pattern.join(" > "));
+  bookLine("AXEL SKY · Co-Main Event · " + STATS.map(function (k) { return k + " " + B.stats[k]; }).join(" · ") + " · Stamina " + B.maxSta + " · pattern " + B.pattern.join(" > "));
+  pbpLine("The bell is about to ring. Bruno the Wreck against Axel Sky, and the rolls have already decided what kind of fighters they are tonight.", true);
+  setPrompt(mode === "play" ? "You are Bruno. Watch for your turn." : "Watch mode · the match plays itself.");
+  var g0 = gen; setTimeout(function () { if (g0 === gen) nextRound(); }, 900);
 }
-function newMatch() {
-  pause();
-  match = buildMatch();
-  resetPlayback();
-  play();
+function nextRound() {
+  if (matchOver) return;
+  round += 1;
+  if (round > 12) { decideWinner(); return; }
+  $("roundLab").textContent = "ROUND " + round;
+  var ia = d(20) + cm(A, "Speed"), ib = d(20) + cm(B, "Speed");
+  order = ia >= ib ? [A, B] : [B, A];
+  bookLine("R" + round + " · initiative: Bruno " + ia + ", Axel " + ib + " · " + order[0].name + " moves first");
+  pbpLine("Round " + round + ". " + order[0].name + " gets the jump.", false);
+  turnPos = 0;
+  var g1 = gen; setTimeout(function () { if (g1 === gen) startTurn(); }, 500 / speed);
 }
-$("btnPlay").addEventListener("click", function () { playing ? pause() : play(); });
+function startTurn() {
+  if (matchOver) return;
+  curAtt = order[turnPos];
+  var dfd = otherOf(curAtt);
+  if (curAtt.sta <= 0 || dfd.sta <= 0) { endTurn(); return; }
+  curAtt.exposed = false;
+  if (mode === "play" && curAtt === A) {
+    phase = "awaitFlip";
+    setPrompt("YOUR MOVE · tap your card to flip it");
+    $("boxA").classList.add("turnpulse");
+    return;
+  }
+  phase = "cpu";
+  setPrompt(curAtt.name + " is moving");
+  var g2 = gen;
+  setTimeout(function () {
+    if (g2 !== gen) return;
+    flipCard(curAtt);
+    showScreen(curAtt, false);
+    setTimeout(function () { if (g2 === gen) doMove(cpuChoose(curAtt, round)); }, 750 / speed);
+  }, 550 / speed);
+}
+function chooseMove(move) {
+  if (phase !== "awaitMove") return;
+  phase = "anim";
+  setPrompt("");
+  doMove(move);
+}
+function doMove(move) {
+  phase = "anim";
+  var list = move.kind === "finisher" ? finisherMove(curAtt, round) : attackMove(curAtt, move.stat, round);
+  playEvents(list, endTurn);
+}
+function endTurn() {
+  var overEv = null;
+  for (var i = 0; i < evList.length; i++) if (evList[i].over) overEv = evList[i];
+  unflipAll(); hideScreen();
+  if (overEv) { matchOver = true; winnerSide = overEv.loser === "A" ? "B" : "A"; finishMatch(false); return; }
+  turnPos += 1;
+  var g3 = gen;
+  if (turnPos >= 2) setTimeout(function () { if (g3 === gen) nextRound(); }, 450 / speed);
+  else setTimeout(function () { if (g3 === gen) startTurn(); }, 450 / speed);
+}
+function decideWinner() {
+  matchOver = true;
+  winnerSide = (A.sta / A.maxSta >= B.sta / B.maxSta) ? "A" : "B";
+  finishMatch(true);
+}
+function finishMatch(byDecision) {
+  phase = "over";
+  var W = winnerSide === "A" ? A : B, L = winnerSide === "A" ? B : A;
+  $("stamp" + winnerSide).style.display = "block";
+  renderAll(snap(A), snap(B));
+  var flash = $("flash");
+  flash.innerHTML = W.name + " WINS<small>by " + (byDecision ? "decision · round limit" : "three-count") + " · " + round + " rounds</small>";
+  flash.className = "flash count";
+  bookLine("RESULT · " + W.name + " def. " + L.name + " · " + (byDecision ? "decision (round limit)" : "three-count") + " · " + round + " rounds", "rs");
+  bookLine("BOOK · " + A.name + ": hits " + A.hits + ", damage " + A.damage + ", crits " + A.crits + ", counters " + A.counters + ", payoffs " + A.payoffs + ", finishers " + A.finLanded + "/" + A.finAtt + ", kick-outs " + A.kickouts + " · grade +" + gradePoints(A, winnerSide === "A"));
+  bookLine("BOOK · " + B.name + ": hits " + B.hits + ", damage " + B.damage + ", crits " + B.crits + ", counters " + B.counters + ", payoffs " + B.payoffs + ", finishers " + B.finLanded + "/" + B.finAtt + ", kick-outs " + B.kickouts + " · grade +" + gradePoints(B, winnerSide === "B"));
+  pbpLine(W.name + " takes it " + (byDecision ? "on the cards at the round limit" : "by three-count") + ". The book is written.", true);
+  setPrompt("Match over · New Match to run it back");
+}
+/* controls */
+$("cardA").addEventListener("click", function () {
+  if (phase === "awaitFlip") {
+    phase = "awaitMove";
+    $("boxA").classList.remove("turnpulse");
+    flipCard(A);
+    showScreen(A, true);
+    setPrompt("Your stats are on the screen · tap one to throw it");
+  }
+});
+$("btnNew").addEventListener("click", function () { newMatch(); });
+$("btnMode").addEventListener("click", function () {
+  mode = mode === "play" ? "watch" : "play";
+  this.textContent = "Mode: " + mode.toUpperCase();
+  var show = mode === "watch" ? "" : "none";
+  $("btnPause").style.display = show; $("btnStep").style.display = show; $("btnSpeed").style.display = show;
+  watchPlaying = mode === "watch";
+  $("btnPause").textContent = watchPlaying ? "Pause" : "Watch";
+  newMatch();
+});
+$("btnPause").addEventListener("click", function () {
+  watchPlaying = !watchPlaying;
+  this.textContent = watchPlaying ? "Pause" : "Watch";
+  if (watchPlaying && parked) { var p = parked; parked = null; p(); }
+});
 $("btnStep").addEventListener("click", function () {
-  pause();
-  if (idx >= match.events.length) resetPlayback();
-  if (idx < match.events.length) { renderEvent(match.events[idx]); idx += 1; }
+  if (mode !== "watch") return;
+  watchPlaying = false; $("btnPause").textContent = "Watch";
+  singleStep = true;
+  if (parked) { var p = parked; parked = null; p(); }
 });
 $("btnSpeed").addEventListener("click", function () {
   speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
   this.textContent = "Speed " + speed + "x";
 });
-$("btnNew").addEventListener("click", newMatch);
-$("cardA").addEventListener("click", function () { this.classList.toggle("flipped"); });
-$("cardB").addEventListener("click", function () { this.classList.toggle("flipped"); });
 newMatch();
 </script>
 </body>
