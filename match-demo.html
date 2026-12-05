@@ -41,6 +41,7 @@
   .stat .bar i { display: block; height: 100%; background: #ffd75e; }
   .stat .md { width: 30px; text-align: right; color: #9fd48a; }
   .stat .ft { width: 40px; color: #e06c5a; font-size: 11px; letter-spacing: 1px; }
+  .stat .ft.up { color: #9fd48a; }
   .card .pat { margin-top: 7px; font-size: 12px; color: #b8a888; line-height: 1.45; }
   .card .pat b { color: #f2ead8; }
   .fin { margin-top: 5px; font-size: 12px; }
@@ -183,7 +184,7 @@
   </div>
   <div id="pbp"><div class="plab">Play by Play</div></div>
   <div id="log"><div class="llab">The Book · official math</div></div>
-  <div class="rules">How it plays: on your turn, tap your card to flip it. Your moves go up on the ring screen, spread out with the number each one has to beat, and the figures in the ring perform the move you pick: Power slams, Speed dives, Technique locks, Grit brawls, Charisma poses. Tap a move to throw it. When a man is down, the kickout meter races the count: the fill is his kick-out roll, the red line is the number he has to cross. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Red meter unlocks the Finisher. At zero the count starts and the Kick-Out Number decides. Watch mode plays both sides by itself, same as the old demo.</div>
+  <div class="rules">How it plays: on your turn, tap your card to flip it. Your moves go up on the ring screen, spread out with the number each one has to beat, and the figures in the ring perform the move you pick: Power slams, Speed dives, Technique locks, Grit brawls, Charisma poses. Tap a move to throw it. When a man is down, the kickout meter races the count: the fill is his kick-out roll, the red line is the number he has to cross, and a kick-out puts him back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Red meter unlocks the Finisher. At zero the count starts and the Kick-Out Number decides. Watch mode plays both sides by itself, same as the old demo.</div>
 </div>
 <script>
 "use strict";
@@ -227,18 +228,19 @@ function rollBuild(budget) {
 }
 function makeW(name, tier, budget, img) {
   var w = { name: name, tier: tier, budget: budget, img: img, stats: rollBuild(budget),
-    fatigue: {}, konBonus: 0, exposed: false, justCrit: false,
+    energy: {}, konBonus: 0, exposed: false, justCrit: false,
     step: 0, chain: 0, lastStat: null, readCount: {}, readPatterns: {},
     hits: 0, misses: 0, damage: 0, crits: 0, finAtt: 0, finLanded: 0,
     kickouts: 0, counters: 0, payoffs: 0, lastFinRound: -9 };
-  STATS.forEach(function (k) { w.fatigue[k] = 0; });
+  STATS.forEach(function (k) { w.energy[k] = 0; });
   w.maxSta = 25 + 2 * mod(w.stats.Grit) + Math.floor(w.stats.Grit / 10);
   w.sta = w.maxSta;
   w.sig = STATS.reduce(function (best, k) { return w.stats[k] > w.stats[best] ? k : best; }, STATS[0]);
   w.pattern = STATS.slice().sort(function (x, y) { return w.stats[y] - w.stats[x]; }).slice(0, 3);
   return w;
 }
-function cm(w, stat) { return mod(w.stats[stat]) - Math.min(w.fatigue[stat], 3); }
+function cm(w, stat) { return mod(w.stats[stat]) + Math.max(-3, Math.min(3, w.energy[stat])); }
+function gainEnergy(w, stat, delta) { w.energy[stat] = Math.max(-3, Math.min(3, w.energy[stat] + delta)); }
 function zone(w) {
   if (w.sta <= 0) return "Down";
   var p = w.sta / w.maxSta;
@@ -248,8 +250,8 @@ function zone(w) {
 }
 var A = null, B = null;
 function snap(w) {
-  var f = {}; STATS.forEach(function (k) { f[k] = w.fatigue[k]; });
-  return { sta: w.sta, maxSta: w.maxSta, fatigue: f, hits: w.hits, misses: w.misses,
+  var f = {}; STATS.forEach(function (k) { f[k] = w.energy[k]; });
+  return { sta: w.sta, maxSta: w.maxSta, energy: f, hits: w.hits, misses: w.misses,
     damage: w.damage, crits: w.crits, counters: w.counters, payoffs: w.payoffs,
     finAtt: w.finAtt, finLanded: w.finLanded, kickouts: w.kickouts,
     kon: 10 + w.konBonus, zone: zone(w) };
@@ -284,10 +286,10 @@ function kickoutMove(w, kind, out) {
     lines: [{ t: "THE COUNT · " + w.name + " needs " + kon + " to kick out", c: "ko" }] });
   var tr = tray(side, "d20: " + kroll, "Kick-out roll: " + kroll + " + Grit " + (mod(w.stats.Grit) >= 0 ? "+" : "") + mod(w.stats.Grit) + " = " + ktot + " · needed " + kon);
   if (ktot >= kon) {
-    w.kickouts += 1; w.sta = 1; w.konBonus += 3;
-    pushEv(out, { type: "kickout", popSide: side, dur: 1500, flash: "KICKS OUT AT TWO", small: w.name + " up at 1 · next Kick-Out Number " + (10 + w.konBonus), cls: "count", tray: tr,
-      pbp: "One, two, and " + w.name + " KICKS OUT. Up at 1, and the next count will be harder.",
-      lines: [{ t: "KICK-OUT · " + w.name + " rolls " + ktot + " against " + kon + " · KICKS OUT · up at 1 Stamina", c: "ko" }] });
+    w.kickouts += 1; w.sta = Math.max(4, Math.ceil(w.maxSta * 0.25)); w.konBonus += 3;
+    pushEv(out, { type: "kickout", popSide: side, dur: 1500, flash: "KICKS OUT AT TWO", small: w.name + " back up at " + w.sta + " · next Kick-Out Number " + (10 + w.konBonus), cls: "count", tray: tr,
+      pbp: "One, two, and " + w.name + " KICKS OUT. Back up at " + w.sta + " health, and the next count will be harder.",
+      lines: [{ t: "KICK-OUT · " + w.name + " rolls " + ktot + " against " + kon + " · KICKS OUT · back up at " + w.sta + " Stamina (quarter health)", c: "ko" }] });
     return false;
   }
   pushEv(out, { type: "threecount", dur: 1800, flash: "THREE COUNT", small: w.name + " stays down", cls: "fin", tray: tr, over: true, loser: side,
@@ -314,7 +316,6 @@ function attackMove(att, stat, rnd) {
   var payoff = onPattern && att.step === 2 && att.chain >= 2;
   if (payoff) att.payoffs += 1;
   var dr = defenseRoll(att, dfd, stat, onPattern);
-  dfd.fatigue[dr.ans] += 1;
   var ra = d(20), m = cm(att, stat);
   var atkTotal = ra + m + 2 + relMod + (payoff ? 2 : 0);
   var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
@@ -328,9 +329,8 @@ function attackMove(att, stat, rnd) {
     tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note));
   if (!hit) {
     att.misses += 1;
-    att.fatigue[stat] += fatCost * (crit ? 2 : 1);
     att.justCrit = false;
-    if (whiff) att.exposed = true;
+    if (whiff) { att.exposed = true; gainEnergy(att, stat, -1); }
     var heldStep = att.step;
     if (onPattern) { att.step = 0; att.chain = 0; }
     var lines = [{ t: "R" + rnd + " · " + att.name + " [" + stat + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (whiff ? "WHIFF" : "HELD") + (onPattern ? " · pattern breaks" : " · freelance"), c: "" }];
@@ -351,9 +351,10 @@ function attackMove(att, stat, rnd) {
       var cbase = (full ? d(8) : d(6)) + cm(dfd, dr.ans);
       var cdmg = Math.max(full ? 1 : 0, Math.floor(cbase * cr));
       dfd.damage += cdmg;
+      gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1);
       var beforeC = att.sta; att.sta -= cdmg;
       if (full) att.exposed = true;
-      lines.push({ t: "COUNTER · " + dfd.name + " with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ")", c: "ct" });
+      lines.push({ t: "COUNTER · " + dfd.name + " with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ") · energy: " + dr.ans + " +1 to " + dfd.name + ", " + stat + " -1 to " + att.name, c: "ct" });
       pushEv(out, { type: "counter", move: dr.ans, dur: 1300, flash: full ? "FULL COUNTER" : "COUNTER", small: dfd.name + " hits back for " + cdmg, cls: "counter", lines: lines, tray: tr, atkSide: dSide,
         pbp: "And " + dfd.name + " answers back, a " + (full ? "full counter" : "counter") + " with the " + dr.ans + " for " + cdmg + "." });
       if (readNow) pushEv(out, { type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 vs " + att.name, cls: "", pbp: dfd.name + " has read the pattern. He is waiting on it now.", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
@@ -370,13 +371,13 @@ function attackMove(att, stat, rnd) {
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
   if (crit) att.crits += 1;
-  att.fatigue[stat] += fatCost * (crit ? 2 : 1);
+  gainEnergy(att, stat, 1);
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
   var call = payoff ? "The payoff. " + att.name + " completes the combo and the " + stat + " lands for " + dmg + "." : callHit(att, stat, dmg, rname);
   if (crit) call = "CRITICAL. " + call;
   pushEv(out, { type: "hit", move: stat, dur: 1200, flash: (crit ? "CRITICAL HIT" : (payoff ? "PAYOFF" : "HIT")) + " · " + dmg, small: att.name + " " + stat + " · " + rname + " x" + r, cls: crit ? "crit" : "", tray: tr, atkSide: aSide, pbp: call,
-    lines: [{ t: "R" + rnd + " · " + att.name + " [" + stat + (payoff ? " PAYOFF" : "") + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (crit ? "CRIT " : "") + "HIT · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ")", c: crit ? "fn" : "" }] });
+    lines: [{ t: "R" + rnd + " · " + att.name + " [" + stat + (payoff ? " PAYOFF" : "") + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (crit ? "CRIT " : "") + "HIT · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ") · " + stat + " energy +1 (" + att.name + " now " + (att.energy[stat] >= 0 ? "+" : "") + att.energy[stat] + ")", c: crit ? "fn" : "" }] });
   if (onPattern) {
     att.chain += 1;
     if (att.step === 2) { att.step = 0; att.chain = 0; } else { att.step += 1; }
@@ -389,7 +390,6 @@ function finisherMove(att, rnd) {
   att.finAtt += 1; att.lastFinRound = rnd;
   var stat = att.sig;
   var dr = defenseRoll(att, dfd, stat, false);
-  dfd.fatigue[dr.ans] += 1;
   var ra = d(20), m = cm(att, stat);
   var atkTotal = ra + m + 2;
   var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
@@ -401,7 +401,7 @@ function finisherMove(att, rnd) {
     tray(aSide, "d20: " + ra, "FINISHER " + FINNAME[stat] + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2 = " + atkTotal + " · needed " + (dr.total + 4) + "+"),
     tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": total " + dr.total));
   if (!landed) {
-    att.misses += 1; att.fatigue[stat] += 2; att.exposed = true; att.justCrit = false;
+    att.misses += 1; gainEnergy(att, stat, -1); att.exposed = true; att.justCrit = false;
     pushEv(out, { type: "finmiss", move: "finisher", dur: 1300, flash: "FINISHER SLIPS", small: att.name + " is exposed", cls: "fin", tray: tr, atkSide: aSide,
       pbp: att.name + " goes for " + FINNAME[stat] + " and it slips. He is wide open.",
       lines: [{ t: "R" + rnd + " · FINISHER · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · needed +4 · SLIPS IT · exposed", c: "fn" }] });
@@ -413,7 +413,7 @@ function finisherMove(att, rnd) {
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
   if (crit) att.crits += 1;
-  att.fatigue[stat] += crit ? 4 : 2;
+  gainEnergy(att, stat, 1);
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
   pushEv(out, { type: "finisher", move: "finisher", dur: 1450, flash: FINNAME[stat], small: att.name + " lands it for " + dmg, cls: "fin", tray: tr, atkSide: aSide,
@@ -442,13 +442,13 @@ var mode = "play", round = 0, order = [], turnPos = 0, phase = "idle";
 var speed = 1, watchPlaying = false, parked = null, singleStep = false;
 var matchOver = false, winnerSide = null, curAtt = null, evList = [], evIdx = 0, evDone = null, gen = 0, evGen = 0;
 
-function statRows(w, fat) {
+function statRows(w, nrg) {
   return STATS.map(function (k) {
-    var f = fat[k], m = mod(w.stats[k]);
+    var e = nrg[k], m = mod(w.stats[k]) + Math.max(-3, Math.min(3, e));
     return '<div class="stat"><span class="nm">' + k + '</span><span class="vl">' + w.stats[k] + '</span>' +
       '<span class="bar"><i style="width:' + w.stats[k] + '%"></i></span>' +
       '<span class="md">' + (m >= 0 ? "+" : "") + m + '</span>' +
-      '<span class="ft">' + (f ? "▼".repeat(Math.min(f, 3)) : "") + '</span></div>';
+      '<span class="ft' + (e > 0 ? " up" : "") + '">' + (e > 0 ? "▲".repeat(Math.min(e, 3)) : e < 0 ? "▼".repeat(Math.min(-e, 3)) : "") + '</span></div>';
   }).join("");
 }
 function frontHTML(w, fat, oppSnap) {
@@ -485,8 +485,8 @@ function meterHTML(sA, sB) {
   return row(sA, A) + row(sB, B);
 }
 function renderAll(sA, sB) {
-  $("frontA").innerHTML = frontHTML(A, sA.fatigue, sB);
-  $("frontB").innerHTML = frontHTML(B, sB.fatigue, sA);
+  $("frontA").innerHTML = frontHTML(A, sA.energy, sB);
+  $("frontB").innerHTML = frontHTML(B, sB.energy, sA);
   $("backA").innerHTML = backHTML(A, sA);
   $("backB").innerHTML = backHTML(B, sB);
   $("apron").innerHTML = meterHTML(sA, sB);
@@ -528,7 +528,7 @@ function renderEvent(e) {
     var koFill = $("koFill"); koFill.style.width = "0";
     $("koMeter").classList.add("on");
     requestAnimationFrame(function () { requestAnimationFrame(function () { koFill.style.width = e.koMeter.fill + "%"; }); });
-  } else if (e.type !== "kickout" && e.type !== "threecount") {
+  } else {
     $("koMeter").classList.remove("on");
   }
   if (e.type === "kickout" && e.popSide) {
@@ -553,7 +553,7 @@ function showScreen(att, interactive) {
     var m = cm(att, k);
     var inner = '<div class="sn">' + k + ' · ' + MOVENAME[k] + '</div><div class="sv">' + att.stats[k] + '</div>' +
       '<div class="sm">MOD ' + (m >= 0 ? "+" : "") + m + '</div>' +
-      '<div class="sf">' + (att.fatigue[k] ? "▼".repeat(Math.min(att.fatigue[k], 3)) + " tired" : "") + '</div>' +
+      '<div class="sf"' + (att.energy[k] > 0 ? ' style="color:#9fd48a"' : "") + '>' + (att.energy[k] !== 0 ? (att.energy[k] > 0 ? "+" : "") + att.energy[k] + " energy" : "") + '</div>' +
       '<div class="svs">vs his ' + ANSWER[k] + " " + dfd.stats[ANSWER[k]] + "</div>" +
       (isCombo ? '<span class="combo-tag">COMBO STEP</span>' : "");
     if (interactive) return '<button class="sblock' + (isCombo ? " combo" : "") + '" data-stat="' + k + '">' + inner + "</button>";
