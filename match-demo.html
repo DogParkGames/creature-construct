@@ -351,20 +351,23 @@ function attackMove(att, stat, rnd) {
       dfd.readCount[key] = (dfd.readCount[key] || 0) + 1;
       if (dfd.readCount[key] >= 2 && !dfd.readPatterns[att.name]) { dfd.readPatterns[att.name] = true; readNow = true; }
     }
-    var cthr = payoff ? 6 : 8, fthr = payoff ? 11 : 13;
-    var cmargin = dr.total - atkTotal;
-    if (cmargin >= cthr) {
-      var full = cmargin >= fthr;
+    var cneed = payoff ? 7 : 11;
+    var cd = d(20);
+    var full = cd === 20;
+    var countered = cd >= cneed;
+    tr[dSide] = { big: "d20: " + dr.rd, text: dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note + " · counter check d20: " + cd + " (needs " + cneed + "+)" };
+    lines[0].t += " · counter check " + cd + " vs " + cneed + "+" + (countered ? " · COUNTERED" : " · no counter");
+    if (countered) {
       dfd.counters += 1;
       var cr = ratio(dfd.stats[dr.ans] - att.stats[ANSWER[dr.ans]])[0];
       var cbase = (full ? d(8) : d(6)) + cm(dfd, dr.ans);
       var cdmg = Math.max(full ? 1 : 0, Math.floor(cbase * cr));
       dfd.damage += cdmg;
       gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1);
-      trackState();
       var beforeC = att.sta; att.sta -= cdmg;
+      trackState();
       if (full) att.exposed = true;
-      lines.push({ t: "COUNTER · " + dfd.name + " with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ") · energy: " + dr.ans + " +1 to " + dfd.name + ", " + stat + " -1 to " + att.name, c: "ct" });
+      lines.push({ t: "COUNTER · " + (full ? "FULL · " : "") + dfd.name + " fires back with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ") · energy: " + dr.ans + " +1 to " + dfd.name + ", " + stat + " -1 to " + att.name, c: "ct" });
       pushEv(out, { type: "counter", move: dr.ans, dur: 1300, flash: full ? "FULL COUNTER" : "COUNTER", small: dfd.name + " hits back for " + cdmg, cls: "counter", lines: lines, tray: tr, atkSide: dSide,
         pbp: "And " + dfd.name + " answers back, a " + (full ? "full counter" : "counter") + " with the " + dr.ans + " for " + cdmg + "." });
       if (readNow) pushEv(out, { type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 vs " + att.name, cls: "", pbp: dfd.name + " has read the pattern. He is waiting on it now.", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
