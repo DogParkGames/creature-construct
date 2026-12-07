@@ -98,7 +98,7 @@
       <div id="chron"><div class="clab">The Chronicle</div></div>
     </div>
   </div>
-  <div class="rules">How quests work: a quest is five scenes. Each scene tests one stat: roll a d20 plus that stat's MOD and meet the scene's number. Pass and you earn the scene's gold. Fail and peril climbs by one and the scene costs you 10 health; at three peril the run collapses and you keep only the gold from scenes you passed. A natural 20 is a triumph, a natural 1 is a mishap, and both are written down. The fifth scene is the boss, fought with the duel rules: pick a stat each exchange, opposed rolls, damage both ways, and one last stand if you fall. Finish the quest for the completion bonus and an item drop; finish it with no failed scene for a perfect run. Items live on your page and every one has a price or a tradeoff: nothing is free. Duels take a declared loadout from the same shelf: up to two items, shown openly to both sides, spent when used. Scenes can offer choices, each one its own test, and folk you meet remember how they were met: this river doubles back. This demo saves Kael's page on this device.</div>
+  <div class="rules">How quests work: a quest is five scenes. Each scene tests one stat: roll a d20 plus that stat's MOD and meet the scene's number. Pass and you earn the scene's gold. Fail and peril climbs by one and the scene costs you 10 health; at three peril the run collapses and you keep only the gold from scenes you passed. A natural 20 is a triumph, a natural 1 is a mishap, and both are written down. The fifth scene is the boss, fought as a full duel on the same combat system as head to head: the boss has its own build, pattern, energy, counters, signature and last stands, and you enter at whatever health the quest left you. Finish the quest for the completion bonus and an item drop; finish it with no failed scene for a perfect run. Items live on your page and every one has a price or a tradeoff: nothing is free. Duels take a declared loadout from the same shelf: up to two items, shown openly to both sides, spent when used. Scenes can offer choices, each one its own test, and folk you meet remember how they were met: this river doubles back. This demo saves Kael's page on this device.</div>
   <div class="resetrow"><button id="btnReset">Reset Kael's page (demo)</button></div>
 </div>
 <script>
@@ -120,7 +120,7 @@ function ratio(margin) {
 }
 var HERO = { name: "KAEL THE WALL", cls: "Fighter", img: "kael-wall.webp",
   stats: { Might: 76, Agility: 36, Arcana: 34, Grit: 82, Charm: 42 }, maxHp: 90 };
-var KEEPER = { name: "THE BELL KEEPER", stats: { Might: 55, Agility: 45, Arcana: 60, Grit: 65, Charm: 25 }, maxHp: 45 };
+var KEEPER = { name: "THE BELL KEEPER", stats: { Might: 48, Agility: 40, Arcana: 52, Grit: 58, Charm: 22 }, budget: 210 };
 var QUEST = { title: "THE SUNKEN BELL", sub: "A drowned chapel, a stolen bell, and whatever keeps it now.",
   scenes: [
     { name: "The Long Stair", stat: "Grit", tn: 12, gold: 8, text: "Three hundred steps down into the dark, the river dripping through the ceiling the whole way. It is not a hard climb. It is a long one, and the dark is patient." },
@@ -128,7 +128,7 @@ var QUEST = { title: "THE SUNKEN BELL", sub: "A drowned chapel, a stolen bell, a
     { name: "The Ferryman", stat: "Charm", tn: 11, gold: 8, choiceNote: "Three ways to cross. He remembers how he was met, and this river doubles back.", choices: [ { label: "Talk with him", stat: "Charm", tn: 11, gold: 8, flag: "friend" }, { label: "Trade him a story", stat: "Arcana", tn: 13, gold: 10, flag: "friend" }, { label: "Take the pole", stat: "Might", tn: 14, gold: 6, flag: "crossed" } ], text: "A drowned ferryman poles his boat out of the black water and holds out a hand that has been waiting a long time for company. He does not want coin. He wants conversation." },
     { name: "The Tolling Dark", stat: "Arcana", tn: 12, gold: 10, text: "Somewhere below, the stolen bell is tolling a pattern, over and over. Count it wrong and the water starts moving toward the sound of you." }
   ],
-  bossIntro: "The water stands up. The Bell Keeper has kept the bell for ninety years and it is not in a giving mood. This is a fight, run on the duel rules: pick a stat each exchange, opposed rolls, damage both ways.",
+  bossIntro: "The water stands up. The Bell Keeper has kept the bell for ninety years and it is not in a giving mood. This is a duel, run on the full duel system: patterns and combos, energy, counters, signatures and last stands, against a keeper with a build and a pattern of its own.",
   completeGold: 15, perfectGold: 10, drop: "glass" };
 var ITEMS = {
   candle: { name: "Candle Stub", icon: "item-candle.webp", text: "Reroll one failed scene roll. Burns down to nothing doing it.", use: "scene" },
@@ -162,50 +162,285 @@ function applyScene(run, ev, choice) {
   if (run.peril >= 3 || run.hp <= 0) { run.over = true; run.won = false; }
   return run;
 }
-function bossExchange(run, stat) {
-  var foe = run.boss, out = [];
-  var bmod = run.bossMod || 0; run.bossMod = 0;
-  if (bmod) out.push({ who: "note", text: "The Keeper was warned and waiting: Kael's first attack rides " + bmod + "." });
-  var ans = ANSWER[stat];
-  var ra = d(20), atkTot = ra + smod(HERO.stats[stat]) + 2 + bmod;
-  var rd = d(20), defTot = rd + smod(foe.stats[ans]);
+/* Boss fights run on the full duel engine (next script block): the boss is a
+   full duelist with its own build, pattern, energy, signature and last stands. */
+</script>
+<script>
+"use strict";
+/* GUILD HALL duel engine: the MAIN EVENT dice core in a fantasy skin. Tuned rules, action-at-a-time. Each move resolves into
+   an event list carrying the book lines (math), a play-by-play call, dice tray
+   data, and state snapshots. The controller renders; the engine never touches
+   the page. */
+var STATS = ["Might", "Agility", "Arcana", "Grit", "Charm"];
+var ANSWER = { Might: "Grit", Agility: "Agility", Arcana: "Arcana", Grit: "Agility", Charm: "Grit" };
+var RING = ["Might", "Grit", "Arcana", "Agility", "Charm"];
+var BANDS = [0.25, 0.5, 1.0, 1.25, 1.5];
+var FINNAME = { Might: "THE RECKONING", Agility: "GHOST STEP", Arcana: "STARFALL", Grit: "THE LONG GRIND", Charm: "CENTER STAGE" };
+function d(n) { return 1 + Math.floor(Math.random() * n); }
+function mod(v) { return Math.floor((v - 50) / 10); }
+function ratio(margin) {
+  if (margin >= 25) return [1.5, "devastating"];
+  if (margin >= 10) return [1.25, "super effective"];
+  if (margin <= -25) return [0.25, "hard countered"];
+  if (margin <= -10) return [0.5, "not very effective"];
+  return [1.0, "clean"];
+}
+function bandName(r) { return { "1.5": "devastating", "1.25": "super effective", "1": "clean", "0.5": "not very effective", "0.25": "hard countered" }[String(r)]; }
+function stepUp(r) { return BANDS[Math.min(BANDS.indexOf(r) + 1, BANDS.length - 1)]; }
+function relation(prev, cur) {
+  if (prev === null) return ["opens", 0, 1];
+  if (cur === prev) return ["Heavy", 0, 2];
+  if (RING[(RING.indexOf(prev) + 1) % 5] === cur) return ["Smooth", 1, 1];
+  if (RING[(RING.indexOf(cur) + 1) % 5] === prev) return ["Clash", -1, 2];
+  return ["Strained", 0, 1];
+}
+function rollBuild(budget) {
+  var s = {}, remaining = budget - 75;
+  STATS.forEach(function (k) { s[k] = 15; });
+  while (remaining > 0) {
+    var k = STATS[Math.floor(Math.random() * 5)];
+    if (s[k] >= 95) continue;
+    var add = Math.min(remaining, 1 + Math.floor(Math.random() * 12), 95 - s[k]);
+    s[k] += add; remaining -= add;
+  }
+  return s;
+}
+function makeW(name, tier, budget, img, mark, fixed) {
+  var w = { name: name, tier: tier, budget: budget, img: img, mark: mark || "", stats: fixed ? fixed.stats : rollBuild(budget), fin: fixed ? fixed.fin : null,
+    energy: {}, konBonus: 0, exposed: false, justCrit: false,
+    step: 0, chain: 0, lastStat: null, readCount: {}, readPatterns: {},
+    hits: 0, misses: 0, damage: 0, crits: 0, finAtt: 0, finLanded: 0,
+    kickouts: 0, counters: 0, payoffs: 0, lastFinRound: -9, minSta: 0, maxDeficit: 0 };
+  STATS.forEach(function (k) { w.energy[k] = 0; });
+  w.maxSta = Math.min(100, Math.round(budget / 3)); /* flat health per tier on the 100 scale: 210->70, 240->80, 270->90, 300->100 */
+  w.sta = w.maxSta; w.minSta = w.maxSta;
+  w.sig = STATS.reduce(function (best, k) { return w.stats[k] > w.stats[best] ? k : best; }, STATS[0]);
+  if (fixed && fixed.sig) w.sig = fixed.sig;
+  if (!w.fin) w.fin = FINNAME[w.sig];
+  w.pattern = STATS.slice().sort(function (x, y) { return w.stats[y] - w.stats[x]; }).slice(0, 3);
+  return w;
+}
+function desperate(w) { return w.sta > 0 && w.sta * 4 <= w.maxSta; }
+function cm(w, stat) { return mod(w.stats[stat]) + Math.max(-3, Math.min(3, w.energy[stat])) + ((stat === "Grit" && desperate(w)) ? 1 : 0); }
+function gainEnergy(w, stat, delta) { w.energy[stat] = Math.max(-3, Math.min(3, w.energy[stat] + delta)); }
+function trackState() {
+  [A, B].forEach(function (w) {
+    var o = otherOf(w), cur = Math.max(w.sta, 0);
+    if (cur < w.minSta) w.minSta = cur;
+    var deficit = Math.max(o.sta, 0) - cur;
+    if (deficit > w.maxDeficit) w.maxDeficit = deficit;
+  });
+}
+function zone(w) {
+  if (w.sta <= 0) return "Down";
+  var p = w.sta / w.maxSta;
+  if (p > 0.5) return "Green";
+  if (p > 0.25) return "Yellow";
+  return "Red";
+}
+var A = null, B = null;
+function snap(w) {
+  var f = {}; STATS.forEach(function (k) { f[k] = w.energy[k]; });
+  return { sta: w.sta, maxSta: w.maxSta, energy: f, hits: w.hits, misses: w.misses,
+    damage: w.damage, crits: w.crits, counters: w.counters, payoffs: w.payoffs,
+    finAtt: w.finAtt, finLanded: w.finLanded, kickouts: w.kickouts,
+    kon: 8 + w.konBonus, zone: zone(w) };
+}
+function pushEv(out, e) { e.snapA = snap(A); e.snapB = snap(B); out.push(e); }
+function tray(side, big, text) { var t = {}; t[side] = { big: big, text: text }; return t; }
+function sideOf(w) { return w === A ? "A" : "B"; }
+function otherOf(w) { return w === A ? B : A; }
+/* commentary */
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function statePhrase(w) {
+  if (w.sta <= 0) return "";
+  var p = w.sta / w.maxSta;
+  if (p <= 0.25) return pick([" " + w.name + " is in the red and reeling.", " " + w.name + " is barely upright, deep in the red."]);
+  if (p <= 0.5) return pick([" " + w.name + " is rocked, down into the yellow.", " " + w.name + " is hurt, yellow on the meter."]);
+  if (p <= 0.75) return " " + w.name + " felt that one.";
+  return " " + w.name + " is still standing tall.";
+}
+function callHit(att, stat, dmg, rname) {
+  var base = pick([
+    att.name + " throws the " + stat + " and it lands for " + dmg + ".",
+    att.name + " connects with " + stat + ", " + dmg + " damage.",
+    "The " + stat + " finds its mark for " + att.name + ", " + dmg + " on the meter."]);
+  if (rname === "devastating") base += " That one shook the hall.";
+  if (rname === "super effective") base += " Right into the weakness.";
+  if (rname === "not very effective") base += " Glances off. Built to take that.";
+  if (rname === "hard countered") base += " Walked straight into the wall and paid for it anyway.";
+  return base;
+}
+function kickoutMove(w, kind, out) {
+  var overshoot = -w.sta;
+  var kon = { normal: 8, finisher: 12, crit_finisher: 14, full_counter: 12, counter: 8 }[kind];
+  if (overshoot >= 25) kon += 2;
+  kon += w.konBonus;
+  var side = sideOf(w);
+  var desp = w.konBonus > 0 ? 1 : 0;
+  var kroll = d(20), ktot = kroll + mod(w.stats.Grit) + desp;
+  var koMeter = { name: w.name, fill: Math.min(100, Math.round(100 * ktot / (kon * 1.25))), mark: Math.round(100 * kon / (kon * 1.25)), nums: "rolled " + ktot + " · needs " + kon };
+  pushEv(out, { type: "count", dur: 1600, flash: "THE COUNT", small: w.name + " is down", cls: "count", koMeter: koMeter,
+    pbp: w.name + " is down. Watch the last stand meter: the fill has to cross the line before the count of three.",
+    lines: [{ t: "THE COUNT · " + w.name + " needs " + kon + " to rise", c: "ko" }] });
+  var tr = tray(side, "d20: " + kroll, "Last stand roll: " + kroll + " + Grit " + (mod(w.stats.Grit) >= 0 ? "+" : "") + mod(w.stats.Grit) + (desp ? " + 1 DESPERATION" : "") + " = " + ktot + " · needed " + kon);
+  if (ktot >= kon) {
+    w.kickouts += 1; w.sta = Math.max(4, Math.ceil(w.maxSta * 0.25)); w.konBonus += 3;
+    pushEv(out, { type: "kickout", popSide: side, dur: 1500, flash: "RISES AT TWO", small: w.name + " back up at " + w.sta + " health · next Last Stand Number " + (8 + w.konBonus), cls: "count", tray: tr,
+      pbp: "One, two, and " + w.name + " RISES. Back up at " + w.sta + " health, and the next count will be harder.",
+      lines: [{ t: "LAST STAND · " + w.name + " rolls " + ktot + " against " + kon + " · RISES · back up at " + w.sta + " Health (quarter health)", c: "ko" }] });
+    return false;
+  }
+  pushEv(out, { type: "threecount", dur: 1800, flash: "CANNOT RISE", small: w.name + " stays down", cls: "fin", tray: tr, over: true, loser: side,
+    pbp: "One, two, THREE. " + w.name + " cannot rise. That is the duel.",
+    lines: [{ t: "THE COUNT · " + w.name + " rolls " + ktot + " against " + kon + " · NO · CANNOT RISE", c: "ko" }] });
+  return true;
+}
+function defenseRoll(att, dfd, atkStat, isPattern) {
+  var ans = ANSWER[atkStat];
+  var rd = d(20);
+  var total = rd + cm(dfd, ans), notes = [];
+  if (dfd.exposed) { total -= 2; notes.push("exposed -2"); }
+  if (isPattern && dfd.readPatterns[att.name]) { total += 2; notes.push("read +2"); }
+  return { ans: ans, rd: rd, total: total, note: notes.length ? " (" + notes.join(", ") + ")" : "" };
+}
+/* One attack with a chosen stat. Following the printed pattern step runs the
+   combo (transitions, payoff); any other stat is a freelance shot: clean
+   numbers, no bonus, and the combo is lost. */
+function attackMove(att, stat, rnd) {
+  var out = [], dfd = otherOf(att);
+  var onPattern = stat === att.pattern[att.step];
+  var rel = onPattern ? relation(att.lastStat, stat) : ["freelance", 0, 1];
+  var relName = rel[0], relMod = rel[1], fatCost = rel[2];
+  var payoff = onPattern && att.step === 2 && att.chain >= 2;
+  if (payoff) att.payoffs += 1;
+  var dr = defenseRoll(att, dfd, stat, onPattern);
+  if (dfd.defMod) { dr.total += dfd.defMod; dr.note = (dr.note ? dr.note.replace(")", "") + ", " : " (") + "unseen +" + dfd.defMod + ")"; }
+  var ra = d(20), m = cm(att, stat);
+  var atkTotal = ra + m + 2 + relMod + (payoff ? 2 : 0) + (att.atkMod || 0);
+  var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
+  if (payoff) { r = stepUp(r); rname = bandName(r); }
   var crit = ra === 20, whiff = ra === 1;
-  var hit = crit || (!whiff && atkTot > defTot);
-  if (hit) {
-    var dice = [d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); }
-    var base = dice.reduce(function (x, y) { return x + y; }, 0) + smod(HERO.stats[stat]);
-    var rr = ratio(HERO.stats[stat] - foe.stats[ans]);
-    var dmg = Math.max(1, Math.floor(base * rr[0]));
-    foe.hp -= dmg;
-    out.push({ who: "hero", stat: stat, dmg: dmg, crit: crit, text: "Kael throws the " + stat + " and it lands for " + dmg + (crit ? ". CRITICAL." : ".") });
-  } else {
-    out.push({ who: "hero", stat: stat, dmg: 0, crit: false, text: whiff ? "Kael swings at water with the " + stat + ". A clean miss." : "The Keeper turns the " + stat + " aside." });
+  var hit = crit || (!whiff && atkTotal > dr.total);
+  att.lastStat = stat;
+  var aSide = sideOf(att), dSide = sideOf(dfd);
+  var tr = Object.assign(
+    tray(aSide, "d20: " + ra, att.name + " " + stat + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2" + (relMod ? " " + (relMod > 0 ? "+" : "") + relMod + " " + relName : "") + (payoff ? " + 2 PAYOFF" : "") + (att.atkMod ? " " + (att.atkMod > 0 ? "+" : "") + att.atkMod + " ITEM" : "") + " = " + atkTotal),
+    tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note));
+  if (!hit) {
+    att.misses += 1;
+    att.justCrit = false;
+    if (whiff) { att.exposed = true; gainEnergy(att, stat, -1); }
+    var heldStep = att.step;
+    if (onPattern) { att.step = 0; att.chain = 0; }
+    var lines = [{ t: "R" + rnd + " · " + att.name + " [" + stat + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (whiff ? "WHIFF" : "HELD") + (onPattern ? " · pattern breaks" : " · freelance"), c: "" }];
+    var pbp = whiff ? att.name + " swings at air with the " + stat + ". Left wide open."
+      : dfd.name + " shuts down the " + stat + "." + (onPattern ? " The combo is broken." : "");
+    var readNow = false;
+    if (onPattern) {
+      var key = att.name + ":" + heldStep;
+      dfd.readCount[key] = (dfd.readCount[key] || 0) + 1;
+      if (dfd.readCount[key] >= 2 && !dfd.readPatterns[att.name]) { dfd.readPatterns[att.name] = true; readNow = true; }
+    }
+    var cneed = 16 + cm(att, stat) - (payoff ? 4 : 0);
+    var cdie = d(20);
+    var cd = cdie + cm(dfd, dr.ans);
+    var full = cdie === 20;
+    var countered = cd >= cneed;
+    tr[dSide] = { big: "d20: " + dr.rd, text: dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note + " · counter check: d20 " + cdie + " + " + dr.ans + " MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + cd + " · needs " + cneed + " (16 + " + att.name + " " + stat + " MOD " + (cm(att, stat) >= 0 ? "+" : "") + cm(att, stat) + (payoff ? " − 4 payoff" : "") + ")" };
+    lines[0].t += " · counter check " + cd + " vs " + cneed + "+" + (countered ? " · COUNTERED" : " · no counter");
+    if (countered) {
+      dfd.counters += 1;
+      var cr = ratio(dfd.stats[dr.ans] - att.stats[ANSWER[dr.ans]])[0];
+      var cbase = (full ? d(8) + d(8) + d(8) : d(8) + d(8)) + 2 * cm(dfd, dr.ans);
+      var cdmg = Math.max(full ? 1 : 0, Math.floor(cbase * cr));
+      dfd.damage += cdmg;
+      gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1);
+      var beforeC = att.sta; att.sta -= cdmg;
+      trackState();
+      if (full) att.exposed = true;
+      lines.push({ t: "COUNTER · " + (full ? "FULL · " : "") + dfd.name + " fires back with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ") · energy: " + dr.ans + " +1 to " + dfd.name + ", " + stat + " -1 to " + att.name, c: "ct" });
+      pushEv(out, { type: "counter", move: dr.ans, dur: 1300, flash: full ? "FULL COUNTER" : "COUNTER", small: dfd.name + " hits back for " + cdmg, cls: "counter", lines: lines, tray: tr, atkSide: dSide,
+        pbp: "And " + dfd.name + " answers back, a " + (full ? "full counter" : "counter") + " with the " + dr.ans + " for " + cdmg + "." + statePhrase(att) });
+      if (readNow) pushEv(out, { type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 vs " + att.name, cls: "", pbp: dfd.name + " has read the pattern, and is waiting on it now.", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
+      if (att.sta <= 0) { kickoutMove(att, full ? "full_counter" : "counter", out); return out; }
+      return out;
+    }
+    pushEv(out, { type: "held", move: stat, dur: 1000, flash: whiff ? "WHIFF" : "HELD", small: dfd.name + " answers " + dr.ans, cls: "", lines: lines, tray: tr, atkSide: aSide, pbp: pbp });
+    if (readNow) pushEv(out, { type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 vs " + att.name, cls: "", pbp: dfd.name + " has read the pattern, and is waiting on it now.", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
+    return out;
   }
-  if (foe.hp <= 0) { run.over = true; run.won = true; return out; }
-  var fstat = STATS.reduce(function (best, k) { return foe.stats[k] > foe.stats[best] ? k : best; }, STATS[0]);
-  var fans = ANSWER[fstat];
-  var fr = d(20), fTot = fr + smod(foe.stats[fstat]) + 2;
-  var hr = d(20), hTot = hr + smod(HERO.stats[fans]);
-  var fcrit = fr === 20, fwhiff = fr === 1;
-  var fhit = fcrit || (!fwhiff && fTot > hTot);
-  if (fhit) {
-    var fdice = [d(8), d(8)]; if (fcrit) { fdice.push(d(8)); fdice.push(d(8)); }
-    var fbase = fdice.reduce(function (x, y) { return x + y; }, 0) + smod(foe.stats[fstat]);
-    var frr = ratio(foe.stats[fstat] - HERO.stats[fans]);
-    var fdmg = Math.max(1, Math.floor(fbase * frr[0]));
-    run.hp -= fdmg;
-    out.push({ who: "foe", stat: fstat, dmg: fdmg, crit: fcrit, text: "The Keeper answers with " + fstat + " for " + fdmg + (fcrit ? ". CRITICAL." : ".") });
-  } else {
-    out.push({ who: "foe", stat: fstat, dmg: 0, crit: false, text: "Kael holds against the " + fstat + "." });
-  }
-  if (run.hp <= 0 && !run.boss.standUsed) {
-    run.boss.standUsed = true;
-    var kr = d(20), ktot = kr + smod(HERO.stats.Grit);
-    if (ktot >= 10) { run.hp = Math.max(4, Math.ceil(HERO.maxHp * 0.25)); out.push({ who: "stand", text: "Kael goes down, and RISES at two. Back up at " + run.hp + " health. One stand per fight." }); }
-    else { run.over = true; run.won = false; out.push({ who: "stand", text: "Kael goes down and cannot rise. The bell keeps its keeper." }); }
-  } else if (run.hp <= 0) { run.over = true; run.won = false; }
+  att.hits += 1;
+  var dice = [d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); }
+  var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
+  var dmg = Math.max(1, Math.floor(base * r));
+  att.damage += dmg;
+  if (crit) att.crits += 1;
+  gainEnergy(att, stat, 1);
+  att.justCrit = crit;
+  var before = dfd.sta; dfd.sta -= dmg;
+  trackState();
+  var call = payoff ? "The payoff. " + att.name + " completes the combo and the " + stat + " lands for " + dmg + "." : callHit(att, stat, dmg, rname);
+  if (crit) call = "CRITICAL. " + call;
+  pushEv(out, { type: "hit", move: stat, dur: 1200, flash: (crit ? "CRITICAL HIT" : (payoff ? "PAYOFF" : "HIT")) + " · " + dmg, small: att.name + " " + stat + " · " + rname + " x" + r, cls: crit ? "crit" : "", tray: tr, atkSide: aSide, pbp: call + statePhrase(dfd),
+    lines: [{ t: "R" + rnd + " · " + att.name + " [" + stat + (payoff ? " PAYOFF" : "") + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (crit ? "CRIT " : "") + "HIT · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ") · " + stat + " energy +1 (" + att.name + " now " + (att.energy[stat] >= 0 ? "+" : "") + att.energy[stat] + ")", c: crit ? "fn" : "" }] });
+  if (onPattern) {
+    att.chain += 1;
+    if (att.step === 2) { att.step = 0; att.chain = 0; } else { att.step += 1; }
+  } else { att.chain = 0; att.step = 0; }
+  if (dfd.sta <= 0) kickoutMove(dfd, "normal", out);
   return out;
 }
+function finisherMove(att, rnd) {
+  var out = [], dfd = otherOf(att);
+  att.finAtt += 1; att.lastFinRound = rnd;
+  var stat = att.sig;
+  var dr = defenseRoll(att, dfd, stat, false);
+  if (dfd.defMod) { dr.total += dfd.defMod; dr.note = (dr.note ? dr.note.replace(")", "") + ", " : " (") + "unseen +" + dfd.defMod + ")"; }
+  var ra = d(20), m = cm(att, stat);
+  var atkTotal = ra + m + 2 + (att.atkMod || 0);
+  var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
+  var crit = ra === 20, whiff = ra === 1;
+  var landed = crit || (!whiff && atkTotal >= dr.total + 4);
+  att.lastStat = stat; att.step = 0; att.chain = 0;
+  var aSide = sideOf(att), dSide = sideOf(dfd);
+  var tr = Object.assign(
+    tray(aSide, "d20: " + ra, "SIGNATURE " + att.fin + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2 = " + atkTotal + " · needed " + (dr.total + 4) + "+"),
+    tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": total " + dr.total));
+  if (!landed) {
+    att.misses += 1; gainEnergy(att, stat, -1); att.exposed = true; att.justCrit = false;
+    gainEnergy(dfd, dr.ans, 1);
+    pushEv(out, { type: "finmiss", move: "finisher", dur: 1300, flash: "SIGNATURE SLIPS", small: att.name + " is exposed", cls: "fin", tray: tr, atkSide: aSide,
+      pbp: att.name + " goes for " + att.fin + " and it slips. Left wide open. And " + dfd.name + " comes out of it sharper: " + dr.ans + " energy +1 for the card that avoided it.",
+      lines: [{ t: "R" + rnd + " · SIGNATURE · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · needed +4 · SLIPS IT · exposed · " + dfd.name + " " + dr.ans + " energy +1 (avoided the signature)", c: "fn" }] });
+    return out;
+  }
+  att.hits += 1; att.finLanded += 1;
+  var dice = [d(8), d(8), d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); }
+  var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
+  var dmg = Math.max(1, Math.floor(base * r));
+  att.damage += dmg;
+  if (crit) att.crits += 1;
+  gainEnergy(att, stat, 1);
+  att.justCrit = crit;
+  var before = dfd.sta; dfd.sta -= dmg;
+  trackState();
+  pushEv(out, { type: "finisher", move: "finisher", dur: 1450, flash: att.fin, small: att.name + " lands it for " + dmg, cls: "fin", tray: tr, atkSide: aSide,
+    pbp: "Here it comes. " + att.fin + ". " + att.name + " lands the signature for " + dmg + "." + statePhrase(dfd),
+    lines: [{ t: "R" + rnd + " · SIGNATURE · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · LANDS · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ")", c: "fn" }] });
+  if (dfd.sta <= 0) kickoutMove(dfd, crit ? "crit_finisher" : "finisher", out);
+  return out;
+}
+function finisherUnlocked(att) {
+  var dfd = otherOf(att);
+  return zone(dfd) === "Yellow" || zone(dfd) === "Red" || att.justCrit;
+}
+function cpuChoose(att, rnd) {
+  var dfd = otherOf(att);
+  if (zone(dfd) === "Red" && att.finAtt < 2 && rnd - att.lastFinRound > 1) return { kind: "finisher" };
+  return { kind: "attack", stat: att.pattern[att.step] };
+}
+function gradePoints(w, won) { return (won ? 3 : 0) + w.finLanded * 2 + w.kickouts * 2 + w.crits; }
 </script>
 <script>
 "use strict";
@@ -218,6 +453,7 @@ if (page.gp === undefined) { page.gp = 0; page.up = 0; }
 var ORIGINAL_STATS = Object.assign({}, HERO.stats);
 if (page.stats) HERO.stats = page.stats;
 var run = null, phase = "idle"; /* idle | scene | sceneResult | boss | done */
+var A = null, B = null, bossOrder = [], bossTurn = 0, bossRound = 1, bossAwait = false;
 function savePage() { try { localStorage.setItem(LSKEY, JSON.stringify(page)); } catch (err) {} }
 function zoneCls(hp, max) { var p = hp / max; return p > 0.5 ? "g" : p > 0.25 ? "y" : "r"; }
 function chron(text) {
@@ -281,7 +517,7 @@ function renderHead() {
   $("qhead").innerHTML = '<h2>' + QUEST.title + '</h2><div class="sub">' + QUEST.sub + '</div>' +
     '<div class="pips">' + pips + '<span class="peril">PERIL <b>' + "✦".repeat(peril) + "✧".repeat(Math.max(0, 3 - peril)) + '</b></span></div>' +
     '<div class="meter"><div class="lab"><span>KAEL THE WALL</span><span>' + hp + ' / ' + HERO.maxHp + '</span></div><div class="track"><div class="fill ' + zoneCls(hp, HERO.maxHp) + '" style="width:' + Math.max(0, Math.round(100 * hp / HERO.maxHp)) + '%"></div></div></div>' +
-    (run && run.boss ? '<div class="meter"><div class="lab"><span>THE BELL KEEPER</span><span>' + Math.max(run.boss.hp, 0) + ' / ' + KEEPER.maxHp + '</span></div><div class="track"><div class="fill k" style="width:' + Math.max(0, Math.round(100 * run.boss.hp / KEEPER.maxHp)) + '%"></div></div></div>' : "");
+    (run && run.boss && B ? '<div class="meter"><div class="lab"><span>THE BELL KEEPER</span><span>' + Math.max(B.sta, 0) + ' / ' + B.maxSta + '</span></div><div class="track"><div class="fill k" style="width:' + Math.max(0, Math.round(100 * B.sta / B.maxSta)) + '%"></div></div></div>' : "");
 }
 function sceneHTML() {
   if (!run) {
@@ -320,13 +556,23 @@ function interludeHTML() {
     '<div class="test">' + effect + '</div>' +
     '<div class="actions"><button id="btnInterlude">FACE THE KEEPER</button></div><div class="result" id="res"></div>';
 }
+function bossComboNote() {
+  var next = A.pattern[A.step], pat = A.pattern.join(" > ");
+  if (A.step === 0) return '<div class="test" style="margin-top:8px"><b>COMBO</b> · <b>' + next + '</b> opens your pattern <b>' + pat + '</b>. Land it to start the chain; the third step in a row pays off.</div>';
+  var rel = relation(A.lastStat, next);
+  var mod = (rel[1] > 0 ? "+" : "") + rel[1];
+  if (A.step === 1) return '<div class="test" style="margin-top:8px"><b>COMBO STEP 2 OF 3</b> · <b>' + next + '</b> is next in <b>' + pat + '</b>, riding <b>' + rel[0] + ' ' + mod + '</b> off ' + A.lastStat + '.</div>';
+  return '<div class="test" style="margin-top:8px"><b>PAYOFF STEP</b> · <b>' + next + '</b> completes <b>' + pat + '</b>: +2 to the roll and damage one band better.</div>';
+}
 function bossHTML() {
   var btns = STATS.map(function (k) {
-    return '<button data-stat="' + k + '">' + k + '<small>' + HERO.stats[k] + ' · MOD ' + (smod(HERO.stats[k]) >= 0 ? "+" : "") + smod(HERO.stats[k]) + '</small></button>';
+    return '<button data-stat="' + k + '"' + (bossAwait ? "" : " disabled") + '>' + k + '<small>' + A.stats[k] + ' · MOD ' + (cm(A, k) >= 0 ? "+" : "") + cm(A, k) + '</small></button>';
   }).join("");
-  return '<div class="slab">Scene 5 of 5 · The Boss</div><h3>The Bell Keeper</h3>' + npcCard("bell-keeper.webp", "THE BELL KEEPER", "Boss · Keeper of the Drowned Chapel", "Ninety years under the water, and the bell is the only voice it kept.") + '<p style="margin-top:9px">' + QUEST.bossIntro + '</p>' + (run.bossMod ? '<div class="test" style="border-color:#a02c1c">The Keeper was warned by the Ferryman: your first attack is -2.</div>' : '') +
-    '<div class="test">The Keeper: Might ' + KEEPER.stats.Might + ' · Agility ' + KEEPER.stats.Agility + ' · Arcana ' + KEEPER.stats.Arcana + ' · Grit ' + KEEPER.stats.Grit + ' · Charm ' + KEEPER.stats.Charm + ' · it answers by the same pairs you do</div>' +
-    '<div class="bossgrid">' + btns + '</div><div class="result" id="res"></div>';
+  var fin = finisherUnlocked(A) ? '<div class="actions"><button id="btnFin">SIGNATURE · DOOR SLAM</button></div>' : '<div style="font-size:12.5px;color:#6b5836;margin-top:8px">Signature locked · drop the Keeper to Yellow or land a crit</div>';
+  return '<div class="slab">Scene 5 of 5 · The Boss Duel</div><h3>The Bell Keeper</h3>' + npcCard("bell-keeper.webp", "THE BELL KEEPER", "Boss · Keeper of the Drowned Chapel", "Ninety years under the water, and the bell is the only voice it kept.") + '<p style="margin-top:9px">' + QUEST.bossIntro + '</p>' +
+    '<div class="test">The Keeper: Might ' + B.stats.Might + ' · Agility ' + B.stats.Agility + ' · Arcana ' + B.stats.Arcana + ' · Grit ' + B.stats.Grit + ' · Charm ' + B.stats.Charm + ' · pattern <b>' + B.pattern.join(" > ") + '</b> · signature <b>THE TOLLING</b> · health ' + B.maxSta + '. It duels by the same system you do: its own pattern, energy, counters and last stands. No pair table.</div>' +
+    bossComboNote() +
+    '<div class="bossgrid">' + btns + '</div>' + fin + '<div class="result" id="res"></div>';
 }
 function doneHTML() {
   if (run.won) {
@@ -350,8 +596,9 @@ function renderScene() {
   if ((b = $("btnSkip"))) b.addEventListener("click", doSkip);
   if ((b = $("btnAgain"))) b.addEventListener("click", startRun);
   document.querySelectorAll(".bossgrid button").forEach(function (btn) {
-    btn.addEventListener("click", function () { doBoss(btn.getAttribute("data-stat")); });
+    btn.addEventListener("click", function () { bossPlayerAttack(btn.getAttribute("data-stat")); });
   });
+  if ((b = $("btnFin"))) b.addEventListener("click", bossPlayerFin);
 }
 function renderAll() { renderPage(); renderHead(); renderScene(); }
 function useRations() {
@@ -402,8 +649,75 @@ function toBossOrInterlude() {
   startBoss();
 }
 function startBoss() {
-  phase = "boss"; run.boss = { hp: KEEPER.maxHp, stats: KEEPER.stats, standUsed: false };
-  renderAll(); chron("The water stands up. The Bell Keeper, at full health.");
+  phase = "boss";
+  A = makeW("KAEL THE WALL", "Fighter", 270, "", "", { stats: Object.assign({}, HERO.stats), sig: "Might", fin: "DOOR SLAM" });
+  B = makeW("THE BELL KEEPER", "Boss", KEEPER.budget, "", "", { stats: Object.assign({}, KEEPER.stats), sig: "Arcana", fin: "THE TOLLING" });
+  A.maxSta = run.maxHpAtStart; A.sta = Math.min(run.hp, A.maxSta); A.minSta = A.sta;
+  A.atkMod = 0; A.defMod = 0; B.atkMod = 0; B.defMod = 0;
+  if (run.bossMod) { A.atkMod = run.bossMod; run.bossMod = 0; }
+  run.boss = true; bossRound = 1;
+  renderAll();
+  chron("The water stands up. The Bell Keeper duels at full health: " + B.maxSta + ". Kael enters at " + A.sta + ", carrying the quest on him. The Keeper's pattern runs " + B.pattern.join(" > ") + " and its signature is THE TOLLING.");
+  bossInitiative();
+}
+function bossInitiative() {
+  if (bossRound > 12) { bossDecision(); return; }
+  var ia = d(20) + cm(A, "Agility"), ib = d(20) + cm(B, "Agility");
+  bossOrder = ia >= ib ? [A, B] : [B, A]; bossTurn = 0;
+  chron("Boss round " + bossRound + " · initiative Kael " + ia + ", Keeper " + ib + " · " + bossOrder[0].name + " moves first.");
+  bossAdvance();
+}
+function bossAdvance() {
+  bossAwait = false;
+  while (bossTurn < 2) {
+    if (bossOrder[bossTurn] === B) { keeperAct(); if (phase !== "boss") return; bossTurn += 1; }
+    else { bossAwait = true; renderAll(); return; }
+  }
+  bossRound += 1; bossInitiative();
+}
+function keeperAct() {
+  var mv = cpuChoose(B, bossRound);
+  var list = mv.kind === "finisher" ? finisherMove(B, bossRound) : attackMove(B, mv.stat, bossRound);
+  renderBossEvents(list);
+  bossSync();
+  bossCheckOver(list);
+}
+function bossPlayerAttack(stat) {
+  if (!bossAwait || phase !== "boss") return;
+  bossAwait = false;
+  var list = attackMove(A, stat, bossRound);
+  A.atkMod = 0;
+  renderBossEvents(list);
+  bossSync();
+  if (bossCheckOver(list)) return;
+  bossTurn += 1; bossAdvance();
+}
+function bossPlayerFin() {
+  if (!bossAwait || phase !== "boss" || !finisherUnlocked(A)) return;
+  bossAwait = false;
+  var list = finisherMove(A, bossRound);
+  A.atkMod = 0;
+  renderBossEvents(list);
+  bossSync();
+  if (bossCheckOver(list)) return;
+  bossTurn += 1; bossAdvance();
+}
+function renderBossEvents(list) { list.forEach(function (e) { if (e.pbp) chron(e.pbp); }); }
+function bossSync() { run.hp = Math.max(A.sta, 0); renderHead(); }
+function bossCheckOver(list) {
+  for (var i = 0; i < list.length; i++) if (list[i].over) { bossFinishDuel(list[i].loser !== "A"); return true; }
+  return false;
+}
+function bossDecision() {
+  var hs = A.sta / A.maxSta, ks = B.sta / B.maxSta;
+  chron("Twelve rounds: it goes to the Book. Kael's health share " + Math.round(hs * 100) + "% against the Keeper's " + Math.round(ks * 100) + "%.");
+  bossFinishDuel(hs >= ks);
+}
+function bossFinishDuel(won) {
+  run.over = true; run.won = won;
+  run.hp = won ? A.sta : 0;
+  chron(won ? "The Keeper goes down for the last count." : "Kael goes down for the last count.");
+  finishRun();
 }
 function doInterlude() {
   if (!run || phase !== "interlude") return;
@@ -436,16 +750,6 @@ function doSkip() {
   chron("Smoked glass: Kael does not see " + QUEST.scenes[idx].name + ", and it does not see him. No gold, no glory, no peril.");
   if (run.scene >= 4) { toBossOrInterlude(); return; }
   renderAll();
-}
-function doBoss(stat) {
-  if (!run || phase !== "boss") return;
-  var out = bossExchange(run, stat);
-  out.forEach(function (e) { chron(e.text); });
-  renderHead(); renderPage();
-  if (run.over) { finishRun(); return; }
-  renderScene();
-  var last = out[out.length - 1];
-  showResult(last.text);
 }
 function bankGrade(grade) {
   page.gp = (page.gp || 0) + grade;
