@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE GUILD HALL · Duel Demo · Kael vs Vesper</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #171310; color: #f2ead8; font-family: Georgia, 'Times New Roman', serif; padding: 10px; }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+  header { text-align: center; padding: 8px 0 2px; }
+  header h1 { font-size: 26px; letter-spacing: 3px; color: #ffd75e; text-shadow: 0 2px 0 #7a5b00; }
+  header .promo { font-size: 13px; letter-spacing: 4px; color: #b8a888; text-transform: uppercase; }
+  header .bout { font-size: 14px; color: #e8ddc4; margin-top: 2px; }
+  .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .controls button { background: #241b12; color: #ffd75e; border: 1px solid #ffd75e; border-radius: 8px; padding: 8px 14px; font-size: 15px; font-family: inherit; cursor: pointer; }
+  .controls button:active { background: #ffd75e; color: #14100a; }
+  .controls .round { align-self: center; font-size: 15px; color: #b8a888; letter-spacing: 2px; }
+  #prompt { text-align: center; font-size: 17px; color: #ffd75e; min-height: 24px; margin: 2px 0 8px; letter-spacing: 1px; }
+  .ringcards { display: flex; gap: 10px; align-items: stretch; justify-content: center; }
+  .ringcards .cardbox { flex: 1; max-width: 320px; }
+  .vs { align-self: center; font-size: 20px; color: #ffd75e; letter-spacing: 2px; }
+  @media (max-width: 560px) {
+    .face img.art { height: 42%; }
+
+    .face h2 { font-size: 14px; }
+    .stat { font-size: 11px; }
+    .ring { padding: 36px 6px 50px; }
+    .vs { font-size: 14px; }
+  }
+  /* cards */
+  .cardbox { perspective: 1100px; }
+  .card { position: relative; aspect-ratio: 5 / 7; transform-style: preserve-3d; transition: transform .65s; }
+  .card.flipped { transform: rotateY(180deg); }
+  .cardbox.turnpulse .card { animation: pulse 1.1s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(255,215,94,.0); } 50% { box-shadow: 0 0 22px 4px rgba(255,215,94,.55); } }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border: 2px solid #6d5326; border-radius: 12px; background: linear-gradient(160deg, #eadfc0, #d8c294); overflow: hidden; display: flex; flex-direction: column; }
+  .face.back { transform: rotateY(180deg); background: linear-gradient(160deg, #2a2118, #171310); padding: 12px; font-size: 12.5px; overflow-y: auto; }
+  .face .mark { position: absolute; top: 6px; right: 6px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid rgba(255,215,94,.85); background: #0a0e1a; z-index: 3; }
+  .namebanner { border-radius: 6px; padding: 3px 8px; margin-bottom: 4px; }
+  .namebanner h2 { color: #17130a; margin: 0; }
+  .namebanner.gold { background: linear-gradient(90deg, #8a6a1f, #e8c85a, #8a6a1f); }
+  .namebanner.silver { background: linear-gradient(90deg, #6d7278, #d7dce2, #6d7278); }
+  .namebanner.bronze { background: linear-gradient(90deg, #6e4520, #c98d4e, #6e4520); }
+  .namebanner.iron { background: linear-gradient(90deg, #3c4046, #8b9096, #3c4046); }
+  .namebanner.iron h2 { color: #f0e9d6; }
+  .namebanner.wood { background: linear-gradient(90deg, #3d2c17, #6d5326, #3d2c17); }
+  .namebanner.wood h2 { color: #efe3c8; }
+  .face.back .tier { color: #b8a888; }
+  .face.back .pat { color: #b8a888; }
+  .face.back .pat b { color: #f2ead8; }
+  .face img.art { width: 100%; height: 50%; flex: none; object-fit: cover; object-position: top center; display: block; }
+  .face .body { padding: 8px 10px 10px; }
+  .face h2 { font-size: 17px; color: #ffd75e; letter-spacing: 1px; line-height: 1.15; }
+  .face .tier { font-size: 11px; letter-spacing: 2px; color: #6b5836; text-transform: uppercase; margin: 2px 0 6px; }
+  .stat { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 3px 0; }
+  .stat .nm { width: 74px; color: #4a3a20; }
+  .stat .vl { width: 26px; text-align: right; font-weight: bold; }
+  .stat .bar { flex: 1; height: 8px; background: #b8a678; border-radius: 4px; overflow: hidden; }
+  .stat .bar i { display: block; height: 100%; background: #7a4a1f; }
+  .stat .md { width: 30px; text-align: right; color: #2e6b34; }
+  .stat .ft { width: 40px; color: #e06c5a; font-size: 11px; letter-spacing: 1px; }
+  .stat .ft.up { color: #9fd48a; }
+  .card .pat { margin-top: 7px; font-size: 12px; color: #5a4630; line-height: 1.45; }
+  .card .pat b { color: #241a10; }
+  .fin { margin-top: 5px; font-size: 12px; }
+  .fin .tag { padding: 1px 7px; border-radius: 8px; font-size: 11px; letter-spacing: 1px; }
+  .fin .locked { background: #c9b586; color: #4a3a20; }
+  .fin .open { background: #7a1f14; color: #ffd75e; }
+  .winner-stamp { display: none; margin: 8px 10px 0; text-align: center; font-size: 16px; letter-spacing: 3px; color: #14100a; background: #ffd75e; border-radius: 6px; padding: 3px 0; transform: rotate(-3deg); }
+  .cardbox.won .winner-stamp { display: block; }
+  /* ring + broadcast screen */
+  .ring { position: relative; background: radial-gradient(ellipse at center, #3a2f22 0%, #241b12 70%); border: 4px solid #6d5326; border-radius: 10px; box-shadow: 0 0 0 6px #14100b, inset 0 0 0 3px rgba(255,255,255,.08); overflow: hidden; padding: 40px 12px 54px; }
+  .ring:before, .ring:after { content: ""; position: absolute; left: 0; right: 0; height: 3px; background: rgba(217,164,65,.30); z-index: 1; }
+  .ring:before { top: 14%; } .ring:after { bottom: 14%; }
+  .cardbox { transition: transform .3s, opacity .3s, filter .3s; }
+  .cardbox.down { transform: rotate(2.5deg); opacity: .6; filter: grayscale(.6); }
+  .cardbox.mv-power { animation: mvPower .62s ease-in-out; }
+  .cardbox.mv-speed { animation: mvSpeed .62s ease-in-out; }
+  .cardbox.mv-technique { animation: mvTech .68s ease-in-out; }
+  .cardbox.mv-grit { animation: mvGrit .62s ease-in-out; }
+  .cardbox.mv-charisma { animation: mvChar .68s ease-in-out; }
+  .cardbox.mv-might { animation: mvPower .62s ease-in-out; }
+  .cardbox.mv-agility { animation: mvSpeed .62s ease-in-out; }
+  .cardbox.mv-arcana { animation: mvTech .68s ease-in-out; }
+  .cardbox.mv-charm { animation: mvChar .68s ease-in-out; }
+  .cardbox.mv-fin { animation: mvFin .8s ease-in-out; }
+  .cardbox.react { animation: react .5s ease-in-out; }
+  .cardbox.dodge { animation: dodge .5s ease-in-out; }
+  .cardbox.pop { animation: pop .55s ease-out; }
+  @keyframes mvPower { 0% { transform: translate(0,0); } 40% { transform: translate(calc(var(--dir) * 88px), -6px) scale(1.12); } 62% { transform: translate(calc(var(--dir) * 96px), 12px) scale(1.05); } 100% { transform: translate(0,0); } }
+  @keyframes mvSpeed { 0% { transform: translate(0,0); } 42% { transform: translate(calc(var(--dir) * 108px), -48px); } 70% { transform: translate(calc(var(--dir) * 112px), -2px); } 100% { transform: translate(0,0); } }
+  @keyframes mvTech { 0% { transform: translate(0,0); } 30% { transform: translate(calc(var(--dir) * 82px), 0) rotate(9deg); } 55% { transform: translate(calc(var(--dir) * 86px), 0) rotate(-11deg); } 78% { transform: translate(calc(var(--dir) * 84px), 0) rotate(6deg); } 100% { transform: translate(0,0); } }
+  @keyframes mvGrit { 0% { transform: translate(0,0); } 18% { transform: translate(calc(var(--dir) * 74px), -2px); } 36% { transform: translate(calc(var(--dir) * 88px), 2px); } 54% { transform: translate(calc(var(--dir) * 72px), -2px); } 72% { transform: translate(calc(var(--dir) * 90px), 2px); } 100% { transform: translate(0,0); } }
+  @keyframes mvChar { 0% { transform: scale(1); } 35% { transform: scale(1.28); box-shadow: 0 0 26px 8px rgba(255,215,94,.75); } 65% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes mvFin { 0% { transform: translate(0,0); } 35% { transform: translate(calc(var(--dir) * 58px), -32px) scale(1.3); } 65% { transform: translate(calc(var(--dir) * 100px), 14px) scale(1.08); } 100% { transform: translate(0,0); } }
+  @keyframes react { 0% { transform: translate(0,0); } 30% { transform: translate(calc(var(--dir) * -20px), 2px) rotate(-5deg); } 60% { transform: translate(calc(var(--dir) * -12px), 0) rotate(3deg); } 100% { transform: translate(0,0); } }
+  @keyframes dodge { 0% { transform: translate(0,0); } 40% { transform: translate(calc(var(--dir) * -14px), -14px); } 100% { transform: translate(0,0); } }
+  @keyframes pop { 0% { transform: rotate(2.5deg) translateY(6px); opacity: .6; } 60% { transform: rotate(-2deg) translateY(-5px); opacity: 1; } 100% { transform: rotate(0deg); opacity: 1; } }
+  .cardbox { position: relative; }
+  .cardbox.stumble { animation: stumble .6s ease-in-out; }
+  @keyframes stumble { 0% { transform: translate(0,0); } 45% { transform: translate(calc(var(--dir) * 132px), 4px) rotate(calc(var(--dir) * 7deg)); } 70% { transform: translate(calc(var(--dir) * 118px), 8px) rotate(calc(var(--dir) * -4deg)); } 100% { transform: translate(0,0); } }
+  .ring.shake { animation: ringShake .45s ease-in-out; }
+  .ring.shakebig { animation: ringShakeBig .6s ease-in-out; }
+  @keyframes ringShake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px, 2px); } 55% { transform: translate(4px, -2px); } 80% { transform: translate(-2px, 1px); } }
+  @keyframes ringShakeBig { 0%,100% { transform: translate(0,0) scale(1); } 20% { transform: translate(-7px, 4px) scale(.995); } 45% { transform: translate(6px, -3px); } 70% { transform: translate(-4px, 2px); } }
+  .impact { position: absolute; left: 50%; top: 32%; width: 78px; height: 78px; margin: -39px 0 0 -39px; background: radial-gradient(circle, #fff6d8 0%, #ffd75e 38%, rgba(255,160,40,.85) 62%, rgba(255,120,30,0) 72%); clip-path: polygon(50% 0%, 61% 32%, 92% 18%, 70% 44%, 100% 50%, 70% 57%, 90% 84%, 60% 66%, 50% 100%, 39% 66%, 9% 85%, 30% 56%, 0% 50%, 30% 43%, 10% 17%, 40% 33%); animation: impactPop .5s ease-out forwards; z-index: 6; pointer-events: none; }
+  @keyframes impactPop { 0% { transform: scale(.2) rotate(0deg); opacity: 0; } 22% { opacity: 1; } 100% { transform: scale(1.55) rotate(42deg); opacity: 0; } }
+  .dmgnum { position: absolute; left: 50%; top: 16%; transform: translateX(-50%); font-size: 27px; font-weight: 900; color: #ffd75e; text-shadow: 0 2px 0 #7a2d12, 0 0 12px rgba(255,160,40,.8); animation: dmgFloat .95s ease-out forwards; z-index: 7; pointer-events: none; white-space: nowrap; }
+  .dmgnum.crit { color: #ff6a55; font-size: 34px; }
+  @keyframes dmgFloat { 0% { opacity: 0; transform: translate(-50%, 8px) scale(.7); } 18% { opacity: 1; transform: translate(-50%, 0) scale(1.18); } 100% { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
+  #koMeter { position: absolute; left: 8%; right: 8%; bottom: 10px; z-index: 6; background: rgba(8,10,18,.9); border: 2px solid #ffd75e; border-radius: 10px; padding: 7px 10px 9px; display: none; }
+  #koMeter.on { display: block; }
+  #koMeter .kolab { display: flex; justify-content: space-between; font-size: 11.5px; letter-spacing: 2px; color: #ffd75e; text-transform: uppercase; margin-bottom: 5px; }
+  #koMeter .kotrack { position: relative; height: 16px; background: #3a2f22; border-radius: 8px; overflow: visible; }
+  #koMeter .kofill { height: 100%; width: 0; background: linear-gradient(90deg, #e3c04a, #58b368); border-radius: 8px; transition: width 1.35s ease-out; }
+  #koMeter .komark { position: absolute; top: -4px; bottom: -4px; width: 3px; background: #ff6b5e; }
+  #koMeter .komark span { position: absolute; top: -15px; left: -14px; font-size: 9.5px; color: #ff6b5e; letter-spacing: 1px; white-space: nowrap; }
+  .flash { position: absolute; left: 0; right: 0; top: 5%; text-align: center; font-size: 21px; letter-spacing: 1px; color: #fff; text-shadow: 0 2px 6px #000; z-index: 4; padding: 0 8px; min-height: 30px; }
+  .flash small { display: block; font-size: 13px; color: #ffd75e; letter-spacing: 2px; }
+  .flash.crit { color: #ff9d5c; } .flash.counter { color: #7ec8e3; } .flash.fin { color: #ff6b5e; } .flash.count { color: #ffd75e; font-size: 30px; }
+  #screen { margin-top: 8px; background: rgba(8,10,18,.92); border: 2px solid #ffd75e; border-radius: 12px; padding: 10px; display: none; }
+  #screen.on { display: block; }
+  #screen .who { text-align: center; font-size: 13px; letter-spacing: 3px; color: #ffd75e; text-transform: uppercase; margin-bottom: 8px; }
+  #screen .who span { color: #f2ead8; }
+  .statgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  @media (max-width: 560px) { .statgrid { grid-template-columns: repeat(3, 1fr); } }
+  .sblock { background: #241b12; border: 1px solid #6d5326; border-radius: 9px; padding: 7px 4px; text-align: center; color: #f2ead8; font-family: inherit; }
+  button.sblock { cursor: pointer; width: 100%; }
+  button.sblock:active { background: #ffd75e; color: #14100a; }
+  .sblock .sn { font-size: 11px; letter-spacing: 1px; color: #b8a888; text-transform: uppercase; }
+  .sblock .sv { font-size: 20px; font-weight: bold; color: #fff; line-height: 1.1; }
+  .sblock .sm { font-size: 12px; color: #9fd48a; }
+  .sblock .sf { font-size: 11px; color: #e06c5a; min-height: 13px; }
+  .sblock .svs { font-size: 10.5px; color: #7d8aa0; margin-top: 2px; }
+  .sblock.combo { border-color: #ffd75e; box-shadow: 0 0 10px rgba(255,215,94,.5); }
+  .sblock.combo .sn { color: #ffd75e; }
+  .sblock .combo-tag { font-size: 9.5px; letter-spacing: 1px; color: #14100a; background: #ffd75e; border-radius: 6px; padding: 0 5px; display: inline-block; margin-top: 2px; }
+  #finBtn { display: none; margin: 9px auto 0; background: #7a1f14; color: #ffd75e; border: 1px solid #ff6b5e; border-radius: 8px; padding: 8px 18px; font-size: 15px; font-family: inherit; letter-spacing: 1px; cursor: pointer; }
+  #finBtn.on { display: block; }
+  .apron { margin-top: 8px; background: #1e150e; border: 1px solid #4a3a20; border-radius: 10px; padding: 8px 10px; }
+  .meter { margin: 5px 0; }
+  .meter .lab { display: flex; justify-content: space-between; font-size: 12.5px; color: #e8ddc4; }
+  .meter .track { height: 14px; background: #3a2f22; border-radius: 7px; overflow: hidden; margin-top: 2px; }
+  .meter .fill { height: 100%; width: 100%; transition: width .7s ease .25s; }
+  .fill.g { background: #58b368; } .fill.y { background: #e3c04a; } .fill.r { background: #d64541; } .fill.d { background: #555; }
+  #pbp { margin-top: 12px; background: #12100a; border: 2px solid #ffd75e; border-radius: 10px; padding: 10px 12px; height: 176px; overflow-y: auto; font-size: 15.5px; line-height: 1.6; }
+  #pbp .plab { font-size: 11px; letter-spacing: 3px; color: #ffd75e; text-transform: uppercase; margin-bottom: 4px; }
+  #pbp div.call { padding: 1px 0; color: #e8ddc4; }
+  #pbp div.call.latest { color: #fff; font-weight: bold; background: rgba(255,215,94,.09); border-left: 3px solid #ffd75e; padding-left: 8px; border-radius: 4px; }
+  #pbp div.call.big { color: #ffd75e; font-weight: bold; }
+  #log { margin-top: 12px; background: #14100b; border: 1px solid #4a3a20; border-radius: 10px; padding: 10px 12px; height: 190px; overflow-y: auto; font-size: 13.5px; line-height: 1.5; }
+  #log .llab { font-size: 11px; letter-spacing: 3px; color: #7d8aa0; text-transform: uppercase; margin-bottom: 4px; }
+  #log div { padding: 1px 0; border-bottom: 1px dotted #26232f; }
+  #log .ko { color: #ffd75e; } #log .ct { color: #7ec8e3; } #log .fn { color: #ff9d8a; } #log .rs { color: #fff; font-weight: bold; }
+  .rules { margin-top: 10px; font-size: 12.5px; color: #b8a888; line-height: 1.55; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>THE GUILD HALL</h1>
+    <div class="promo">Dog Park Games presents</div>
+    <div class="bout">You play Kael the Wall · showcase builds set by hand for the demo · Watch mode plays the duel itself for testing</div>
+  </header>
+  <div class="controls">
+    <button id="btnMode">Mode: PLAY</button>
+    <button id="btnPause" style="display:none">Pause</button>
+    <button id="btnStep" style="display:none">Step</button>
+    <button id="btnSpeed" style="display:none">Speed 1x</button>
+    <button id="btnNew">New Duel</button>
+    <span class="round" id="roundLab">ROUND 0</span>
+  </div>
+  <div id="prompt"></div>
+  <div class="ring" id="ring">
+    <div class="flash" id="flash"></div>
+    <div class="ringcards">
+      <div class="cardbox" id="boxA" style="--dir:1">
+        <div class="card" id="cardA">
+          <div class="face front" id="frontA"></div>
+          <div class="face back" id="backA"></div>
+        </div>
+        <div class="winner-stamp" id="stampA">WINNER</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="cardbox" id="boxB" style="--dir:-1">
+        <div class="card" id="cardB">
+          <div class="face front" id="frontB"></div>
+          <div class="face back" id="backB"></div>
+        </div>
+        <div class="winner-stamp" id="stampB">WINNER</div>
+      </div>
+    </div>
+    <div id="koMeter"><div class="kolab"><span id="koName">Last stand</span><span id="koNums"></span></div><div class="kotrack"><div class="kofill" id="koFill"></div><div class="komark" id="koMark"><span>RISE</span></div></div></div>
+  </div>
+  <div id="screen"></div>
+  <div class="apron" id="apron"></div>
+  <div id="pbp"><div class="plab">The Chronicle</div></div>
+  <div id="log"><div class="llab">The Book · official math</div></div>
+  <div id="recordbar" style="margin-top:10px;text-align:center;font-size:14px;color:#ffd75e;letter-spacing:1px"></div>
+  <div class="rules">How it plays: the cards are regular playing card size and they duel on the hall floor. The Chronicle under the floor calls every action in plain words, including what shape the hero who got hit is in. On your turn, tap your card to flip it: the back carries the tale of the tape, live tracking, and the dice tray. Your action buttons sit underneath, with the number each move has to beat, and the cards perform the move you pick: Might strikes, Agility dashes, Arcana hexes, Grit brawls, Charm taunts. Hits land with a burst and the damage floats off the hero it hit. When a hero is down, the last stand meter races the count: the fill is the rising roll, the red line is the number to cross, and rising puts the hero back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Yellow or Red meter unlocks the Signature. At zero the count starts and the Last Stand Number decides. Desperation: at Red health a hero's Grit runs +1 (tagged DESPERATE on the card), and a hero who has risen once digs +1 deeper on every later count, against the +3 the count itself climbs. Watch mode plays both sides by itself. Demo builds are set by hand; in the full game, hero builds roll random at the mint and lock into the registry.</div>
+</div>
+<script>
+"use strict";
+/* GUILD HALL duel engine: the MAIN EVENT dice core in a fantasy skin. Tuned rules, action-at-a-time. Each move resolves into
+   an event list carrying the book lines (math), a play-by-play call, dice tray
+   data, and state snapshots. The controller renders; the engine never touches
+   the page. */
+var STATS = ["Might", "Agility", "Arcana", "Grit", "Charm"];
+var ANSWER = { Might: "Grit", Agility: "Agility", Arcana: "Arcana", Grit: "Agility", Charm: "Grit" };
+var RING = ["Might", "Grit", "Arcana", "Agility", "Charm"];
+var BANDS = [0.25, 0.5, 1.0, 1.5, 2.0];
+var FINNAME = { Might: "THE RECKONING", Agility: "GHOST STEP", Arcana: "STARFALL", Grit: "THE LONG GRIND", Charm: "CENTER STAGE" };
+function d(n) { return 1 + Math.floor(Math.random() * n); }
+function mod(v) { return Math.floor((v - 50) / 10); }
+function ratio(margin) {
+  if (margin >= 25) return [2.0, "devastating"];
+  if (margin >= 10) return [1.5, "super effective"];
+  if (margin <= -25) return [0.25, "hard countered"];
+  if (margin <= -10) return [0.5, "not very effective"];
+  return [1.0, "clean"];
+}
+function bandName(r) { return { "2": "devastating", "1.5": "super effective", "1": "clean", "0.5": "not very effective", "0.25": "hard countered" }[String(r)]; }
+function stepUp(r) { return BANDS[Math.min(BANDS.indexOf(r) + 1, BANDS.length - 1)]; }
+function relation(prev, cur) {
+  if (prev === null) return ["opens", 0, 1];
+  if (cur === prev) return ["Heavy", 0, 2];
+  if (RING[(RING.indexOf(prev) + 1) % 5] === cur) return ["Smooth", 1, 1];
+  if (RING[(RING.indexOf(cur) + 1) % 5] === prev) return ["Clash", -1, 2];
+  return ["Strained", 0, 1];
+}
+function rollBuild(budget) {
+  var s = {}, remaining = budget - 75;
+  STATS.forEach(function (k) { s[k] = 15; });
+  while (remaining > 0) {
+    var k = STATS[Math.floor(Math.random() * 5)];
+    if (s[k] >= 95) continue;
+    var add = Math.min(remaining, 1 + Math.floor(Math.random() * 12), 95 - s[k]);
+    s[k] += add; remaining -= add;
+  }
+  return s;
+}
+function makeW(name, tier, budget, img, mark, fixed) {
+  var w = { name: name, tier: tier, budget: budget, img: img, mark: mark || "", stats: fixed ? fixed.stats : rollBuild(budget), fin: fixed ? fixed.fin : null,
+    energy: {}, konBonus: 0, exposed: false, justCrit: false,
+    step: 0, chain: 0, lastStat: null, readCount: {}, readPatterns: {},
+    hits: 0, misses: 0, damage: 0, crits: 0, finAtt: 0, finLanded: 0,
+    kickouts: 0, counters: 0, payoffs: 0, lastFinRound: -9, minSta: 0, maxDeficit: 0 };
+  STATS.forEach(function (k) { w.energy[k] = 0; });
+  w.maxSta = Math.min(100, Math.round(budget / 3)); /* flat health per tier on the 100 scale: 210->70, 240->80, 270->90, 300->100 */
+  w.sta = w.maxSta; w.minSta = w.maxSta;
+  w.sig = STATS.reduce(function (best, k) { return w.stats[k] > w.stats[best] ? k : best; }, STATS[0]);
+  if (fixed && fixed.sig) w.sig = fixed.sig;
+  if (!w.fin) w.fin = FINNAME[w.sig];
+  w.pattern = STATS.slice().sort(function (x, y) { return w.stats[y] - w.stats[x]; }).slice(0, 3);
+  return w;
+}
+function desperate(w) { return w.sta > 0 && w.sta * 4 <= w.maxSta; }
+function cm(w, stat) { return mod(w.stats[stat]) + Math.max(-3, Math.min(3, w.energy[stat])) + ((stat === "Grit" && desperate(w)) ? 1 : 0); }
+function gainEnergy(w, stat, delta) { w.energy[stat] = Math.max(-3, Math.min(3, w.energy[stat] + delta)); }
+function trackState() {
+  [A, B].forEach(function (w) {
+    var o = otherOf(w), cur = Math.max(w.sta, 0);
+    if (cur < w.minSta) w.minSta = cur;
+    var deficit = Math.max(o.sta, 0) - cur;
+    if (deficit > w.maxDeficit) w.maxDeficit = deficit;
+  });
+}
+function zone(w) {
+  if (w.sta <= 0) return "Down";
+  var p = w.sta / w.maxSta;
+  if (p > 0.5) return "Green";
+  if (p > 0.25) return "Yellow";
+  return "Red";
+}
+var A = null, B = null;
+function snap(w) {
+  var f = {}; STATS.forEach(function (k) { f[k] = w.energy[k]; });
+  return { sta: w.sta, maxSta: w.maxSta, energy: f, hits: w.hits, misses: w.misses,
+    damage: w.damage, crits: w.crits, counters: w.counters, payoffs: w.payoffs,
+    finAtt: w.finAtt, finLanded: w.finLanded, kickouts: w.kickouts,
+    kon: 10 + w.konBonus, zone: zone(w) };
+}
+function pushEv(out, e) { e.snapA = snap(A); e.snapB = snap(B); out.push(e); }
+function tray(side, big, text) { var t = {}; t[side] = { big: big, text: text }; return t; }
+function sideOf(w) { return w === A ? "A" : "B"; }
+function otherOf(w) { return w === A ? B : A; }
+/* commentary */
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function statePhrase(w) {
+  if (w.sta <= 0) return "";
+  var p = w.sta / w.maxSta;
+  if (p <= 0.25) return pick([" " + w.name + " is in the red and reeling.", " " + w.name + " is barely upright, deep in the red."]);
+  if (p <= 0.5) return pick([" " + w.name + " is rocked, down into the yellow.", " " + w.name + " is hurt, yellow on the meter."]);
+  if (p <= 0.75) return " " + w.name + " felt that one.";
+  return " " + w.name + " is still standing tall.";
+}
+function callHit(att, stat, dmg, rname) {
+  var base = pick([
+    att.name + " throws the " + stat + " and it lands for " + dmg + ".",
+    att.name + " connects with " + stat + ", " + dmg + " damage.",
+    "The " + stat + " finds its mark for " + att.name + ", " + dmg + " on the meter."]);
+  if (rname === "devastating") base += " That one shook the hall.";
+  if (rname === "super effective") base += " Right into the weakness.";
+  if (rname === "not very effective") base += " Glances off. Built to take that.";
+  if (rname === "hard countered") base += " Walked straight into the wall and paid for it anyway.";
+  return base;
+}
+function kickoutMove(w, kind, out) {
+  var overshoot = -w.sta;
+  var kon = { normal: 10, finisher: 14, crit_finisher: 16, full_counter: 14, counter: 10 }[kind];
+  if (overshoot >= 25) kon += 2;
+  kon += w.konBonus;
+  var side = sideOf(w);
+  var desp = w.konBonus > 0 ? 1 : 0;
+  var kroll = d(20), ktot = kroll + mod(w.stats.Grit) + desp;
+  var koMeter = { name: w.name, fill: Math.min(100, Math.round(100 * ktot / (kon * 1.25))), mark: Math.round(100 * kon / (kon * 1.25)), nums: "rolled " + ktot + " · needs " + kon };
+  pushEv(out, { type: "count", dur: 1600, flash: "THE COUNT", small: w.name + " is down", cls: "count", koMeter: koMeter,
+    pbp: w.name + " is down. Watch the last stand meter: the fill has to cross the line before the count of three.",
+    lines: [{ t: "THE COUNT · " + w.name + " needs " + kon + " to rise", c: "ko" }] });
+  var tr = tray(side, "d20: " + kroll, "Last stand roll: " + kroll + " + Grit " + (mod(w.stats.Grit) >= 0 ? "+" : "") + mod(w.stats.Grit) + (desp ? " + 1 DESPERATION" : "") + " = " + ktot + " · needed " + kon);
+  if (ktot >= kon) {
+    w.kickouts += 1; w.sta = Math.max(4, Math.ceil(w.maxSta * 0.25)); w.konBonus += 3;
+    pushEv(out, { type: "kickout", popSide: side, dur: 1500, flash: "RISES AT TWO", small: w.name + " back up at " + w.sta + " health · next Last Stand Number " + (10 + w.konBonus), cls: "count", tray: tr,
+      pbp: "One, two, and " + w.name + " RISES. Back up at " + w.sta + " health, and the next count will be harder.",
+      lines: [{ t: "LAST STAND · " + w.name + " rolls " + ktot + " against " + kon + " · RISES · back up at " + w.sta + " Health (quarter health)", c: "ko" }] });
+    return false;
+  }
+  pushEv(out, { type: "threecount", dur: 1800, flash: "CANNOT RISE", small: w.name + " stays down", cls: "fin", tray: tr, over: true, loser: side,
+    pbp: "One, two, THREE. " + w.name + " cannot rise. That is the duel.",
+    lines: [{ t: "THE COUNT · " + w.name + " rolls " + ktot + " against " + kon + " · NO · CANNOT RISE", c: "ko" }] });
+  return true;
+}
+function defenseRoll(att, dfd, atkStat, isPattern) {
+  var ans = ANSWER[atkStat];
+  var rd = d(20);
+  var total = rd + cm(dfd, ans), notes = [];
+  if (dfd.exposed) { total -= 2; notes.push("exposed -2"); }
+  if (isPattern && dfd.readPatterns[att.name]) { total += 2; notes.push("read +2"); }
+  return { ans: ans, rd: rd, total: total, note: notes.length ? " (" + notes.join(", ") + ")" : "" };
+}
+/* One attack with a chosen stat. Following the printed pattern step runs the
+   combo (transitions, payoff); any other stat is a freelance shot: clean
+   numbers, no bonus, and the combo is lost. */
+function attackMove(att, stat, rnd) {
+  var out = [], dfd = otherOf(att);
+  var onPattern = stat === att.pattern[att.step];
+  var rel = onPattern ? relation(att.lastStat, stat) : ["freelance", 0, 1];
+  var relName = rel[0], relMod = rel[1], fatCost = rel[2];
+  var payoff = onPattern && att.step === 2 && att.chain >= 2;
+  if (payoff) att.payoffs += 1;
+  var dr = defenseRoll(att, dfd, stat, onPattern);
+  var ra = d(20), m = cm(att, stat);
+  var atkTotal = ra + m + 2 + relMod + (payoff ? 2 : 0);
+  var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
+  if (payoff) { r = stepUp(r); rname = bandName(r); }
+  var crit = ra === 20, whiff = ra === 1;
+  var hit = crit || (!whiff && atkTotal > dr.total);
+  att.lastStat = stat;
+  var aSide = sideOf(att), dSide = sideOf(dfd);
+  var tr = Object.assign(
+    tray(aSide, "d20: " + ra, att.name + " " + stat + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2" + (relMod ? " " + (relMod > 0 ? "+" : "") + relMod + " " + relName : "") + (payoff ? " + 2 PAYOFF" : "") + " = " + atkTotal),
+    tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note));
+  if (!hit) {
+    att.misses += 1;
+    att.justCrit = false;
+    if (whiff) { att.exposed = true; gainEnergy(att, stat, -1); }
+    var heldStep = att.step;
+    if (onPattern) { att.step = 0; att.chain = 0; }
+    var lines = [{ t: "R" + rnd + " · " + att.name + " [" + stat + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (whiff ? "WHIFF" : "HELD") + (onPattern ? " · pattern breaks" : " · freelance"), c: "" }];
+    var pbp = whiff ? att.name + " swings at air with the " + stat + ". Left wide open."
+      : dfd.name + " shuts down the " + stat + "." + (onPattern ? " The combo is broken." : "");
+    var readNow = false;
+    if (onPattern) {
+      var key = att.name + ":" + heldStep;
+      dfd.readCount[key] = (dfd.readCount[key] || 0) + 1;
+      if (dfd.readCount[key] >= 2 && !dfd.readPatterns[att.name]) { dfd.readPatterns[att.name] = true; readNow = true; }
+    }
+    var cneed = 16 + cm(att, stat) - (payoff ? 4 : 0);
+    var cdie = d(20);
+    var cd = cdie + cm(dfd, dr.ans);
+    var full = cdie === 20;
+    var countered = cd >= cneed;
+    tr[dSide] = { big: "d20: " + dr.rd, text: dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note + " · counter check: d20 " + cdie + " + " + dr.ans + " MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + cd + " · needs " + cneed + " (16 + " + att.name + " " + stat + " MOD " + (cm(att, stat) >= 0 ? "+" : "") + cm(att, stat) + (payoff ? " − 4 payoff" : "") + ")" };
+    lines[0].t += " · counter check " + cd + " vs " + cneed + "+" + (countered ? " · COUNTERED" : " · no counter");
+    if (countered) {
+      dfd.counters += 1;
+      var cr = ratio(dfd.stats[dr.ans] - att.stats[ANSWER[dr.ans]])[0];
+      var cbase = (full ? d(8) + d(8) + d(8) : d(8) + d(8)) + 2 * cm(dfd, dr.ans);
+      var cdmg = Math.max(full ? 1 : 0, Math.floor(cbase * cr));
+      dfd.damage += cdmg;
+      gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1);
+      var beforeC = att.sta; att.sta -= cdmg;
+      trackState();
+      if (full) att.exposed = true;
+      lines.push({ t: "COUNTER · " + (full ? "FULL · " : "") + dfd.name + " fires back with " + dr.ans + ": " + cbase + " x" + cr + " = " + cdmg + " · " + att.name + " meter " + beforeC + " > " + Math.max(att.sta, 0) + " (" + zone(att) + ") · energy: " + dr.ans + " +1 to " + dfd.name + ", " + stat + " -1 to " + att.name, c: "ct" });
+      pushEv(out, { type: "counter", move: dr.ans, dur: 1300, flash: full ? "FULL COUNTER" : "COUNTER", small: dfd.name + " hits back for " + cdmg, cls: "counter", lines: lines, tray: tr, atkSide: dSide,
+        pbp: "And " + dfd.name + " answers back, a " + (full ? "full counter" : "counter") + " with the " + dr.ans + " for " + cdmg + "." + statePhrase(att) });
+      if (readNow) pushEv(out, { type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 vs " + att.name, cls: "", pbp: dfd.name + " has read the pattern, and is waiting on it now.", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
+      if (att.sta <= 0) { kickoutMove(att, full ? "full_counter" : "counter", out); return out; }
+      return out;
+    }
+    pushEv(out, { type: "held", move: stat, dur: 1000, flash: whiff ? "WHIFF" : "HELD", small: dfd.name + " answers " + dr.ans, cls: "", lines: lines, tray: tr, atkSide: aSide, pbp: pbp });
+    if (readNow) pushEv(out, { type: "info", dur: 800, flash: "PATTERN READ", small: dfd.name + " +2 vs " + att.name, cls: "", pbp: dfd.name + " has read the pattern, and is waiting on it now.", lines: [{ t: dfd.name + " HAS READ " + att.name + "'S PATTERN · +2 defense against it", c: "" }] });
+    return out;
+  }
+  att.hits += 1;
+  var dice = [d(8), d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); }
+  var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
+  var dmg = Math.max(1, Math.floor(base * r));
+  att.damage += dmg;
+  if (crit) att.crits += 1;
+  gainEnergy(att, stat, 1);
+  att.justCrit = crit;
+  var before = dfd.sta; dfd.sta -= dmg;
+  trackState();
+  var call = payoff ? "The payoff. " + att.name + " completes the combo and the " + stat + " lands for " + dmg + "." : callHit(att, stat, dmg, rname);
+  if (crit) call = "CRITICAL. " + call;
+  pushEv(out, { type: "hit", move: stat, dur: 1200, flash: (crit ? "CRITICAL HIT" : (payoff ? "PAYOFF" : "HIT")) + " · " + dmg, small: att.name + " " + stat + " · " + rname + " x" + r, cls: crit ? "crit" : "", tray: tr, atkSide: aSide, pbp: call + statePhrase(dfd),
+    lines: [{ t: "R" + rnd + " · " + att.name + " [" + stat + (payoff ? " PAYOFF" : "") + "] rolls " + atkTotal + " · " + dfd.name + " answers " + dr.ans + " " + dr.total + dr.note + " · " + (crit ? "CRIT " : "") + "HIT · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ") · " + stat + " energy +1 (" + att.name + " now " + (att.energy[stat] >= 0 ? "+" : "") + att.energy[stat] + ")", c: crit ? "fn" : "" }] });
+  if (onPattern) {
+    att.chain += 1;
+    if (att.step === 2) { att.step = 0; att.chain = 0; } else { att.step += 1; }
+  } else { att.chain = 0; att.step = 0; }
+  if (dfd.sta <= 0) kickoutMove(dfd, "normal", out);
+  return out;
+}
+function finisherMove(att, rnd) {
+  var out = [], dfd = otherOf(att);
+  att.finAtt += 1; att.lastFinRound = rnd;
+  var stat = att.sig;
+  var dr = defenseRoll(att, dfd, stat, false);
+  var ra = d(20), m = cm(att, stat);
+  var atkTotal = ra + m + 2;
+  var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
+  var crit = ra === 20, whiff = ra === 1;
+  var landed = crit || (!whiff && atkTotal >= dr.total + 4);
+  att.lastStat = stat; att.step = 0; att.chain = 0;
+  var aSide = sideOf(att), dSide = sideOf(dfd);
+  var tr = Object.assign(
+    tray(aSide, "d20: " + ra, "SIGNATURE " + att.fin + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2 = " + atkTotal + " · needed " + (dr.total + 4) + "+"),
+    tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": total " + dr.total));
+  if (!landed) {
+    att.misses += 1; gainEnergy(att, stat, -1); att.exposed = true; att.justCrit = false;
+    pushEv(out, { type: "finmiss", move: "finisher", dur: 1300, flash: "SIGNATURE SLIPS", small: att.name + " is exposed", cls: "fin", tray: tr, atkSide: aSide,
+      pbp: att.name + " goes for " + att.fin + " and it slips. Left wide open.",
+      lines: [{ t: "R" + rnd + " · SIGNATURE · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · needed +4 · SLIPS IT · exposed", c: "fn" }] });
+    return out;
+  }
+  att.hits += 1; att.finLanded += 1;
+  var dice = [d(8), d(8), d(8), d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); }
+  var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
+  var dmg = Math.max(1, Math.floor(base * r));
+  att.damage += dmg;
+  if (crit) att.crits += 1;
+  gainEnergy(att, stat, 1);
+  att.justCrit = crit;
+  var before = dfd.sta; dfd.sta -= dmg;
+  trackState();
+  pushEv(out, { type: "finisher", move: "finisher", dur: 1450, flash: att.fin, small: att.name + " lands it for " + dmg, cls: "fin", tray: tr, atkSide: aSide,
+    pbp: "Here it comes. " + att.fin + ". " + att.name + " lands the signature for " + dmg + "." + statePhrase(dfd),
+    lines: [{ t: "R" + rnd + " · SIGNATURE · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · LANDS · dmg " + base + " x" + r + " (" + rname + ") = " + dmg + " · " + dfd.name + " meter " + before + " > " + Math.max(dfd.sta, 0) + " (" + zone(dfd) + ")", c: "fn" }] });
+  if (dfd.sta <= 0) kickoutMove(dfd, crit ? "crit_finisher" : "finisher", out);
+  return out;
+}
+function finisherUnlocked(att) {
+  var dfd = otherOf(att);
+  return zone(dfd) === "Yellow" || zone(dfd) === "Red" || att.justCrit;
+}
+function cpuChoose(att, rnd) {
+  var dfd = otherOf(att);
+  if (zone(dfd) === "Red" && att.finAtt < 2 && rnd - att.lastFinRound > 1) return { kind: "finisher" };
+  return { kind: "attack", stat: att.pattern[att.step] };
+}
+function gradePoints(w, won) { return (won ? 3 : 0) + w.finLanded * 2 + w.kickouts * 2 + w.crits; }
+</script>
+<script>
+"use strict";
+/* Controller: turns, flips, the broadcast screen, play-by-play, watch mode. */
+function $(id) { return document.getElementById(id); }
+var MOVENAME = { Might: "Strike", Agility: "Dash", Arcana: "Hex", Grit: "Brawl", Charm: "Taunt" };
+var mode = "play", round = 0, order = [], turnPos = 0, phase = "idle";
+var speed = 1, watchPlaying = false, parked = null, singleStep = false;
+var matchOver = false, winnerSide = null, curAtt = null, evList = [], evIdx = 0, evDone = null, gen = 0, evGen = 0;
+var lastTray = { A: null, B: null };
+
+function statRows(w, nrg, desp) {
+  return STATS.map(function (k) {
+    var e = nrg[k], m = mod(w.stats[k]) + Math.max(-3, Math.min(3, e)) + ((k === "Grit" && desp) ? 1 : 0);
+    return '<div class="stat"><span class="nm">' + k + '</span><span class="vl">' + w.stats[k] + '</span>' +
+      '<span class="bar"><i style="width:' + w.stats[k] + '%"></i></span>' +
+      '<span class="md">' + (m >= 0 ? "+" : "") + m + '</span>' +
+      '<span class="ft' + (e > 0 ? " up" : "") + '">' + (e > 0 ? "▲".repeat(Math.min(e, 3)) : e < 0 ? "▼".repeat(Math.min(-e, 3)) : "") + '</span>' + (k === "Grit" && desp ? '<span class="tag open">DESPERATE</span>' : "") + '</div>';
+  }).join("");
+}
+function frontHTML(w, selfSnap, oppSnap) {
+  var unlocked = oppSnap.zone === "Yellow" || oppSnap.zone === "Red";
+  var desp = selfSnap.sta > 0 && selfSnap.sta * 4 <= selfSnap.maxSta;
+  var metal = "wood";
+  return '<img class="art" src="' + w.img + '" alt="' + w.name + '">' + (w.mark ? '<img class="mark" src="' + w.mark + '" alt="trademark">' : "") + '<div class="body">' +
+    '<div class="namebanner ' + metal + '"><h2>' + w.name + '</h2></div><div class="tier">' + w.tier + " · signature " + w.sig + "</div>" +
+    statRows(w, selfSnap.energy, desp) +
+    '<div class="pat">Pattern<br><b>' + w.pattern.join(" > ") + '</b></div>' +
+    '<div class="fin">Signature: <b>' + w.fin + '</b> <span class="tag ' + (unlocked ? "open" : "locked") + '">' + (unlocked ? "UNLOCKED" : "LOCKED") + "</span></div></div>";
+}
+function backHTML(w, s) {
+  var t = lastTray[sideOf(w)];
+  return "<h2>" + w.name + '</h2><div class="tier">Tale of the tape · tracking · dice</div>' +
+    '<div class="pat">Pattern <b>' + w.pattern.join(" > ") + "</b> · Signature <b>" + w.sig + " " + w.stats[w.sig] + "</b><br>" +
+    "Signature <b>" + w.fin + "</b> · Last Stand Number <b>" + s.kon + "</b><br>" +
+    "Health <b>" + Math.max(s.sta, 0) + " / " + s.maxSta + "</b> · Meter " + s.zone + "<br><br>" +
+    "Tonight: <b>" + s.hits + " hits · " + s.misses + " misses · " + s.damage + " damage</b><br>" +
+    "Counters " + s.counters + " · Payoffs " + s.payoffs + " · Big spots " + s.crits + "<br>" +
+    "Signatures " + s.finLanded + "/" + s.finAtt + " · Last stands " + s.kickouts + "<br><br>" +
+    "Dice tray<br>" + (t ? '<b style="font-size:19px;color:#fff">' + t.big + "</b><br>" + t.text : "No rolls yet.") + "</div>";
+}
+function meterHTML(sA, sB) {
+  function row(s, w) {
+    var pct = Math.max(0, Math.round(100 * s.sta / s.maxSta));
+    var cls = s.zone === "Green" ? "g" : s.zone === "Yellow" ? "y" : s.zone === "Red" ? "r" : "d";
+    return '<div class="meter"><div class="lab"><span>' + w.name + '</span><span>' + Math.max(s.sta, 0) + " / " + s.maxSta + " · " + s.zone + '</span></div><div class="track"><div class="fill ' + cls + '" style="width:' + pct + '%"></div></div></div>';
+  }
+  return row(sA, A) + row(sB, B);
+}
+function renderAll(sA, sB) {
+  $("frontA").innerHTML = frontHTML(A, sA, sB);
+  $("frontB").innerHTML = frontHTML(B, sB, sA);
+  $("backA").innerHTML = backHTML(A, sA);
+  $("backB").innerHTML = backHTML(B, sB);
+  $("apron").innerHTML = meterHTML(sA, sB);
+  $("boxA").classList.toggle("down", sA.sta <= 0);
+  $("boxB").classList.toggle("down", sB.sta <= 0);
+}
+function bookLine(text, cls) {
+  var log = $("log"), div = document.createElement("div");
+  if (cls) div.className = cls;
+  div.textContent = text;
+  log.appendChild(div); log.scrollTop = log.scrollHeight;
+}
+function pbpLine(text, big) {
+  var box = $("pbp");
+  var prev = box.querySelector(".latest"); if (prev) prev.classList.remove("latest");
+  var div = document.createElement("div");
+  div.className = "call latest" + (big ? " big" : "");
+  div.textContent = text;
+  box.appendChild(div); box.scrollTop = box.scrollHeight;
+}
+function setPrompt(t) { $("prompt").textContent = t; }
+function renderEvent(e) {
+  var flash = $("flash");
+  flash.innerHTML = (e.flash || "") + (e.small ? "<small>" + e.small + "</small>" : "");
+  flash.className = "flash " + (e.cls || "");
+  if (e.tray) ["A", "B"].forEach(function (s) { if (e.tray[s]) lastTray[s] = e.tray[s]; });
+  (e.lines || []).forEach(function (ln) { bookLine(ln.t, ln.c); });
+  if (e.pbp) pbpLine(e.pbp, e.type === "count" || e.type === "kickout" || e.type === "threecount" || e.type === "finisher");
+  renderAll(e.snapA, e.snapB);
+  if (e.round) $("roundLab").textContent = "ROUND " + e.round;
+  if (e.koMeter) {
+    $("koName").textContent = "Last stand · " + e.koMeter.name;
+    $("koNums").textContent = e.koMeter.nums;
+    $("koMark").style.left = e.koMeter.mark + "%";
+    var koFill = $("koFill"); koFill.style.width = "0";
+    $("koMeter").classList.add("on");
+    requestAnimationFrame(function () { requestAnimationFrame(function () { koFill.style.width = e.koMeter.fill + "%"; }); });
+  } else {
+    $("koMeter").classList.remove("on");
+  }
+  if (e.type === "kickout" && e.popSide) {
+    var popTok = $("box" + e.popSide);
+    popTok.classList.add("pop");
+    setTimeout(function () { popTok.classList.remove("pop"); }, 620);
+  }
+  if (e.atkSide && e.move) {
+    var atkTok = $("box" + e.atkSide), defTok = $("box" + (e.atkSide === "A" ? "B" : "A"));
+    var mvCls = e.move === "finisher" ? "mv-fin" : "mv-" + e.move.toLowerCase();
+    atkTok.classList.add(mvCls);
+    if (e.type === "hit" || e.type === "finisher" || e.type === "counter") defTok.classList.add("react");
+    if (e.type === "held" || e.type === "finmiss") defTok.classList.add("dodge");
+    if (e.flash === "WHIFF" || e.type === "finmiss") atkTok.classList.add("stumble");
+    setTimeout(function () { atkTok.classList.remove(mvCls, "stumble"); defTok.classList.remove("react", "dodge"); }, 880);
+    var dmgN = 0;
+    if (e.type === "hit") { var mm = /\u00b7\s*(\d+)\s*$/.exec(e.flash || ""); if (mm) dmgN = +mm[1]; }
+    if ((e.type === "finisher" || e.type === "counter") && e.small) { var m2 = /for\s+(\d+)/.exec(e.small); if (m2) dmgN = +m2[1]; }
+    if (dmgN > 0) {
+      var big = e.cls === "crit" || e.cls === "fin" || (e.flash || "").indexOf("FULL") >= 0;
+      var defBox = defTok, ringEl = atkTok.parentElement, dn = dmgN, isBig = big;
+      setTimeout(function () { impactFX(defBox, ringEl, dn, isBig); }, 350 / speed);
+    }
+  }
+}
+/* impact feel: burst, floating damage, ring shake, timed to the strike */
+function impactFX(box, ringEl, dmg, big) {
+  var burst = document.createElement("div"); burst.className = "impact"; box.appendChild(burst);
+  var num = document.createElement("div"); num.className = "dmgnum" + (big ? " crit" : ""); num.textContent = "-" + dmg; box.appendChild(num);
+  if (ringEl) { var sh = big ? "shakebig" : "shake"; ringEl.classList.add(sh); setTimeout(function () { ringEl.classList.remove(sh); }, 680); }
+  setTimeout(function () { burst.remove(); num.remove(); }, 1000);
+}
+/* broadcast screen: the active hero's stats, distributed on the floor */
+function showScreen(att, interactive) {
+  var dfd = otherOf(att), scr = $("screen");
+  var blocks = STATS.map(function (k) {
+    var isCombo = att.pattern[att.step] === k;
+    var m = cm(att, k);
+    var inner = '<div class="sn">' + k + ' · ' + MOVENAME[k] + '</div><div class="sv">' + att.stats[k] + '</div>' +
+      '<div class="sm">MOD ' + (m >= 0 ? "+" : "") + m + '</div>' +
+      '<div class="sf"' + (att.energy[k] > 0 ? ' style="color:#9fd48a"' : "") + '>' + (att.energy[k] !== 0 ? (att.energy[k] > 0 ? "+" : "") + att.energy[k] + " energy" : "") + '</div>' +
+      '<div class="svs">vs his ' + ANSWER[k] + " " + dfd.stats[ANSWER[k]] + "</div>" +
+      (isCombo ? '<span class="combo-tag">COMBO STEP</span>' : "");
+    if (interactive) return '<button class="sblock' + (isCombo ? " combo" : "") + '" data-stat="' + k + '">' + inner + "</button>";
+    return '<div class="sblock' + (isCombo ? " combo" : "") + '">' + inner + "</div>";
+  }).join("");
+  var fin = "";
+  if (finisherUnlocked(att)) fin = '<button id="finBtn" class="on">SIGNATURE · ' + att.fin + "</button>";
+  else if (interactive) fin = '<div style="text-align:center;font-size:12px;color:#b8a888;margin-top:8px">Signature locked · drop their meter to Yellow or land a crit</div>';
+  scr.innerHTML = '<div class="who">On the screen · <span>' + att.name + "</span>" + (interactive ? " · pick your move" : " · moving") + '</div><div class="statgrid">' + blocks + "</div>" + fin;
+  scr.classList.add("on");
+  if (interactive) {
+    scr.querySelectorAll("button.sblock").forEach(function (b) {
+      b.addEventListener("click", function () { chooseMove({ kind: "attack", stat: b.getAttribute("data-stat") }); });
+    });
+    var fb = $("finBtn");
+    if (fb) fb.addEventListener("click", function () { chooseMove({ kind: "finisher" }); });
+  }
+}
+function hideScreen() { $("screen").classList.remove("on"); $("screen").innerHTML = ""; }
+function flipCard(w) { $("card" + sideOf(w)).classList.add("flipped"); }
+function unflipAll() { $("cardA").classList.remove("flipped"); $("cardB").classList.remove("flipped"); $("boxA").classList.remove("turnpulse"); $("boxB").classList.remove("turnpulse"); }
+/* event playback with a watch-mode gate */
+function gateOpen() { return mode !== "watch" || watchPlaying || singleStep; }
+function playEvents(list, done) {
+  evList = list; evIdx = 0; evDone = done; evGen = gen;
+  advanceEvent();
+}
+function advanceEvent() {
+  if (evGen !== gen) return;
+  if (evIdx >= evList.length) { var d = evDone; evDone = null; if (d) d(); return; }
+  if (!gateOpen()) { parked = advanceEvent; return; }
+  singleStep = false;
+  var e = evList[evIdx]; evIdx += 1;
+  e.round = round;
+  renderEvent(e);
+  setTimeout(advanceEvent, e.dur / speed);
+}
+/* turn flow */
+function newMatch() {
+  gen += 1;
+  parked = null; singleStep = false; evList = []; evDone = null;
+  A = makeW("KAEL THE WALL", "Fighter", 270, "kael-wall.webp", "", { stats: { Might: 76, Agility: 36, Arcana: 24, Grit: 82, Charm: 52 }, sig: "Might", fin: "DOOR SLAM" });
+  B = makeW("VESPER LUME", "Mage", 270, "vesper-lume.webp", "", { stats: { Might: 30, Agility: 52, Arcana: 92, Grit: 56, Charm: 40 }, sig: "Arcana", fin: "THE LAST CANDLE" });
+  matchOver = false; winnerSide = null; round = 0; phase = "idle";
+  $("log").innerHTML = '<div class="llab">The Book · official math</div>';
+  $("pbp").innerHTML = '<div class="plab">The Chronicle</div>';
+  $("stampA").style.display = "none"; $("stampB").style.display = "none";
+  lastTray = { A: null, B: null };
+  $("flash").innerHTML = "";
+  unflipAll(); hideScreen();
+  $("koMeter").classList.remove("on"); $("koFill").style.width = "0";
+  renderAll(snap(A), snap(B));
+  $("roundLab").textContent = "ROUND 0";
+  bookLine(A.name + " · " + A.tier + " · " + STATS.map(function (k) { return k + " " + A.stats[k]; }).join(" · ") + " · Health " + A.maxSta + " · pattern " + A.pattern.join(" > "));
+  bookLine(B.name + " · " + B.tier + " · " + STATS.map(function (k) { return k + " " + B.stats[k]; }).join(" · ") + " · Health " + B.maxSta + " · pattern " + B.pattern.join(" > "));
+  pbpLine("The herald is ready. Kael the Wall against Vesper Lume, the door against the candle, and the dice have already decided what kind of heroes they are tonight.", true);
+  setPrompt(mode === "play" ? "You are Kael. Watch for your turn." : "Watch mode · the duel plays itself.");
+  var g0 = gen; setTimeout(function () { if (g0 === gen) nextRound(); }, 900);
+}
+function nextRound() {
+  if (matchOver) return;
+  round += 1;
+  if (round > 12) { decideWinner(); return; }
+  $("roundLab").textContent = "ROUND " + round;
+  var ia = d(20) + cm(A, "Agility"), ib = d(20) + cm(B, "Agility");
+  order = ia >= ib ? [A, B] : [B, A];
+  bookLine("R" + round + " · initiative: Kael " + ia + ", Vesper " + ib + " · " + order[0].name + " moves first");
+  pbpLine("Round " + round + ". " + order[0].name + " gets the jump.", false);
+  turnPos = 0;
+  var g1 = gen; setTimeout(function () { if (g1 === gen) startTurn(); }, 500 / speed);
+}
+function startTurn() {
+  if (matchOver) return;
+  curAtt = order[turnPos];
+  var dfd = otherOf(curAtt);
+  if (curAtt.sta <= 0 || dfd.sta <= 0) { endTurn(); return; }
+  curAtt.exposed = false;
+  if (mode === "play" && curAtt === A) {
+    phase = "awaitFlip";
+    setPrompt("YOUR MOVE · tap your card to flip it");
+    $("boxA").classList.add("turnpulse");
+    return;
+  }
+  phase = "cpu";
+  setPrompt(curAtt.name + " is moving");
+  var g2 = gen;
+  setTimeout(function () {
+    if (g2 !== gen) return;
+    flipCard(curAtt);
+    showScreen(curAtt, false);
+    setTimeout(function () { if (g2 === gen) doMove(cpuChoose(curAtt, round)); }, 750 / speed);
+  }, 550 / speed);
+}
+function chooseMove(move) {
+  if (phase !== "awaitMove") return;
+  phase = "anim";
+  setPrompt("");
+  doMove(move);
+}
+function doMove(move) {
+  phase = "anim";
+  var list = move.kind === "finisher" ? finisherMove(curAtt, round) : attackMove(curAtt, move.stat, round);
+  playEvents(list, endTurn);
+}
+function endTurn() {
+  var overEv = null;
+  for (var i = 0; i < evList.length; i++) if (evList[i].over) overEv = evList[i];
+  unflipAll(); hideScreen();
+  if (overEv) { matchOver = true; winnerSide = overEv.loser === "A" ? "B" : "A"; finishMatch(false); return; }
+  turnPos += 1;
+  var g3 = gen;
+  if (turnPos >= 2) setTimeout(function () { if (g3 === gen) nextRound(); }, 450 / speed);
+  else setTimeout(function () { if (g3 === gen) startTurn(); }, 450 / speed);
+}
+function decideWinner() {
+  matchOver = true;
+  winnerSide = (A.sta / A.maxSta >= B.sta / B.maxSta) ? "A" : "B";
+  finishMatch(true);
+}
+function finishMatch(byDecision) {
+  phase = "over";
+  var W = winnerSide === "A" ? A : B, L = winnerSide === "A" ? B : A;
+  $("stamp" + winnerSide).style.display = "block";
+  renderAll(snap(A), snap(B));
+  var flash = $("flash");
+  flash.innerHTML = W.name + " WINS<small>by " + (byDecision ? "the Book · round limit" : "last count") + " · " + round + " rounds</small>";
+  flash.className = "flash count";
+  bookLine("RESULT · " + W.name + " def. " + L.name + " · " + (byDecision ? "the Book (round limit)" : "last count") + " · " + round + " rounds", "rs");
+  pbpLine(byDecision ? "It goes to the Book at the round limit, and " + W.name + " takes it on health, " + Math.max(W.sta, 0) + " to " + Math.max(L.sta, 0) + "." : W.name + " wins it at the last count in round " + round + ".", true);
+  if (W.maxDeficit > 0) {
+    bookLine("COMEBACK · " + W.name + " was down by as much as " + W.maxDeficit + " (as low as " + W.minSta + " health) and still won", "ko");
+    pbpLine(W.name + " dug out of a " + W.maxDeficit + " point hole to win that. Down to " + W.minSta + " health at the worst of it.", true);
+    saveComebackRecord(W, L);
+  }
+  bookLine("BOOK · " + A.name + ": hits " + A.hits + ", damage " + A.damage + ", crits " + A.crits + ", counters " + A.counters + ", payoffs " + A.payoffs + ", signatures " + A.finLanded + "/" + A.finAtt + ", last stands " + A.kickouts + " · grade +" + gradePoints(A, winnerSide === "A"));
+  bookLine("BOOK · " + B.name + ": hits " + B.hits + ", damage " + B.damage + ", crits " + B.crits + ", counters " + B.counters + ", payoffs " + B.payoffs + ", signatures " + B.finLanded + "/" + B.finAtt + ", last stands " + B.kickouts + " · grade +" + gradePoints(B, winnerSide === "B"));
+  pbpLine(W.name + " takes it " + (byDecision ? "on the Book at the round limit" : "at the last count") + ". The book is written.", true);
+  setPrompt("Duel over · New Duel to run it back");
+}
+function renderRecordBar() {
+  var rec = null;
+  try { rec = JSON.parse(localStorage.getItem("gh_biggest_comeback") || "null"); } catch (err) { rec = null; }
+  $("recordbar").textContent = rec ? "BIGGEST COMEBACK ON RECORD · " + rec.name + " · down " + rec.deficit + " (as low as " + rec.low + " health) vs " + rec.opp : "";
+}
+function saveComebackRecord(W, L) {
+  var rec = null;
+  try { rec = JSON.parse(localStorage.getItem("gh_biggest_comeback") || "null"); } catch (err) { rec = null; }
+  if (!rec || W.maxDeficit > rec.deficit) {
+    try { localStorage.setItem("gh_biggest_comeback", JSON.stringify({ name: W.name, deficit: W.maxDeficit, low: W.minSta, opp: L.name })); } catch (err) {}
+    pbpLine("That is the biggest comeback on record.", true);
+    renderRecordBar();
+  }
+}
+/* controls */
+$("cardA").addEventListener("click", function () {
+  if (phase === "awaitFlip") {
+    phase = "awaitMove";
+    $("boxA").classList.remove("turnpulse");
+    flipCard(A);
+    showScreen(A, true);
+    setPrompt("Your stats are on the screen · tap one to throw it");
+  }
+});
+$("btnNew").addEventListener("click", function () { newMatch(); });
+$("btnMode").addEventListener("click", function () {
+  mode = mode === "play" ? "watch" : "play";
+  this.textContent = "Mode: " + mode.toUpperCase();
+  var show = mode === "watch" ? "" : "none";
+  $("btnPause").style.display = show; $("btnStep").style.display = show; $("btnSpeed").style.display = show;
+  watchPlaying = mode === "watch";
+  $("btnPause").textContent = watchPlaying ? "Pause" : "Watch";
+  newMatch();
+});
+$("btnPause").addEventListener("click", function () {
+  watchPlaying = !watchPlaying;
+  this.textContent = watchPlaying ? "Pause" : "Watch";
+  if (watchPlaying && parked) { var p = parked; parked = null; p(); }
+});
+$("btnStep").addEventListener("click", function () {
+  if (mode !== "watch") return;
+  watchPlaying = false; $("btnPause").textContent = "Watch";
+  singleStep = true;
+  if (parked) { var p = parked; parked = null; p(); }
+});
+$("btnSpeed").addEventListener("click", function () {
+  speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+  this.textContent = "Speed " + speed + "x";
+});
+renderRecordBar();
+newMatch();
+</script>
+</body>
+</html>
