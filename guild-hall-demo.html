@@ -197,8 +197,7 @@
   <div class="apron" id="apron"></div>
   <div id="pbp"><div class="plab">The Chronicle</div></div>
   <div id="log"><div class="llab">The Book · official math</div></div>
-  <div id="recordbar" style="margin-top:10px;text-align:center;font-size:14px;color:#ffd75e;letter-spacing:1px"></div>
-  <div class="rules">How it plays: the cards are regular playing card size and they duel on the hall floor. The Chronicle under the floor calls every action in plain words, including what shape the hero who got hit is in. On your turn, tap your card to flip it: the back carries the tale of the tape, live tracking, and the dice tray. Your action buttons sit underneath, with the number each move has to beat, and the cards perform the move you pick: Might strikes, Agility dashes, Arcana hexes, Grit brawls, Charm taunts. Hits land with a burst and the damage floats off the hero it hit. When a hero is down, the last stand meter races the count: the fill is the rising roll, the red line is the number to cross, and rising puts the hero back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Yellow or Red meter unlocks the Signature. At zero the count starts and the Last Stand Number decides. Desperation: at Red health a hero's Grit runs +1 (tagged DESPERATE on the card), and a hero who has risen once digs +1 deeper on every later count, against the +3 the count itself climbs. Watch mode plays both sides by itself. Demo builds are set by hand; in the full game, hero builds roll random at the mint and lock into the registry.</div>
+    <div class="rules">How it plays: the cards are regular playing card size and they duel on the hall floor. The Chronicle under the floor calls every action in plain words, including what shape the hero who got hit is in. On your turn, tap your card to flip it: the back carries the tale of the tape, live tracking, and the dice tray. Your action buttons sit underneath, with the number each move has to beat, and the cards perform the move you pick: Might strikes, Agility dashes, Arcana hexes, Grit brawls, Charm taunts. Hits land with a burst and the damage floats off the hero it hit. When a hero is down, the last stand meter races the count: the fill is the rising roll, the red line is the number to cross, and rising puts the hero back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Yellow or Red meter unlocks the Signature. At zero the count starts and the Last Stand Number decides. Desperation: at Red health a hero's Grit runs +1 (tagged DESPERATE on the card), and a hero who has risen once digs +1 deeper on every later count, against the +3 the count itself climbs. Watch mode plays both sides by itself. Demo builds are set by hand; in the full game, hero builds roll random at the mint and lock into the registry.</div>
 </div>
 <script>
 "use strict";
@@ -209,18 +208,18 @@
 var STATS = ["Might", "Agility", "Arcana", "Grit", "Charm"];
 var ANSWER = { Might: "Grit", Agility: "Agility", Arcana: "Arcana", Grit: "Agility", Charm: "Grit" };
 var RING = ["Might", "Grit", "Arcana", "Agility", "Charm"];
-var BANDS = [0.25, 0.5, 1.0, 1.5, 2.0];
+var BANDS = [0.25, 0.5, 1.0, 1.25, 1.5];
 var FINNAME = { Might: "THE RECKONING", Agility: "GHOST STEP", Arcana: "STARFALL", Grit: "THE LONG GRIND", Charm: "CENTER STAGE" };
 function d(n) { return 1 + Math.floor(Math.random() * n); }
 function mod(v) { return Math.floor((v - 50) / 10); }
 function ratio(margin) {
-  if (margin >= 25) return [2.0, "devastating"];
-  if (margin >= 10) return [1.5, "super effective"];
+  if (margin >= 25) return [1.5, "devastating"];
+  if (margin >= 10) return [1.25, "super effective"];
   if (margin <= -25) return [0.25, "hard countered"];
   if (margin <= -10) return [0.5, "not very effective"];
   return [1.0, "clean"];
 }
-function bandName(r) { return { "2": "devastating", "1.5": "super effective", "1": "clean", "0.5": "not very effective", "0.25": "hard countered" }[String(r)]; }
+function bandName(r) { return { "1.5": "devastating", "1.25": "super effective", "1": "clean", "0.5": "not very effective", "0.25": "hard countered" }[String(r)]; }
 function stepUp(r) { return BANDS[Math.min(BANDS.indexOf(r) + 1, BANDS.length - 1)]; }
 function relation(prev, cur) {
   if (prev === null) return ["opens", 0, 1];
@@ -279,7 +278,7 @@ function snap(w) {
   return { sta: w.sta, maxSta: w.maxSta, energy: f, hits: w.hits, misses: w.misses,
     damage: w.damage, crits: w.crits, counters: w.counters, payoffs: w.payoffs,
     finAtt: w.finAtt, finLanded: w.finLanded, kickouts: w.kickouts,
-    kon: 10 + w.konBonus, zone: zone(w) };
+    kon: 8 + w.konBonus, zone: zone(w) };
 }
 function pushEv(out, e) { e.snapA = snap(A); e.snapB = snap(B); out.push(e); }
 function tray(side, big, text) { var t = {}; t[side] = { big: big, text: text }; return t; }
@@ -308,7 +307,7 @@ function callHit(att, stat, dmg, rname) {
 }
 function kickoutMove(w, kind, out) {
   var overshoot = -w.sta;
-  var kon = { normal: 10, finisher: 14, crit_finisher: 16, full_counter: 14, counter: 10 }[kind];
+  var kon = { normal: 8, finisher: 12, crit_finisher: 14, full_counter: 12, counter: 8 }[kind];
   if (overshoot >= 25) kon += 2;
   kon += w.konBonus;
   var side = sideOf(w);
@@ -321,7 +320,7 @@ function kickoutMove(w, kind, out) {
   var tr = tray(side, "d20: " + kroll, "Last stand roll: " + kroll + " + Grit " + (mod(w.stats.Grit) >= 0 ? "+" : "") + mod(w.stats.Grit) + (desp ? " + 1 DESPERATION" : "") + " = " + ktot + " · needed " + kon);
   if (ktot >= kon) {
     w.kickouts += 1; w.sta = Math.max(4, Math.ceil(w.maxSta * 0.25)); w.konBonus += 3;
-    pushEv(out, { type: "kickout", popSide: side, dur: 1500, flash: "RISES AT TWO", small: w.name + " back up at " + w.sta + " health · next Last Stand Number " + (10 + w.konBonus), cls: "count", tray: tr,
+    pushEv(out, { type: "kickout", popSide: side, dur: 1500, flash: "RISES AT TWO", small: w.name + " back up at " + w.sta + " health · next Last Stand Number " + (8 + w.konBonus), cls: "count", tray: tr,
       pbp: "One, two, and " + w.name + " RISES. Back up at " + w.sta + " health, and the next count will be harder.",
       lines: [{ t: "LAST STAND · " + w.name + " rolls " + ktot + " against " + kon + " · RISES · back up at " + w.sta + " Health (quarter health)", c: "ko" }] });
     return false;
@@ -405,7 +404,7 @@ function attackMove(att, stat, rnd) {
     return out;
   }
   att.hits += 1;
-  var dice = [d(8), d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); }
+  var dice = [d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); }
   var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
@@ -448,7 +447,7 @@ function finisherMove(att, rnd) {
     return out;
   }
   att.hits += 1; att.finLanded += 1;
-  var dice = [d(8), d(8), d(8), d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); }
+  var dice = [d(8), d(8), d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); dice.push(d(8)); }
   var base = dice.reduce(function (x, y) { return x + y; }, 0) + m;
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
@@ -645,8 +644,8 @@ function advanceEvent() {
 function newMatch() {
   gen += 1;
   parked = null; singleStep = false; evList = []; evDone = null;
-  A = makeW("KAEL THE WALL", "Fighter", 270, "kael-wall.webp", "", { stats: { Might: 76, Agility: 36, Arcana: 24, Grit: 82, Charm: 52 }, sig: "Might", fin: "DOOR SLAM" });
-  B = makeW("VESPER LUME", "Mage", 270, "vesper-lume.webp", "", { stats: { Might: 30, Agility: 52, Arcana: 92, Grit: 56, Charm: 40 }, sig: "Arcana", fin: "THE LAST CANDLE" });
+  A = makeW("KAEL THE WALL", "Fighter", 270, "kael-wall.webp", "", { stats: { Might: 76, Agility: 36, Arcana: 34, Grit: 82, Charm: 42 }, sig: "Might", fin: "DOOR SLAM" });
+  B = makeW("VESPER LUME", "Mage", 270, "vesper-lume.webp", "", { stats: { Might: 30, Agility: 52, Arcana: 88, Grit: 50, Charm: 50 }, sig: "Arcana", fin: "THE LAST CANDLE" });
   matchOver = false; winnerSide = null; round = 0; phase = "idle";
   $("log").innerHTML = '<div class="llab">The Book · official math</div>';
   $("pbp").innerHTML = '<div class="plab">The Chronicle</div>';
@@ -736,26 +735,11 @@ function finishMatch(byDecision) {
   if (W.maxDeficit > 0) {
     bookLine("COMEBACK · " + W.name + " was down by as much as " + W.maxDeficit + " (as low as " + W.minSta + " health) and still won", "ko");
     pbpLine(W.name + " dug out of a " + W.maxDeficit + " point hole to win that. Down to " + W.minSta + " health at the worst of it.", true);
-    saveComebackRecord(W, L);
   }
   bookLine("BOOK · " + A.name + ": hits " + A.hits + ", damage " + A.damage + ", crits " + A.crits + ", counters " + A.counters + ", payoffs " + A.payoffs + ", signatures " + A.finLanded + "/" + A.finAtt + ", last stands " + A.kickouts + " · grade +" + gradePoints(A, winnerSide === "A"));
   bookLine("BOOK · " + B.name + ": hits " + B.hits + ", damage " + B.damage + ", crits " + B.crits + ", counters " + B.counters + ", payoffs " + B.payoffs + ", signatures " + B.finLanded + "/" + B.finAtt + ", last stands " + B.kickouts + " · grade +" + gradePoints(B, winnerSide === "B"));
   pbpLine(W.name + " takes it " + (byDecision ? "on the Book at the round limit" : "at the last count") + ". The book is written.", true);
   setPrompt("Duel over · New Duel to run it back");
-}
-function renderRecordBar() {
-  var rec = null;
-  try { rec = JSON.parse(localStorage.getItem("gh_biggest_comeback") || "null"); } catch (err) { rec = null; }
-  $("recordbar").textContent = rec ? "BIGGEST COMEBACK ON RECORD · " + rec.name + " · down " + rec.deficit + " (as low as " + rec.low + " health) vs " + rec.opp : "";
-}
-function saveComebackRecord(W, L) {
-  var rec = null;
-  try { rec = JSON.parse(localStorage.getItem("gh_biggest_comeback") || "null"); } catch (err) { rec = null; }
-  if (!rec || W.maxDeficit > rec.deficit) {
-    try { localStorage.setItem("gh_biggest_comeback", JSON.stringify({ name: W.name, deficit: W.maxDeficit, low: W.minSta, opp: L.name })); } catch (err) {}
-    pbpLine("That is the biggest comeback on record.", true);
-    renderRecordBar();
-  }
 }
 /* controls */
 $("cardA").addEventListener("click", function () {
@@ -792,7 +776,6 @@ $("btnSpeed").addEventListener("click", function () {
   speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
   this.textContent = "Speed " + speed + "x";
 });
-renderRecordBar();
 newMatch();
 </script>
 </body>
