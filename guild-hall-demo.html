@@ -460,9 +460,10 @@ function finisherMove(att, rnd) {
     tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": total " + dr.total));
   if (!landed) {
     att.misses += 1; gainEnergy(att, stat, -1); att.exposed = true; att.justCrit = false;
+    gainEnergy(dfd, dr.ans, 1);
     pushEv(out, { type: "finmiss", move: "finisher", dur: 1300, flash: "SIGNATURE SLIPS", small: att.name + " is exposed", cls: "fin", tray: tr, atkSide: aSide,
-      pbp: att.name + " goes for " + att.fin + " and it slips. Left wide open.",
-      lines: [{ t: "R" + rnd + " · SIGNATURE · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · needed +4 · SLIPS IT · exposed", c: "fn" }] });
+      pbp: att.name + " goes for " + att.fin + " and it slips. Left wide open. And " + dfd.name + " comes out of it sharper: " + dr.ans + " energy +1 for the card that avoided it.",
+      lines: [{ t: "R" + rnd + " · SIGNATURE · " + att.name + " (" + stat + ") rolls " + atkTotal + " vs defense " + dr.total + " · needed +4 · SLIPS IT · exposed · " + dfd.name + " " + dr.ans + " energy +1 (avoided the signature)", c: "fn" }] });
     return out;
   }
   att.hits += 1; att.finLanded += 1;
