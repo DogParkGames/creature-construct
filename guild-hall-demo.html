@@ -136,6 +136,8 @@
   .sblock.combo { border-color: #ffd75e; box-shadow: 0 0 10px rgba(255,215,94,.5); }
   .sblock.combo .sn { color: #ffd75e; }
   .sblock .combo-tag { font-size: 9.5px; letter-spacing: 1px; color: #14100a; background: #ffd75e; border-radius: 6px; padding: 0 5px; display: inline-block; margin-top: 2px; }
+  .combo-note { margin-top: 8px; border: 1px solid #ffd75e; border-radius: 8px; padding: 7px 9px; font-size: 13px; line-height: 1.5; color: #e8ddc4; background: rgba(255,215,94,.07); text-align: left; }
+  .combo-note b { color: #ffd75e; }
   #finBtn { display: none; margin: 9px auto 0; background: #7a1f14; color: #ffd75e; border: 1px solid #ff6b5e; border-radius: 8px; padding: 8px 18px; font-size: 15px; font-family: inherit; letter-spacing: 1px; cursor: pointer; }
   #finBtn.on { display: block; }
   .apron { margin-top: 8px; background: #1e150e; border: 1px solid #4a3a20; border-radius: 10px; padding: 8px 10px; }
@@ -197,7 +199,7 @@
   <div class="apron" id="apron"></div>
   <div id="pbp"><div class="plab">The Chronicle</div></div>
   <div id="log"><div class="llab">The Book · official math</div></div>
-    <div class="rules">How it plays: the cards are regular playing card size and they duel on the hall floor. The Chronicle under the floor calls every action in plain words, including what shape the hero who got hit is in. On your turn, tap your card to flip it: the back carries the tale of the tape, live tracking, and the dice tray. Your action buttons sit underneath, with the number each move has to beat, and the cards perform the move you pick: Might strikes, Agility dashes, Arcana hexes, Grit brawls, Charm taunts. Hits land with a burst and the damage floats off the hero it hit. When a hero is down, the last stand meter races the count: the fill is the rising roll, the red line is the number to cross, and rising puts the hero back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Gold outline is your combo step: run the pattern for bonuses and the payoff, or freelance any stat and lose the combo. Yellow or Red meter unlocks the Signature. At zero the count starts and the Last Stand Number decides. Desperation: at Red health a hero's Grit runs +1 (tagged DESPERATE on the card), and a hero who has risen once digs +1 deeper on every later count, against the +3 the count itself climbs. Watch mode plays both sides by itself. Demo builds are set by hand; in the full game, hero builds roll random at the mint and lock into the registry.</div>
+    <div class="rules">How it plays: the cards are regular playing card size and they duel on the hall floor. The Chronicle under the floor calls every action in plain words, including what shape the hero who got hit is in. On your turn, tap your card to flip it: the back carries the tale of the tape, live tracking, and the dice tray. Your action buttons sit underneath, with the number each move has to beat, and the cards perform the move you pick: Might strikes, Agility dashes, Arcana hexes, Grit brawls, Charm taunts. Hits land with a burst and the damage floats off the hero it hit. When a hero is down, the last stand meter races the count: the fill is the rising roll, the red line is the number to cross, and rising puts the hero back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Combos: the gold outlined move is the next step of the hero's pattern, their three best stats in order, and the note under the moves always says why it is gold. Throw it to advance the combo: each step rides the Flow Ring (Might, Grit, Arcana, Agility, Charm, and back around) for Smooth +1, Clash -1, or 0. Land the third step in a row for the Payoff: +2 to the roll and damage one band better. Miss on the pattern, or freelance any other stat, and the combo breaks. Yellow or Red meter unlocks the Signature. At zero the count starts and the Last Stand Number decides. Desperation: at Red health a hero's Grit runs +1 (tagged DESPERATE on the card), and a hero who has risen once digs +1 deeper on every later count, against the +3 the count itself climbs. Watch mode plays both sides by itself. Demo builds are set by hand; in the full game, hero builds roll random at the mint and lock into the registry.</div>
 </div>
 <script>
 "use strict";
@@ -611,7 +613,7 @@ function showScreen(att, interactive) {
   var fin = "";
   if (finisherUnlocked(att)) fin = '<button id="finBtn" class="on">SIGNATURE · ' + att.fin + "</button>";
   else if (interactive) fin = '<div style="text-align:center;font-size:12px;color:#b8a888;margin-top:8px">Signature locked · drop their meter to Yellow or land a crit</div>';
-  scr.innerHTML = '<div class="who">On the screen · <span>' + att.name + "</span>" + (interactive ? " · pick your move" : " · moving") + '</div><div class="statgrid">' + blocks + "</div>" + fin;
+  scr.innerHTML = '<div class="who">On the screen · <span>' + att.name + "</span>" + (interactive ? " · pick your move" : " · moving") + '</div><div class="statgrid">' + blocks + "</div>" + comboNoteHTML(att) + fin;
   scr.classList.add("on");
   if (interactive) {
     scr.querySelectorAll("button.sblock").forEach(function (b) {
@@ -620,6 +622,19 @@ function showScreen(att, interactive) {
     var fb = $("finBtn");
     if (fb) fb.addEventListener("click", function () { chooseMove({ kind: "finisher" }); });
   }
+}
+function comboNoteHTML(att) {
+  var next = att.pattern[att.step];
+  var pat = att.pattern.join(" > ");
+  if (att.step === 0) {
+    return '<div class="combo-note"><b>COMBO</b> · <b>' + next + '</b> opens the pattern <b>' + pat + '</b>. It is outlined in gold because it is the first step of the combo: land it to start the chain. Any other stat is a freelance throw: clean numbers, no combo.</div>';
+  }
+  var rel = relation(att.lastStat, next);
+  var mod = (rel[1] > 0 ? "+" : "") + rel[1];
+  if (att.step === 1) {
+    return '<div class="combo-note"><b>COMBO STEP 2 OF 3</b> · <b>' + next + '</b> is outlined in gold because it is the next step of the pattern <b>' + pat + '</b>. Coming off ' + att.lastStat + ' it rides <b>' + rel[0] + ' ' + mod + '</b> on the Flow Ring. Land it to reach the payoff step. A miss on it, or any freelance throw, breaks the combo.</div>';
+  }
+  return '<div class="combo-note"><b>PAYOFF STEP</b> · <b>' + next + '</b> is outlined in gold because it completes the pattern <b>' + pat + '</b>. Coming off ' + att.lastStat + ' it rides <b>' + rel[0] + ' ' + mod + '</b> on the Flow Ring, and landing it pays off: <b>+2 to the roll</b> and <b>damage one band better</b>. A miss on it, or any freelance throw, breaks the combo.</div>';
 }
 function hideScreen() { $("screen").classList.remove("on"); $("screen").innerHTML = ""; }
 function flipCard(w) { $("card" + sideOf(w)).classList.add("flipped"); }
