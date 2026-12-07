@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE GUILD HALL · Quest Demo · The Sunken Bell</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #171310; color: #efe3c8; font-family: Georgia, 'Times New Roman', serif; padding: 10px; }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+  header { text-align: center; padding: 8px 0 2px; }
+  header h1 { font-size: 26px; letter-spacing: 3px; color: #ffd75e; text-shadow: 0 2px 0 #7a5b00; }
+  header .promo { font-size: 13px; letter-spacing: 4px; color: #b8a888; text-transform: uppercase; }
+  header .bout { font-size: 14px; color: #e8ddc4; margin-top: 2px; }
+  .cols { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; }
+  @media (max-width: 700px) { .cols { flex-direction: column; } }
+  .page { flex: 0 0 320px; width: 320px; max-width: 100%; background: linear-gradient(160deg, #eadfc0, #d8c294); color: #241a10; border: 2px solid #6d5326; border-radius: 12px; padding: 10px; }
+  @media (max-width: 700px) { .page { flex: none; width: 100%; } }
+  .page img.art { width: 100%; height: 190px; object-fit: cover; object-position: top center; border-radius: 8px; display: block; }
+  .page h2 { font-size: 19px; letter-spacing: 1px; margin-top: 8px; }
+  .page .cls { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #6b5836; }
+  .balances { display: flex; gap: 8px; margin: 8px 0; }
+  .balances div { flex: 1; background: rgba(36,26,16,.08); border: 1px solid #6d5326; border-radius: 8px; padding: 5px 8px; text-align: center; }
+  .balances b { font-size: 18px; display: block; }
+  .balances span { font-size: 10.5px; letter-spacing: 2px; text-transform: uppercase; color: #6b5836; }
+  .book { font-size: 13.5px; line-height: 1.55; border-top: 1px solid #6d5326; padding-top: 7px; }
+  .book .lab, .shelf .lab { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #6b5836; margin-bottom: 4px; }
+  .shelf { border-top: 1px solid #6d5326; margin-top: 9px; padding-top: 7px; }
+  .item { display: flex; gap: 8px; align-items: center; background: rgba(36,26,16,.06); border: 1px solid #a8894e; border-radius: 9px; padding: 6px 8px; margin: 6px 0; }
+  .item .tx { flex: 1; font-size: 12.5px; line-height: 1.4; }
+  .item .tx b { font-size: 13.5px; }
+  .item .ct { font-size: 17px; font-weight: bold; min-width: 26px; text-align: center; }
+  .item button { background: #3d2c17; color: #ffd75e; border: 1px solid #6d5326; border-radius: 7px; padding: 6px 10px; font-family: inherit; font-size: 13px; cursor: pointer; }
+  .item button:disabled { opacity: .35; cursor: default; }
+  .quest { flex: 1; min-width: 0; }
+  .qhead { background: #241b12; border: 2px solid #6d5326; border-radius: 12px; padding: 10px 12px; }
+  .qhead h2 { font-size: 20px; letter-spacing: 2px; color: #ffd75e; }
+  .qhead .sub { font-size: 13px; color: #b8a888; margin-top: 2px; }
+  .pips { display: flex; gap: 6px; margin-top: 8px; align-items: center; flex-wrap: wrap; }
+  .pip { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #6d5326; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #b8a888; background: #171310; }
+  .pip.now { border-color: #ffd75e; color: #ffd75e; box-shadow: 0 0 10px rgba(255,215,94,.5); }
+  .pip.done { background: #2e6b34; border-color: #2e6b34; color: #fff; }
+  .pip.failed { background: #7a1f14; border-color: #7a1f14; color: #fff; }
+  .pip.skipped { background: #4a3a20; color: #b8a888; }
+  .peril { margin-left: auto; font-size: 13px; color: #b8a888; letter-spacing: 1px; }
+  .peril b { color: #ff6b5e; font-size: 16px; letter-spacing: 3px; }
+  .meter { margin: 8px 0 2px; }
+  .meter .lab { display: flex; justify-content: space-between; font-size: 12.5px; color: #e8ddc4; }
+  .meter .track { height: 14px; background: #3a2f22; border-radius: 7px; overflow: hidden; margin-top: 2px; }
+  .meter .fill { height: 100%; transition: width .6s ease; }
+  .fill.g { background: #58b368; } .fill.y { background: #e3c04a; } .fill.r { background: #d64541; } .fill.k { background: #8a5aa0; }
+  .scene { margin-top: 10px; background: linear-gradient(160deg, #eadfc0, #d8c294); color: #241a10; border: 2px solid #6d5326; border-radius: 12px; padding: 12px; }
+  .scene .slab { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #6b5836; }
+  .scene h3 { font-size: 20px; margin: 2px 0 6px; }
+  .scene p { font-size: 15px; line-height: 1.55; }
+  .scene .test { margin-top: 9px; font-size: 14px; background: rgba(36,26,16,.08); border: 1px solid #a8894e; border-radius: 8px; padding: 7px 9px; }
+  .scene .test b { letter-spacing: 1px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .actions button, .bossgrid button { background: #3d2c17; color: #ffd75e; border: 1px solid #ffd75e; border-radius: 8px; padding: 9px 14px; font-size: 15px; font-family: inherit; cursor: pointer; }
+  .actions button:active, .bossgrid button:active { background: #ffd75e; color: #14100a; }
+  .actions button.alt { border-color: #a8894e; color: #e8ddc4; font-size: 13.5px; padding: 8px 11px; }
+  .actions button:disabled { opacity: .35; cursor: default; }
+  .result { margin-top: 10px; font-size: 15.5px; line-height: 1.55; display: none; }
+  .result.on { display: block; }
+  .result .roll { font-size: 19px; font-weight: bold; }
+  .result .good { color: #2e6b34; font-weight: bold; }
+  .result .bad { color: #a02c1c; font-weight: bold; }
+  .bossgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 10px; }
+  @media (max-width: 560px) { .bossgrid { grid-template-columns: repeat(3, 1fr); } }
+  .bossgrid button { padding: 8px 4px; font-size: 14px; }
+  .bossgrid button small { display: block; font-size: 11px; color: #b8a888; }
+  #chron { margin-top: 12px; background: #12100a; border: 2px solid #ffd75e; border-radius: 10px; padding: 10px 12px; height: 168px; overflow-y: auto; font-size: 14.5px; line-height: 1.6; }
+  #chron .clab { font-size: 11px; letter-spacing: 3px; color: #ffd75e; text-transform: uppercase; margin-bottom: 4px; }
+  #chron div.call { padding: 1px 0; color: #e8ddc4; }
+  #chron div.call.latest { color: #fff; font-weight: bold; background: rgba(255,215,94,.09); border-left: 3px solid #ffd75e; padding-left: 8px; border-radius: 4px; }
+  .rules { margin-top: 10px; font-size: 12.5px; color: #b8a888; line-height: 1.55; text-align: center; }
+  .resetrow { text-align: center; margin-top: 8px; }
+  .resetrow button { background: none; border: none; color: #7d6a45; font-family: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>THE GUILD HALL</h1>
+    <div class="promo">Dog Park Games presents</div>
+    <div class="bout">Quest demo · Kael the Wall runs The Sunken Bell · his page, his shelf, his record</div>
+  </header>
+  <div class="cols">
+    <div class="page" id="page"></div>
+    <div class="quest">
+      <div class="qhead" id="qhead"></div>
+      <div class="scene" id="scene"></div>
+      <div id="chron"><div class="clab">The Chronicle</div></div>
+    </div>
+  </div>
+  <div class="rules">How quests work: a quest is five scenes. Each scene tests one stat: roll a d20 plus that stat's MOD and meet the scene's number. Pass and you earn the scene's gold. Fail and peril climbs by one and the scene costs you 10 health; at three peril the run collapses and you keep only the gold from scenes you passed. A natural 20 is a triumph, a natural 1 is a mishap, and both are written down. The fifth scene is the boss, fought with the duel rules: pick a stat each exchange, opposed rolls, damage both ways, and one last stand if you fall. Finish the quest for the completion bonus and an item drop; finish it with no failed scene for a perfect run. Items live on your page and every one has a price or a tradeoff: nothing is free. Duels stay clean, card against card; the shelf is for quests and the raid. This demo saves Kael's page on this device.</div>
+  <div class="resetrow"><button id="btnReset">Reset Kael's page (demo)</button></div>
+</div>
+<script>
+"use strict";
+/* THE GUILD HALL quest core: pure state and rolls. The page renders; the core
+   never touches the page. Quest rules per mechanics.md: scene checks are
+   d20 + stat MOD vs the scene number; peril 3 ends the run; the boss uses the
+   duel damage rules. */
+var STATS = ["Might", "Agility", "Arcana", "Grit", "Charm"];
+var ANSWER = { Might: "Grit", Agility: "Agility", Arcana: "Arcana", Grit: "Agility", Charm: "Grit" };
+function d(n) { return 1 + Math.floor(Math.random() * n); }
+function smod(v) { return Math.floor((v - 50) / 10); }
+function ratio(margin) {
+  if (margin >= 25) return [1.5, "devastating"];
+  if (margin >= 10) return [1.25, "super effective"];
+  if (margin <= -25) return [0.25, "hard countered"];
+  if (margin <= -10) return [0.5, "not very effective"];
+  return [1.0, "clean"];
+}
+var HERO = { name: "KAEL THE WALL", cls: "Fighter", img: "kael-wall.webp",
+  stats: { Might: 76, Agility: 36, Arcana: 34, Grit: 82, Charm: 42 }, maxHp: 90 };
+var KEEPER = { name: "THE BELL KEEPER", stats: { Might: 55, Agility: 45, Arcana: 60, Grit: 65, Charm: 25 }, maxHp: 45 };
+var QUEST = { title: "THE SUNKEN BELL", sub: "A drowned chapel, a stolen bell, and whatever keeps it now.",
+  scenes: [
+    { name: "The Long Stair", stat: "Grit", tn: 12, gold: 8, text: "Three hundred steps down into the dark, the river dripping through the ceiling the whole way. It is not a hard climb. It is a long one, and the dark is patient." },
+    { name: "The Collapsed Arch", stat: "Might", tn: 13, gold: 10, text: "The nave arch came down years ago and nobody has moved it since. The gap underneath is almost wide enough. Almost." },
+    { name: "The Ferryman", stat: "Charm", tn: 11, gold: 8, text: "A drowned ferryman poles his boat out of the black water and holds out a hand that has been waiting a long time for company. He does not want coin. He wants conversation." },
+    { name: "The Tolling Dark", stat: "Arcana", tn: 12, gold: 10, text: "Somewhere below, the stolen bell is tolling a pattern, over and over. Count it wrong and the water starts moving toward the sound of you." }
+  ],
+  bossIntro: "The water stands up. The Bell Keeper has kept the bell for ninety years and it is not in a giving mood. This is a fight, run on the duel rules: pick a stat each exchange, opposed rolls, damage both ways.",
+  completeGold: 15, perfectGold: 10, drop: "glass" };
+var ITEMS = {
+  candle: { name: "Candle Stub", text: "Reroll one failed scene roll. Burns down to nothing doing it.", use: "scene" },
+  rations: { name: "Iron Rations", text: "Eat before a run: start at +10 health. Tradeoff: the first scene's number is 2 higher, you travel heavy.", use: "pre" },
+  glass: { name: "Smoked Glass", text: "Skip one scene entirely. A skipped scene pays no gold and counts for nothing.", use: "scene" }
+};
+function freshPage() {
+  return { gold: 0, shine: 0, inv: { candle: 1, rations: 1, glass: 0 },
+    rec: { runs: 0, finished: 0, perfect: 0, bosses: 0, scenes: 0 } };
+}
+function newRun(page) {
+  return { scene: 0, hp: HERO.maxHp, peril: 0, goldRun: 0, failed: 0, passed: 0,
+    over: false, won: false, boss: null, heavy: false, usedCandle: false, lastRoll: null };
+}
+function sceneTN(run, idx) { return QUEST.scenes[idx].tn + (run.heavy && idx === 0 ? 2 : 0); }
+function sceneRoll(run, idx) {
+  var sc = QUEST.scenes[idx], st = sc.stat, roll = d(20), tot = roll + smod(HERO.stats[st]);
+  var tn = sceneTN(run, idx);
+  var ev = { roll: roll, tot: tot, tn: tn, stat: st, triumph: roll === 20, mishap: roll === 1 };
+  ev.pass = ev.triumph || (!ev.mishap && tot >= tn);
+  return ev;
+}
+function applyScene(run, ev) {
+  if (ev.pass) { run.goldRun += QUEST.scenes[run.scene].gold; run.passed += 1; }
+  else { run.peril += 1; run.hp -= 10; run.failed += 1; }
+  run.scene += 1;
+  if (run.peril >= 3 || run.hp <= 0) { run.over = true; run.won = false; }
+  return run;
+}
+function bossExchange(run, stat) {
+  var foe = run.boss, out = [];
+  var ans = ANSWER[stat];
+  var ra = d(20), atkTot = ra + smod(HERO.stats[stat]) + 2;
+  var rd = d(20), defTot = rd + smod(foe.stats[ans]);
+  var crit = ra === 20, whiff = ra === 1;
+  var hit = crit || (!whiff && atkTot > defTot);
+  if (hit) {
+    var dice = [d(8), d(8)]; if (crit) { dice.push(d(8)); dice.push(d(8)); }
+    var base = dice.reduce(function (x, y) { return x + y; }, 0) + smod(HERO.stats[stat]);
+    var rr = ratio(HERO.stats[stat] - foe.stats[ans]);
+    var dmg = Math.max(1, Math.floor(base * rr[0]));
+    foe.hp -= dmg;
+    out.push({ who: "hero", stat: stat, dmg: dmg, crit: crit, text: "Kael throws the " + stat + " and it lands for " + dmg + (crit ? ". CRITICAL." : ".") });
+  } else {
+    out.push({ who: "hero", stat: stat, dmg: 0, crit: false, text: whiff ? "Kael swings at water with the " + stat + ". A clean miss." : "The Keeper turns the " + stat + " aside." });
+  }
+  if (foe.hp <= 0) { run.over = true; run.won = true; return out; }
+  var fstat = STATS.reduce(function (best, k) { return foe.stats[k] > foe.stats[best] ? k : best; }, STATS[0]);
+  var fans = ANSWER[fstat];
+  var fr = d(20), fTot = fr + smod(foe.stats[fstat]) + 2;
+  var hr = d(20), hTot = hr + smod(HERO.stats[fans]);
+  var fcrit = fr === 20, fwhiff = fr === 1;
+  var fhit = fcrit || (!fwhiff && fTot > hTot);
+  if (fhit) {
+    var fdice = [d(8), d(8)]; if (fcrit) { fdice.push(d(8)); fdice.push(d(8)); }
+    var fbase = fdice.reduce(function (x, y) { return x + y; }, 0) + smod(foe.stats[fstat]);
+    var frr = ratio(foe.stats[fstat] - HERO.stats[fans]);
+    var fdmg = Math.max(1, Math.floor(fbase * frr[0]));
+    run.hp -= fdmg;
+    out.push({ who: "foe", stat: fstat, dmg: fdmg, crit: fcrit, text: "The Keeper answers with " + fstat + " for " + fdmg + (fcrit ? ". CRITICAL." : ".") });
+  } else {
+    out.push({ who: "foe", stat: fstat, dmg: 0, crit: false, text: "Kael holds against the " + fstat + "." });
+  }
+  if (run.hp <= 0 && !run.boss.standUsed) {
+    run.boss.standUsed = true;
+    var kr = d(20), ktot = kr + smod(HERO.stats.Grit);
+    if (ktot >= 10) { run.hp = Math.max(4, Math.ceil(HERO.maxHp * 0.25)); out.push({ who: "stand", text: "Kael goes down, and RISES at two. Back up at " + run.hp + " health. One stand per fight." }); }
+    else { run.over = true; run.won = false; out.push({ who: "stand", text: "Kael goes down and cannot rise. The bell keeps its keeper." }); }
+  } else if (run.hp <= 0) { run.over = true; run.won = false; }
+  return out;
+}
+</script>
+<script>
+"use strict";
+/* Page controller: renders Kael's page and the quest run. */
+function $(id) { return document.getElementById(id); }
+var LSKEY = "gh_quest_v1";
+var page = freshPage();
+try { var saved = JSON.parse(localStorage.getItem(LSKEY) || "null"); if (saved && saved.rec) page = saved; } catch (err) {}
+var run = null, phase = "idle"; /* idle | scene | sceneResult | boss | done */
+function savePage() { try { localStorage.setItem(LSKEY, JSON.stringify(page)); } catch (err) {} }
+function zoneCls(hp, max) { var p = hp / max; return p > 0.5 ? "g" : p > 0.25 ? "y" : "r"; }
+function chron(text) {
+  var box = $("chron"), prev = box.querySelector(".latest"); if (prev) prev.classList.remove("latest");
+  var div = document.createElement("div"); div.className = "call latest"; div.textContent = text;
+  box.appendChild(div); box.scrollTop = box.scrollHeight;
+}
+function renderPage() {
+  var r = page.rec;
+  var items = Object.keys(ITEMS).map(function (k) {
+    var it = ITEMS[k], ct = page.inv[k] || 0;
+    var btn = "";
+    if (k === "rations") btn = '<button id="useRations" ' + ((phase === "idle" || phase === "done") && ct > 0 ? "" : "disabled") + '>EAT</button>';
+    return '<div class="item"><div class="tx"><b>' + it.name + '</b><br>' + it.text + '</div><div class="ct">x' + ct + '</div>' + btn + '</div>';
+  }).join("");
+  $("page").innerHTML = '<img class="art" src="' + HERO.img + '" alt="' + HERO.name + '"><h2>' + HERO.name + '</h2><div class="cls">' + HERO.cls + ' · Co-Main tier · Health ' + HERO.maxHp + '</div>' +
+    '<div class="balances"><div><b>' + page.gold + '</b><span>Gold</span></div><div><b>' + page.shine + '</b><span>Shine</span></div></div>' +
+    '<div class="book"><div class="lab">The Book · Quest Record</div>' +
+    'Runs ' + r.runs + ' · Finished ' + r.finished + ' · Perfect ' + r.perfect + '<br>Bosses beaten ' + r.bosses + ' · Scenes passed ' + r.scenes + '</div>' +
+    '<div class="shelf"><div class="lab">Inventory</div>' + items + '</div>';
+  var rb = $("useRations");
+  if (rb) rb.addEventListener("click", useRations);
+}
+function renderHead() {
+  var pips = "";
+  for (var i = 0; i < 5; i++) {
+    var cls = "pip", label = String(i + 1);
+    if (run) {
+      if (i < run.scene) { cls += run["pip" + i] === "failed" ? " failed" : run["pip" + i] === "skipped" ? " skipped" : " done"; label = run["pip" + i] === "failed" ? "✕" : run["pip" + i] === "skipped" ? "–" : "✓"; }
+      else if (i === run.scene && !run.over) cls += " now";
+    }
+    if (i === 4) label = run && i < run.scene ? label : "B";
+    pips += '<div class="' + cls + '">' + label + '</div>';
+  }
+  var hp = run ? Math.max(run.hp, 0) : HERO.maxHp;
+  var peril = run ? run.peril : 0;
+  $("qhead").innerHTML = '<h2>' + QUEST.title + '</h2><div class="sub">' + QUEST.sub + '</div>' +
+    '<div class="pips">' + pips + '<span class="peril">PERIL <b>' + "✦".repeat(peril) + "✧".repeat(Math.max(0, 3 - peril)) + '</b></span></div>' +
+    '<div class="meter"><div class="lab"><span>KAEL THE WALL</span><span>' + hp + ' / ' + HERO.maxHp + '</span></div><div class="track"><div class="fill ' + zoneCls(hp, HERO.maxHp) + '" style="width:' + Math.max(0, Math.round(100 * hp / HERO.maxHp)) + '%"></div></div></div>' +
+    (run && run.boss ? '<div class="meter"><div class="lab"><span>THE BELL KEEPER</span><span>' + Math.max(run.boss.hp, 0) + ' / ' + KEEPER.maxHp + '</span></div><div class="track"><div class="fill k" style="width:' + Math.max(0, Math.round(100 * run.boss.hp / KEEPER.maxHp)) + '%"></div></div></div>' : "");
+}
+function sceneHTML() {
+  if (!run) {
+    return '<div class="slab">Quest · Five Scenes</div><h3>Ready when you are</h3><p>' + QUEST.scenes[0].text + '</p>' +
+      '<div class="actions"><button id="btnStart">BEGIN THE QUEST</button></div><div class="result" id="res"></div>';
+  }
+  if (run.over) return doneHTML();
+  if (phase === "boss") return bossHTML();
+  var sc = QUEST.scenes[run.scene], tn = sceneTN(run, run.scene);
+  return '<div class="slab">Scene ' + (run.scene + 1) + ' of 5</div><h3>' + sc.name + '</h3><p>' + sc.text + '</p>' +
+    '<div class="test">The test: <b>' + sc.stat + ' ' + HERO.stats[sc.stat] + '</b> (MOD ' + (smod(HERO.stats[sc.stat]) >= 0 ? "+" : "") + smod(HERO.stats[sc.stat]) + ') · roll <b>' + tn + ' or better</b> on a d20 · pass earns ' + sc.gold + ' gold</div>' +
+    '<div class="actions"><button id="btnRoll">ROLL ' + sc.stat.toUpperCase() + '</button>' +
+    ((page.inv.glass || 0) > 0 ? '<button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button>' : "") + '</div>' +
+    '<div class="result" id="res"></div>';
+}
+function bossHTML() {
+  var btns = STATS.map(function (k) {
+    return '<button data-stat="' + k + '">' + k + '<small>' + HERO.stats[k] + ' · MOD ' + (smod(HERO.stats[k]) >= 0 ? "+" : "") + smod(HERO.stats[k]) + '</small></button>';
+  }).join("");
+  return '<div class="slab">Scene 5 of 5 · The Boss</div><h3>The Bell Keeper</h3><p>' + QUEST.bossIntro + '</p>' +
+    '<div class="test">The Keeper: Might ' + KEEPER.stats.Might + ' · Agility ' + KEEPER.stats.Agility + ' · Arcana ' + KEEPER.stats.Arcana + ' · Grit ' + KEEPER.stats.Grit + ' · Charm ' + KEEPER.stats.Charm + ' · it answers by the same pairs you do</div>' +
+    '<div class="bossgrid">' + btns + '</div><div class="result" id="res"></div>';
+}
+function doneHTML() {
+  if (run.won) {
+    return '<div class="slab">Quest Complete</div><h3>The bell is yours</h3><p>The Keeper sinks back into the black water and the bell comes up dripping and silent. The guild will hear about this.</p>' +
+      '<div class="test">Earned this run: <b>' + run.goldRun + ' gold</b> in scenes, <b>' + QUEST.completeGold + ' gold</b> completion' + (run.perfectRun ? ', <b>' + QUEST.perfectGold + ' gold</b> perfect run bonus' : '') + ' · drop: <b>' + ITEMS[QUEST.drop].name + '</b></div>' +
+      '<div class="actions"><button id="btnAgain">RUN IT AGAIN</button></div><div class="result" id="res"></div>';
+  }
+  return '<div class="slab">The Run Collapses</div><h3>The dark keeps the bell</h3><p>Kael climbs back up the long stair, wet, poorer, and wiser about one thing: the bell is still down there.</p>' +
+    '<div class="test">Kept from the run: <b>' + run.goldRun + ' gold</b> from scenes passed. No completion bonus, no drop.</div>' +
+    '<div class="actions"><button id="btnAgain">RUN IT AGAIN</button></div><div class="result" id="res"></div>';
+}
+function renderScene() {
+  $("scene").innerHTML = sceneHTML();
+  var b;
+  if ((b = $("btnStart"))) b.addEventListener("click", startRun);
+  if ((b = $("btnRoll"))) b.addEventListener("click", doRoll);
+  if ((b = $("btnSkip"))) b.addEventListener("click", doSkip);
+  if ((b = $("btnAgain"))) b.addEventListener("click", startRun);
+  document.querySelectorAll(".bossgrid button").forEach(function (btn) {
+    btn.addEventListener("click", function () { doBoss(btn.getAttribute("data-stat")); });
+  });
+}
+function renderAll() { renderPage(); renderHead(); renderScene(); }
+function useRations() {
+  if ((page.inv.rations || 0) <= 0) return;
+  page.inv.rations -= 1; savePage();
+  startRun(true);
+  chron("Kael eats the iron rations. +10 health for this run, and the first scene's number is 2 higher. Heavy pack, full stomach.");
+}
+function startRun(fromRations) {
+  run = newRun(page);
+  if (fromRations) { run.hp += 10; run.heavy = true; }
+  page.rec.runs += 1; savePage();
+  phase = "scene";
+  chron("A new run at " + QUEST.title + ". Kael goes down the stair at " + run.hp + " health.");
+  renderAll();
+}
+function showResult(html) { var r = $("res"); if (r) { r.innerHTML = html; r.classList.add("on"); } }
+function doRoll() {
+  if (!run || phase !== "scene" || run.pending) return;
+  var idx = run.scene, sc = QUEST.scenes[idx];
+  var ev = sceneRoll(run, idx);
+  var line = sc.name + ": rolled " + ev.roll + " + " + smod(HERO.stats[sc.stat]) + " = " + ev.tot + " vs " + ev.tn + " · " + (ev.pass ? "PASS" : "FAIL");
+  chron(line + (ev.triumph ? " · TRIUMPH" : ev.mishap ? " · MISHAP" : ""));
+  if (ev.pass) { applyScene(run, ev); run["pip" + idx] = "done"; proceedAfterScene("Passed. +" + sc.gold + " gold."); return; }
+  if ((page.inv.candle || 0) > 0) {
+    run.pending = ev;
+    showResult('<span class="bad">Failed.</span> Take the cost (10 health, peril +1), or burn a Candle Stub and roll the scene again. <span style="display:inline-flex;gap:6px;margin-left:6px"><button id="btnCandle" style="background:#3d2c17;color:#ffd75e;border:1px solid #ffd75e;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">RETRY WITH CANDLE STUB</button><button id="btnMoveOn" style="background:none;color:#241a10;border:1px solid #6d5326;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">TAKE THE COST</button></span>');
+    $("btnCandle").addEventListener("click", retryScene);
+    $("btnMoveOn").addEventListener("click", takeCost);
+    return;
+  }
+  applyScene(run, ev); run["pip" + idx] = "failed";
+  proceedAfterScene("Failed. The scene costs 10 health and peril climbs to " + run.peril + ".");
+}
+function proceedAfterScene(note) {
+  renderHead(); renderPage();
+  if (run.over) { finishRun(); return; }
+  if (run.scene >= 4) { phase = "boss"; run.boss = { hp: KEEPER.maxHp, stats: KEEPER.stats, standUsed: false }; renderAll(); chron("The water stands up. The Bell Keeper, at full health."); return; }
+  renderScene();
+  showResult(note);
+}
+function takeCost() {
+  if (!run || !run.pending) return;
+  var ev = run.pending, idx = run.scene; run.pending = null;
+  applyScene(run, ev); run["pip" + idx] = "failed";
+  chron("Kael takes the cost: peril " + run.peril + ", health " + Math.max(run.hp, 0) + ".");
+  proceedAfterScene("Failed. The scene costs 10 health and peril climbs to " + run.peril + ".");
+}
+function retryScene() {
+  if (!run || !run.pending || (page.inv.candle || 0) <= 0) return;
+  page.inv.candle -= 1; run.pending = null; savePage();
+  chron("The candle stub flares and burns away. Kael rolls " + QUEST.scenes[run.scene].name + " again, no cost taken.");
+  renderAll();
+}
+function doSkip() {
+  if (!run || phase !== "scene" || (page.inv.glass || 0) <= 0) return;
+  page.inv.glass -= 1;
+  var idx = run.scene;
+  run["pip" + idx] = "skipped"; run.scene += 1; run.skipped = (run.skipped || 0) + 1; savePage();
+  chron("Smoked glass: Kael does not see " + QUEST.scenes[idx].name + ", and it does not see him. No gold, no glory, no peril.");
+  if (run.scene >= 4) { phase = "boss"; run.boss = { hp: KEEPER.maxHp, stats: KEEPER.stats, standUsed: false }; renderAll(); chron("The water stands up. The Bell Keeper, at full health."); return; }
+  renderAll();
+}
+function doBoss(stat) {
+  if (!run || phase !== "boss") return;
+  var out = bossExchange(run, stat);
+  out.forEach(function (e) { chron(e.text); });
+  renderHead(); renderPage();
+  if (run.over) { finishRun(); return; }
+  renderScene();
+  var last = out[out.length - 1];
+  showResult(last.text);
+}
+function finishRun() {
+  phase = "done";
+  page.rec.scenes += run.passed;
+  if (run.won) {
+    run.perfectRun = run.failed === 0 && !run.skipped;
+    var total = run.goldRun + QUEST.completeGold + (run.perfectRun ? QUEST.perfectGold : 0);
+    page.gold += total; page.rec.finished += 1; page.rec.bosses += 1;
+    if (run.perfectRun) page.rec.perfect += 1;
+    page.inv[QUEST.drop] = (page.inv[QUEST.drop] || 0) + 1;
+    chron("Quest complete. " + total + " gold banked and a " + ITEMS[QUEST.drop].name + " added to the shelf." + (run.perfectRun ? " A perfect run: no failed scenes, no skips." : ""));
+  } else {
+    page.gold += run.goldRun;
+    chron("The run collapses. Kael keeps " + run.goldRun + " gold from the scenes he passed.");
+  }
+  savePage();
+  renderAll();
+}
+$("btnReset").addEventListener("click", function () {
+  page = freshPage(); run = null; phase = "idle"; savePage();
+  $("chron").innerHTML = '<div class="clab">The Chronicle</div>';
+  chron("Kael's page is wiped clean for a fresh demo.");
+  renderAll();
+});
+chron("Kael's page. The Sunken Bell waits below, five scenes and whatever keeps it.");
+renderAll();
+</script>
+</body>
+</html>
