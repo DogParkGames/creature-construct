@@ -138,6 +138,20 @@
   .sblock .combo-tag { font-size: 9.5px; letter-spacing: 1px; color: #14100a; background: #ffd75e; border-radius: 6px; padding: 0 5px; display: inline-block; margin-top: 2px; }
   .combo-note { margin-top: 8px; border: 1px solid #ffd75e; border-radius: 8px; padding: 7px 9px; font-size: 13px; line-height: 1.5; color: #e8ddc4; background: rgba(255,215,94,.07); text-align: left; }
   .combo-note b { color: #ffd75e; }
+  #loadout { max-width: 1060px; margin: 8px auto 0; border: 1px solid #6d5326; border-radius: 10px; background: #241b12; padding: 8px 10px; }
+  #loadout .ll { font-size: 11px; letter-spacing: 3px; color: #ffd75e; text-transform: uppercase; margin-bottom: 6px; }
+  #loadout .lrow { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lchip { display: flex; gap: 8px; align-items: center; flex: 1; min-width: 230px; border: 1px solid #6d5326; border-radius: 9px; padding: 6px 8px; background: #171310; }
+  .lchip img { width: 40px; height: 40px; object-fit: cover; border-radius: 6px; }
+  .lchip .tx { flex: 1; font-size: 12.5px; line-height: 1.4; color: #e8ddc4; }
+  .lchip .tx b { color: #ffd75e; font-size: 13.5px; }
+  .lchip button { background: #3d2c17; color: #ffd75e; border: 1px solid #ffd75e; border-radius: 7px; padding: 6px 10px; font-family: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .lchip.off { opacity: .55; }
+  .lchip.off button { border-color: #6d5326; color: #b8a888; }
+  #loadout .lfoot { font-size: 12.5px; color: #b8a888; margin-top: 6px; }
+  #glassBtn { display: block; margin: 9px auto 0; background: #2a1a33; color: #d9b8ff; border: 1px solid #8a5aa0; border-radius: 8px; padding: 9px 14px; font-size: 14.5px; font-family: inherit; cursor: pointer; }
+  #candleBtn, #standBtn { background: #3d2c17; color: #ffd75e; border: 1px solid #ffd75e; border-radius: 8px; padding: 9px 14px; font-size: 15px; font-family: inherit; cursor: pointer; margin: 4px; }
+  #standBtn { border-color: #6d5326; color: #e8ddc4; }
   #finBtn { display: none; margin: 9px auto 0; background: #7a1f14; color: #ffd75e; border: 1px solid #ff6b5e; border-radius: 8px; padding: 8px 18px; font-size: 15px; font-family: inherit; letter-spacing: 1px; cursor: pointer; }
   #finBtn.on { display: block; }
   .apron { margin-top: 8px; background: #1e150e; border: 1px solid #4a3a20; border-radius: 10px; padding: 8px 10px; }
@@ -173,6 +187,7 @@
     <button id="btnNew">New Duel</button>
     <span class="round" id="roundLab">ROUND 0</span>
   </div>
+  <div id="loadout"></div>
   <div id="prompt"></div>
   <div class="ring" id="ring">
     <div class="flash" id="flash"></div>
@@ -199,7 +214,7 @@
   <div class="apron" id="apron"></div>
   <div id="pbp"><div class="plab">The Chronicle</div></div>
   <div id="log"><div class="llab">The Book · official math</div></div>
-    <div class="rules">How it plays: the cards are regular playing card size and they duel on the hall floor. The Chronicle under the floor calls every action in plain words, including what shape the hero who got hit is in. On your turn, tap your card to flip it: the back carries the tale of the tape, live tracking, and the dice tray. Your action buttons sit underneath, with the number each move has to beat, and the cards perform the move you pick: Might strikes, Agility dashes, Arcana hexes, Grit brawls, Charm taunts. Hits land with a burst and the damage floats off the hero it hit. When a hero is down, the last stand meter races the count: the fill is the rising roll, the red line is the number to cross, and rising puts the hero back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Combos: the gold outlined move is the next step of the hero's pattern, their three best stats in order, and the note under the moves always says why it is gold. Throw it to advance the combo: each step rides the Flow Ring (Might, Grit, Arcana, Agility, Charm, and back around) for Smooth +1, Clash -1, or 0. Land the third step in a row for the Payoff: +2 to the roll and damage one band better. Miss on the pattern, or freelance any other stat, and the combo breaks. Yellow or Red meter unlocks the Signature. At zero the count starts and the Last Stand Number decides. Desperation: at Red health a hero's Grit runs +1 (tagged DESPERATE on the card), and a hero who has risen once digs +1 deeper on every later count, against the +3 the count itself climbs. Watch mode plays both sides by itself. Demo builds are set by hand; in the full game, hero builds roll random at the mint and lock into the registry.</div>
+    <div class="rules">How it plays: the cards are regular playing card size and they duel on the hall floor. The Chronicle under the floor calls every action in plain words, including what shape the hero who got hit is in. On your turn, tap your card to flip it: the back carries the tale of the tape, live tracking, and the dice tray. Your action buttons sit underneath, with the number each move has to beat, and the cards perform the move you pick: Might strikes, Agility dashes, Arcana hexes, Grit brawls, Charm taunts. Hits land with a burst and the damage floats off the hero it hit. When a hero is down, the last stand meter races the count: the fill is the rising roll, the red line is the number to cross, and rising puts the hero back up at quarter health. Nobody gets tired here: land a move and that stat gains energy, get countered and the energy swings the other way. Energy moves the MOD, up to +3 or down to -3. Combos: the gold outlined move is the next step of the hero's pattern, their three best stats in order, and the note under the moves always says why it is gold. Throw it to advance the combo: each step rides the Flow Ring (Might, Grit, Arcana, Agility, Charm, and back around) for Smooth +1, Clash -1, or 0. Land the third step in a row for the Payoff: +2 to the roll and damage one band better. Miss on the pattern, or freelance any other stat, and the combo breaks. Yellow or Red meter unlocks the Signature. At zero the count starts and the Last Stand Number decides. Desperation: at Red health a hero's Grit runs +1 (tagged DESPERATE on the card), and a hero who has risen once digs +1 deeper on every later count, against the +3 the count itself climbs. Loadouts: before the duel each side declares up to two items from the shelf, shown openly, and items are spent when used. Iron Rations give +10 health and a -1 first attack. A Candle Stub rerolls one clean miss. Smoked Glass, shattered on your turn, makes your attack -2 and her next attack against you -4. Watch mode plays both sides by itself. Demo builds are set by hand; in the full game, hero builds roll random at the mint and lock into the registry.</div>
 </div>
 <script>
 "use strict";
@@ -351,8 +366,9 @@ function attackMove(att, stat, rnd) {
   var payoff = onPattern && att.step === 2 && att.chain >= 2;
   if (payoff) att.payoffs += 1;
   var dr = defenseRoll(att, dfd, stat, onPattern);
+  if (dfd.defMod) { dr.total += dfd.defMod; dr.note = (dr.note ? dr.note.replace(")", "") + ", " : " (") + "unseen +" + dfd.defMod + ")"; }
   var ra = d(20), m = cm(att, stat);
-  var atkTotal = ra + m + 2 + relMod + (payoff ? 2 : 0);
+  var atkTotal = ra + m + 2 + relMod + (payoff ? 2 : 0) + (att.atkMod || 0);
   var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
   if (payoff) { r = stepUp(r); rname = bandName(r); }
   var crit = ra === 20, whiff = ra === 1;
@@ -360,7 +376,7 @@ function attackMove(att, stat, rnd) {
   att.lastStat = stat;
   var aSide = sideOf(att), dSide = sideOf(dfd);
   var tr = Object.assign(
-    tray(aSide, "d20: " + ra, att.name + " " + stat + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2" + (relMod ? " " + (relMod > 0 ? "+" : "") + relMod + " " + relName : "") + (payoff ? " + 2 PAYOFF" : "") + " = " + atkTotal),
+    tray(aSide, "d20: " + ra, att.name + " " + stat + ": " + ra + " + MOD " + (m >= 0 ? "+" : "") + m + " + 2" + (relMod ? " " + (relMod > 0 ? "+" : "") + relMod + " " + relName : "") + (payoff ? " + 2 PAYOFF" : "") + (att.atkMod ? " " + (att.atkMod > 0 ? "+" : "") + att.atkMod + " ITEM" : "") + " = " + atkTotal),
     tray(dSide, "d20: " + dr.rd, dfd.name + " answers " + dr.ans + ": " + dr.rd + " + MOD " + (cm(dfd, dr.ans) >= 0 ? "+" : "") + cm(dfd, dr.ans) + " = " + dr.total + dr.note));
   if (!hit) {
     att.misses += 1;
@@ -431,8 +447,9 @@ function finisherMove(att, rnd) {
   att.finAtt += 1; att.lastFinRound = rnd;
   var stat = att.sig;
   var dr = defenseRoll(att, dfd, stat, false);
+  if (dfd.defMod) { dr.total += dfd.defMod; dr.note = (dr.note ? dr.note.replace(")", "") + ", " : " (") + "unseen +" + dfd.defMod + ")"; }
   var ra = d(20), m = cm(att, stat);
-  var atkTotal = ra + m + 2;
+  var atkTotal = ra + m + 2 + (att.atkMod || 0);
   var rr = ratio(att.stats[stat] - dfd.stats[dr.ans]), r = rr[0], rname = rr[1];
   var crit = ra === 20, whiff = ra === 1;
   var landed = crit || (!whiff && atkTotal >= dr.total + 4);
@@ -481,6 +498,13 @@ function gradePoints(w, won) { return (won ? 3 : 0) + w.finLanded * 2 + w.kickou
 function $(id) { return document.getElementById(id); }
 var MOVENAME = { Might: "Strike", Agility: "Dash", Arcana: "Hex", Grit: "Brawl", Charm: "Taunt" };
 var mode = "play", round = 0, order = [], turnPos = 0, phase = "idle";
+var loadout = { candle: true, rations: false, glass: false };
+var duelItems = null, pendingReroll = null;
+var LOADOUT_DEFS = [
+  { key: "rations", name: "Iron Rations", icon: "item-rations.webp", text: "Eaten before the duel: +10 health. Tradeoff: your first attack is -1." },
+  { key: "candle", name: "Candle Stub", icon: "item-candle.webp", text: "Burn it after a clean miss to reroll that attack once. Not for signatures." },
+  { key: "glass", name: "Smoked Glass", icon: "item-glass.webp", text: "Shatter it on your turn: your attack is -2, her next attack against you is -4." }
+];
 var speed = 1, watchPlaying = false, parked = null, singleStep = false;
 var matchOver = false, winnerSide = null, curAtt = null, evList = [], evIdx = 0, evDone = null, gen = 0, evGen = 0;
 var lastTray = { A: null, B: null };
@@ -613,7 +637,10 @@ function showScreen(att, interactive) {
   var fin = "";
   if (finisherUnlocked(att)) fin = '<button id="finBtn" class="on">SIGNATURE · ' + att.fin + "</button>";
   else if (interactive) fin = '<div style="text-align:center;font-size:12px;color:#b8a888;margin-top:8px">Signature locked · drop their meter to Yellow or land a crit</div>';
-  scr.innerHTML = '<div class="who">On the screen · <span>' + att.name + "</span>" + (interactive ? " · pick your move" : " · moving") + '</div><div class="statgrid">' + blocks + "</div>" + comboNoteHTML(att) + fin;
+  var glass = "";
+  if (interactive && att === A && duelItems && duelItems.A.glass > 0) glass = '<button id="glassBtn">SHATTER SMOKED GLASS · your attack -2, her next attack vs you -4</button>';
+  if (interactive && att === A && A.defMod) glass = '<div style="text-align:center;font-size:12.5px;color:#d9b8ff;margin-top:8px">UNSEEN · her next attack against you is at -4, your attack at -2</div>';
+  scr.innerHTML = '<div class="who">On the screen · <span>' + att.name + "</span>" + (interactive ? " · pick your move" : " · moving") + '</div><div class="statgrid">' + blocks + "</div>" + comboNoteHTML(att) + fin + glass;
   scr.classList.add("on");
   if (interactive) {
     scr.querySelectorAll("button.sblock").forEach(function (b) {
@@ -621,6 +648,8 @@ function showScreen(att, interactive) {
     });
     var fb = $("finBtn");
     if (fb) fb.addEventListener("click", function () { chooseMove({ kind: "finisher" }); });
+    var gb = $("glassBtn");
+    if (gb) gb.addEventListener("click", armGlass);
   }
 }
 function comboNoteHTML(att) {
@@ -655,12 +684,79 @@ function advanceEvent() {
   renderEvent(e);
   setTimeout(advanceEvent, e.dur / speed);
 }
+function renderLoadout() {
+  var chips = LOADOUT_DEFS.map(function (it) {
+    var on = !!loadout[it.key];
+    return '<div class="lchip' + (on ? "" : " off") + '"><img src="' + it.icon + '" alt=""><div class="tx"><b>' + it.name + '</b><br>' + it.text + '</div><button data-lo="' + it.key + '">' + (on ? "BROUGHT" : "BRING") + '</button></div>';
+  }).join("");
+  $("loadout").innerHTML = '<div class="ll">Your Loadout · pick up to 2 · declared openly · applies on New Duel</div><div class="lrow">' + chips + '</div><div class="lfoot">Vesper brings: <b style="color:#ffd75e">Candle Stub</b>. Items are spent when used, and both sides can see both shelves.</div>';
+  $("loadout").querySelectorAll("[data-lo]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var k = b.getAttribute("data-lo");
+      if (loadout[k]) loadout[k] = false;
+      else {
+        var n = Object.keys(loadout).filter(function (x) { return loadout[x]; }).length;
+        if (n >= 2) { setPrompt("Loadout holds two items. Leave one behind first."); return; }
+        loadout[k] = true;
+      }
+      renderLoadout();
+    });
+  });
+}
+var FIGHT_FIELDS = ["sta", "konBonus", "exposed", "justCrit", "step", "chain", "lastStat", "hits", "misses", "damage", "crits", "finAtt", "finLanded", "kickouts", "counters", "payoffs", "lastFinRound", "minSta", "maxDeficit", "atkMod", "defMod"];
+function saveFight() {
+  return [A, B].map(function (w) {
+    var o = {};
+    FIGHT_FIELDS.forEach(function (f) { o[f] = w[f]; });
+    o.energy = Object.assign({}, w.energy); o.readCount = Object.assign({}, w.readCount); o.readPatterns = Object.assign({}, w.readPatterns);
+    return o;
+  });
+}
+function restoreFight(s) {
+  [A, B].forEach(function (w, i) { Object.keys(s[i]).forEach(function (k) { w[k] = s[i][k]; }); });
+}
+function showCandlePrompt(stat) {
+  phase = "candle";
+  var scr = $("screen");
+  scr.innerHTML = '<div class="who">On the screen · <span>' + A.name + '</span> · the ' + stat + ' was held</div>' +
+    '<div class="combo-note"><img src="item-candle.webp" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:6px;float:left;margin:0 8px 4px 0"><b>CANDLE STUB</b> · the ' + stat + ' missed clean, no counter. Burn the stub and roll the attack again, fresh dice, same stat? The first attempt is wiped away entirely.</div>' +
+    '<div style="text-align:center"><button id="candleBtn">BURN IT · REROLL ' + stat.toUpperCase() + '</button><button id="standBtn">LET IT STAND</button></div>';
+  scr.classList.add("on");
+  $("candleBtn").addEventListener("click", function () {
+    var pr = pendingReroll; pendingReroll = null;
+    restoreFight(pr.before); duelItems.A.candle -= 1;
+    pbpLine("The candle stub flares, and the held " + pr.stat + " never happened. Kael throws it again.", false);
+    bookLine("ITEM · KAEL THE WALL · Candle Stub reroll on " + pr.stat);
+    var list = attackMove(A, pr.stat, round);
+    A.atkMod = 0;
+    phase = "anim"; hideScreen();
+    playEvents(list, endTurn);
+  });
+  $("standBtn").addEventListener("click", function () {
+    var pr = pendingReroll; pendingReroll = null;
+    A.atkMod = 0;
+    phase = "anim"; hideScreen();
+    playEvents(pr.list, endTurn);
+  });
+}
+function armGlass() {
+  if (!duelItems || duelItems.A.glass <= 0) return;
+  duelItems.A.glass -= 1;
+  A.atkMod = (A.atkMod || 0) - 2; A.defMod = 4;
+  pbpLine("Kael shatters the smoked glass and is gone into the smoke. His attack comes from hiding, and Vesper's next one has to find him first.", false);
+  bookLine("ITEM · KAEL THE WALL · Smoked Glass shattered: his attack -2, Vesper's next attack vs him -4");
+  showScreen(A, true);
+}
 /* turn flow */
 function newMatch() {
   gen += 1;
   parked = null; singleStep = false; evList = []; evDone = null;
   A = makeW("KAEL THE WALL", "Fighter", 270, "kael-wall.webp", "", { stats: { Might: 76, Agility: 36, Arcana: 34, Grit: 82, Charm: 42 }, sig: "Might", fin: "DOOR SLAM" });
   B = makeW("VESPER LUME", "Mage", 270, "vesper-lume.webp", "", { stats: { Might: 30, Agility: 52, Arcana: 88, Grit: 50, Charm: 50 }, sig: "Arcana", fin: "THE LAST CANDLE" });
+  duelItems = { A: { candle: loadout.candle ? 1 : 0, glass: loadout.glass ? 1 : 0 }, B: { candle: 1, glass: 0 } };
+  pendingReroll = null;
+  A.atkMod = 0; A.defMod = 0; B.atkMod = 0; B.defMod = 0;
+  if (loadout.rations) { A.maxSta += 10; A.sta = A.maxSta; A.minSta = A.maxSta; A.atkMod = -1; }
   matchOver = false; winnerSide = null; round = 0; phase = "idle";
   $("log").innerHTML = '<div class="llab">The Book · official math</div>';
   $("pbp").innerHTML = '<div class="plab">The Chronicle</div>';
@@ -673,6 +769,11 @@ function newMatch() {
   $("roundLab").textContent = "ROUND 0";
   bookLine(A.name + " · " + A.tier + " · " + STATS.map(function (k) { return k + " " + A.stats[k]; }).join(" · ") + " · Health " + A.maxSta + " · pattern " + A.pattern.join(" > "));
   bookLine(B.name + " · " + B.tier + " · " + STATS.map(function (k) { return k + " " + B.stats[k]; }).join(" · ") + " · Health " + B.maxSta + " · pattern " + B.pattern.join(" > "));
+  var brought = [];
+  if (loadout.rations) brought.push("Iron Rations (eaten: +10 health, first attack -1)");
+  if (loadout.candle) brought.push("Candle Stub");
+  if (loadout.glass) brought.push("Smoked Glass");
+  bookLine("LOADOUT · Kael brings: " + (brought.length ? brought.join(" · ") : "nothing") + " · Vesper brings: Candle Stub");
   pbpLine("The herald is ready. Kael the Wall against Vesper Lume, the door against the candle, and the dice have already decided what kind of heroes they are tonight.", true);
   setPrompt(mode === "play" ? "You are Kael. Watch for your turn." : "Watch mode · the duel plays itself.");
   var g0 = gen; setTimeout(function () { if (g0 === gen) nextRound(); }, 900);
@@ -719,7 +820,24 @@ function chooseMove(move) {
 }
 function doMove(move) {
   phase = "anim";
-  var list = move.kind === "finisher" ? finisherMove(curAtt, round) : attackMove(curAtt, move.stat, round);
+  if (move.kind === "finisher") {
+    var fl = finisherMove(curAtt, round);
+    if (curAtt === B) A.defMod = 0;
+    playEvents(fl, endTurn);
+    return;
+  }
+  var before = saveFight();
+  var list = attackMove(curAtt, move.stat, round);
+  var sideKey = curAtt === A ? "A" : "B";
+  if (list[0] && list[0].type === "held" && duelItems && duelItems[sideKey].candle > 0) {
+    if (curAtt === A && mode === "play") { pendingReroll = { stat: move.stat, before: before, list: list }; showCandlePrompt(move.stat); return; }
+    restoreFight(before); duelItems[sideKey].candle -= 1;
+    pbpLine(curAtt.name + " burns a Candle Stub, and the held " + move.stat + " is rolled again.", false);
+    bookLine("ITEM · " + curAtt.name + " · Candle Stub reroll on " + move.stat);
+    list = attackMove(curAtt, move.stat, round);
+  }
+  if (curAtt === A) A.atkMod = 0;
+  if (curAtt === B) A.defMod = 0;
   playEvents(list, endTurn);
 }
 function endTurn() {
@@ -791,6 +909,7 @@ $("btnSpeed").addEventListener("click", function () {
   speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
   this.textContent = "Speed " + speed + "x";
 });
+renderLoadout();
 newMatch();
 </script>
 </body>

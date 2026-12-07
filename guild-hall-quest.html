@@ -53,6 +53,11 @@
   .scene .slab { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; color: #6b5836; }
   .scene h3 { font-size: 20px; margin: 2px 0 6px; }
   .scene p { font-size: 15px; line-height: 1.55; }
+  .npccard { display: flex; gap: 10px; align-items: center; margin-top: 10px; background: rgba(36,26,16,.07); border: 1px solid #a8894e; border-radius: 10px; padding: 7px; }
+  .npccard img { width: 74px; height: 92px; object-fit: cover; object-position: top center; border-radius: 7px; border: 1px solid #6d5326; }
+  .npccard .nm { font-size: 16.5px; letter-spacing: 1px; }
+  .npccard .rl { font-size: 10.5px; letter-spacing: 2px; text-transform: uppercase; color: #6b5836; }
+  .npccard .ln { font-size: 13px; font-style: italic; margin-top: 3px; line-height: 1.45; }
   .scene .test { margin-top: 9px; font-size: 14px; background: rgba(36,26,16,.08); border: 1px solid #a8894e; border-radius: 8px; padding: 7px 9px; }
   .scene .test b { letter-spacing: 1px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
@@ -93,7 +98,7 @@
       <div id="chron"><div class="clab">The Chronicle</div></div>
     </div>
   </div>
-  <div class="rules">How quests work: a quest is five scenes. Each scene tests one stat: roll a d20 plus that stat's MOD and meet the scene's number. Pass and you earn the scene's gold. Fail and peril climbs by one and the scene costs you 10 health; at three peril the run collapses and you keep only the gold from scenes you passed. A natural 20 is a triumph, a natural 1 is a mishap, and both are written down. The fifth scene is the boss, fought with the duel rules: pick a stat each exchange, opposed rolls, damage both ways, and one last stand if you fall. Finish the quest for the completion bonus and an item drop; finish it with no failed scene for a perfect run. Items live on your page and every one has a price or a tradeoff: nothing is free. Duels stay clean, card against card; the shelf is for quests and the raid. This demo saves Kael's page on this device.</div>
+  <div class="rules">How quests work: a quest is five scenes. Each scene tests one stat: roll a d20 plus that stat's MOD and meet the scene's number. Pass and you earn the scene's gold. Fail and peril climbs by one and the scene costs you 10 health; at three peril the run collapses and you keep only the gold from scenes you passed. A natural 20 is a triumph, a natural 1 is a mishap, and both are written down. The fifth scene is the boss, fought with the duel rules: pick a stat each exchange, opposed rolls, damage both ways, and one last stand if you fall. Finish the quest for the completion bonus and an item drop; finish it with no failed scene for a perfect run. Items live on your page and every one has a price or a tradeoff: nothing is free. Duels take a declared loadout from the same shelf: up to two items, shown openly to both sides, spent when used. Scenes can offer choices, each one its own test, and folk you meet remember how they were met: this river doubles back. This demo saves Kael's page on this device.</div>
   <div class="resetrow"><button id="btnReset">Reset Kael's page (demo)</button></div>
 </div>
 <script>
@@ -119,44 +124,50 @@ var KEEPER = { name: "THE BELL KEEPER", stats: { Might: 55, Agility: 45, Arcana:
 var QUEST = { title: "THE SUNKEN BELL", sub: "A drowned chapel, a stolen bell, and whatever keeps it now.",
   scenes: [
     { name: "The Long Stair", stat: "Grit", tn: 12, gold: 8, text: "Three hundred steps down into the dark, the river dripping through the ceiling the whole way. It is not a hard climb. It is a long one, and the dark is patient." },
-    { name: "The Collapsed Arch", stat: "Might", tn: 13, gold: 10, text: "The nave arch came down years ago and nobody has moved it since. The gap underneath is almost wide enough. Almost." },
-    { name: "The Ferryman", stat: "Charm", tn: 11, gold: 8, text: "A drowned ferryman poles his boat out of the black water and holds out a hand that has been waiting a long time for company. He does not want coin. He wants conversation." },
+    { name: "The Collapsed Arch", stat: "Might", tn: 13, gold: 10, choiceNote: "Two ways past. Pick the one your build believes in.", choices: [ { label: "Lift the arch", stat: "Might", tn: 13, gold: 10 }, { label: "Crawl the gap", stat: "Agility", tn: 12, gold: 10 } ], text: "The nave arch came down years ago and nobody has moved it since. The gap underneath is almost wide enough. Almost." },
+    { name: "The Ferryman", stat: "Charm", tn: 11, gold: 8, choiceNote: "Three ways to cross. He remembers how he was met, and this river doubles back.", choices: [ { label: "Talk with him", stat: "Charm", tn: 11, gold: 8, flag: "friend" }, { label: "Trade him a story", stat: "Arcana", tn: 13, gold: 10, flag: "friend" }, { label: "Take the pole", stat: "Might", tn: 14, gold: 6, flag: "crossed" } ], text: "A drowned ferryman poles his boat out of the black water and holds out a hand that has been waiting a long time for company. He does not want coin. He wants conversation." },
     { name: "The Tolling Dark", stat: "Arcana", tn: 12, gold: 10, text: "Somewhere below, the stolen bell is tolling a pattern, over and over. Count it wrong and the water starts moving toward the sound of you." }
   ],
   bossIntro: "The water stands up. The Bell Keeper has kept the bell for ninety years and it is not in a giving mood. This is a fight, run on the duel rules: pick a stat each exchange, opposed rolls, damage both ways.",
   completeGold: 15, perfectGold: 10, drop: "glass" };
 var ITEMS = {
-  candle: { name: "Candle Stub", text: "Reroll one failed scene roll. Burns down to nothing doing it.", use: "scene" },
-  rations: { name: "Iron Rations", text: "Eat before a run: start at +10 health. Tradeoff: the first scene's number is 2 higher, you travel heavy.", use: "pre" },
-  glass: { name: "Smoked Glass", text: "Skip one scene entirely. A skipped scene pays no gold and counts for nothing.", use: "scene" }
+  candle: { name: "Candle Stub", icon: "item-candle.webp", text: "Reroll one failed scene roll. Burns down to nothing doing it.", use: "scene" },
+  rations: { name: "Iron Rations", icon: "item-rations.webp", text: "Eat before a run: start at +10 health. Tradeoff: the first scene's number is 2 higher, you travel heavy.", use: "pre" },
+  glass: { name: "Smoked Glass", icon: "item-glass.webp", text: "Skip one scene entirely. A skipped scene pays no gold and counts for nothing.", use: "scene" }
 };
 function freshPage() {
-  return { gold: 0, shine: 0, inv: { candle: 1, rations: 1, glass: 0 },
+  return { gold: 0, shine: 0, gp: 0, up: 0, stats: null, inv: { candle: 1, rations: 1, glass: 0 },
     rec: { runs: 0, finished: 0, perfect: 0, bosses: 0, scenes: 0 } };
 }
 function newRun(page) {
   return { scene: 0, hp: HERO.maxHp, peril: 0, goldRun: 0, failed: 0, passed: 0,
-    over: false, won: false, boss: null, heavy: false, usedCandle: false, lastRoll: null };
+    over: false, won: false, boss: null, heavy: false, usedCandle: false, lastRoll: null, flags: {}, bossMod: 0, skipped: 0, pendingChoice: null, maxHpAtStart: HERO.maxHp, interludeDone: false };
 }
 function sceneTN(run, idx) { return QUEST.scenes[idx].tn + (run.heavy && idx === 0 ? 2 : 0); }
-function sceneRoll(run, idx) {
-  var sc = QUEST.scenes[idx], st = sc.stat, roll = d(20), tot = roll + smod(HERO.stats[st]);
-  var tn = sceneTN(run, idx);
+function sceneRoll(run, idx, choice) {
+  var sc = QUEST.scenes[idx];
+  var st = choice ? choice.stat : sc.stat;
+  var roll = d(20), tot = roll + smod(HERO.stats[st]);
+  var tn = (choice ? choice.tn : sc.tn) + (run.heavy && idx === 0 ? 2 : 0);
   var ev = { roll: roll, tot: tot, tn: tn, stat: st, triumph: roll === 20, mishap: roll === 1 };
   ev.pass = ev.triumph || (!ev.mishap && tot >= tn);
   return ev;
 }
-function applyScene(run, ev) {
-  if (ev.pass) { run.goldRun += QUEST.scenes[run.scene].gold; run.passed += 1; }
+function applyScene(run, ev, choice) {
+  var sc = QUEST.scenes[run.scene];
+  if (ev.pass) { run.goldRun += choice ? choice.gold : sc.gold; run.passed += 1; }
   else { run.peril += 1; run.hp -= 10; run.failed += 1; }
+  if (run.scene === 2) run.flags.ferryman = ev.pass ? ((choice && choice.flag) || "friend") : "slighted";
   run.scene += 1;
   if (run.peril >= 3 || run.hp <= 0) { run.over = true; run.won = false; }
   return run;
 }
 function bossExchange(run, stat) {
   var foe = run.boss, out = [];
+  var bmod = run.bossMod || 0; run.bossMod = 0;
+  if (bmod) out.push({ who: "note", text: "The Keeper was warned and waiting: Kael's first attack rides " + bmod + "." });
   var ans = ANSWER[stat];
-  var ra = d(20), atkTot = ra + smod(HERO.stats[stat]) + 2;
+  var ra = d(20), atkTot = ra + smod(HERO.stats[stat]) + 2 + bmod;
   var rd = d(20), defTot = rd + smod(foe.stats[ans]);
   var crit = ra === 20, whiff = ra === 1;
   var hit = crit || (!whiff && atkTot > defTot);
@@ -203,6 +214,9 @@ function $(id) { return document.getElementById(id); }
 var LSKEY = "gh_quest_v1";
 var page = freshPage();
 try { var saved = JSON.parse(localStorage.getItem(LSKEY) || "null"); if (saved && saved.rec) page = saved; } catch (err) {}
+if (page.gp === undefined) { page.gp = 0; page.up = 0; }
+var ORIGINAL_STATS = Object.assign({}, HERO.stats);
+if (page.stats) HERO.stats = page.stats;
 var run = null, phase = "idle"; /* idle | scene | sceneResult | boss | done */
 function savePage() { try { localStorage.setItem(LSKEY, JSON.stringify(page)); } catch (err) {} }
 function zoneCls(hp, max) { var p = hp / max; return p > 0.5 ? "g" : p > 0.25 ? "y" : "r"; }
@@ -211,21 +225,45 @@ function chron(text) {
   var div = document.createElement("div"); div.className = "call latest"; div.textContent = text;
   box.appendChild(div); box.scrollTop = box.scrollHeight;
 }
+function npcCard(img, name, role, line) {
+  return '<div class="npccard"><img src="' + img + '" alt="' + name + '"><div><div class="nm">' + name + '</div><div class="rl">' + role + '</div><div class="ln">' + line + '</div></div></div>';
+}
+function bandCost(v) { return v < 40 ? 1 : v < 60 ? 2 : v < 80 ? 3 : v < 90 ? 4 : 5; }
+function raiseStat(stat, pay) {
+  var v = HERO.stats[stat]; if (v >= 99) return;
+  var cost = bandCost(v);
+  if (pay === "up") { if ((page.up || 0) < cost) return; page.up -= cost; }
+  else { if (page.shine < cost * 25) return; page.shine -= cost * 25; }
+  if (!page.stats) page.stats = Object.assign({}, HERO.stats);
+  page.stats[stat] = v + 1; HERO.stats = page.stats;
+  savePage();
+  chron("Upgrade: Kael's " + stat + " rises to " + (v + 1) + ", paid with " + (pay === "up" ? cost + " UP" : (cost * 25) + " Shine") + ". The Book writes it beside his mint build.");
+  renderAll();
+}
 function renderPage() {
   var r = page.rec;
   var items = Object.keys(ITEMS).map(function (k) {
     var it = ITEMS[k], ct = page.inv[k] || 0;
     var btn = "";
     if (k === "rations") btn = '<button id="useRations" ' + ((phase === "idle" || phase === "done") && ct > 0 ? "" : "disabled") + '>EAT</button>';
-    return '<div class="item"><div class="tx"><b>' + it.name + '</b><br>' + it.text + '</div><div class="ct">x' + ct + '</div>' + btn + '</div>';
+    return '<div class="item"><img src="' + it.icon + '" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:7px;border:1px solid #6d5326"><div class="tx"><b>' + it.name + '</b><br>' + it.text + '</div><div class="ct">x' + ct + '</div>' + btn + '</div>';
+  }).join("");
+  var upRows = '<div class="shelf"><div class="lab">Upgrade · Point Select</div><div style="font-size:13px;line-height:1.5">Grade bank: <b>' + (page.gp || 0) + ' GP</b> · <b>' + (page.up || 0) + ' UP</b> ready · 10 GP makes 1 UP. Duels and quests both pay grades. Shine can pay a raise at 25 to 1 UP.</div>' + STATS.map(function (k) {
+    var v = HERO.stats[k], cost = bandCost(v);
+    return '<div class="item"><div class="tx"><b>' + k + ' ' + v + '</b> · MOD ' + (smod(v) >= 0 ? "+" : "") + smod(v) + '<br>' + (v >= 99 ? "At the cap" : "Raise: " + cost + " UP or " + (cost * 25) + " Shine") + '</div>' +
+      '<button data-up="' + k + '"' + ((page.up || 0) >= cost && v < 99 ? "" : " disabled") + '>+1 UP</button>' +
+      '<button data-shine="' + k + '"' + (page.shine >= cost * 25 && v < 99 ? "" : " disabled") + '>+1 SHINE</button></div>';
   }).join("");
   $("page").innerHTML = '<img class="art" src="' + HERO.img + '" alt="' + HERO.name + '"><h2>' + HERO.name + '</h2><div class="cls">' + HERO.cls + ' · Co-Main tier · Health ' + HERO.maxHp + '</div>' +
     '<div class="balances"><div><b>' + page.gold + '</b><span>Gold</span></div><div><b>' + page.shine + '</b><span>Shine</span></div></div>' +
     '<div class="book"><div class="lab">The Book · Quest Record</div>' +
     'Runs ' + r.runs + ' · Finished ' + r.finished + ' · Perfect ' + r.perfect + '<br>Bosses beaten ' + r.bosses + ' · Scenes passed ' + r.scenes + '</div>' +
+    upRows + '</div>' +
     '<div class="shelf"><div class="lab">Inventory</div>' + items + '</div>';
   var rb = $("useRations");
   if (rb) rb.addEventListener("click", useRations);
+  document.querySelectorAll("[data-up]").forEach(function (b) { b.addEventListener("click", function () { raiseStat(b.getAttribute("data-up"), "up"); }); });
+  document.querySelectorAll("[data-shine]").forEach(function (b) { b.addEventListener("click", function () { raiseStat(b.getAttribute("data-shine"), "shine"); }); });
 }
 function renderHead() {
   var pips = "";
@@ -252,25 +290,48 @@ function sceneHTML() {
   }
   if (run.over) return doneHTML();
   if (phase === "boss") return bossHTML();
+  if (phase === "interlude") return interludeHTML();
   var sc = QUEST.scenes[run.scene], tn = sceneTN(run, run.scene);
-  return '<div class="slab">Scene ' + (run.scene + 1) + ' of 5</div><h3>' + sc.name + '</h3><p>' + sc.text + '</p>' +
-    '<div class="test">The test: <b>' + sc.stat + ' ' + HERO.stats[sc.stat] + '</b> (MOD ' + (smod(HERO.stats[sc.stat]) >= 0 ? "+" : "") + smod(HERO.stats[sc.stat]) + ') · roll <b>' + tn + ' or better</b> on a d20 · pass earns ' + sc.gold + ' gold</div>' +
-    '<div class="actions"><button id="btnRoll">ROLL ' + sc.stat.toUpperCase() + '</button>' +
-    ((page.inv.glass || 0) > 0 ? '<button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button>' : "") + '</div>' +
+  var card = run.scene === 2 ? npcCard("ferryman.webp", "THE FERRYMAN", "NPC · The Drowned Crossing", "He has ferried everyone in this valley twice. He remembers all of it, and everyone in it.") : "";
+  var test, actions;
+  if (sc.choices) {
+    test = '<div class="test">' + sc.choiceNote + '</div>';
+    actions = '<div class="actions">' + sc.choices.map(function (c, i) {
+      var cm2 = smod(HERO.stats[c.stat]);
+      return '<button data-choice="' + i + '">' + c.label.toUpperCase() + ' · ' + c.stat + ' ' + (cm2 >= 0 ? "+" : "") + cm2 + ' vs ' + c.tn + '</button>';
+    }).join("") + ((page.inv.glass || 0) > 0 ? '<button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button>' : "") + '</div>';
+  } else {
+    test = '<div class="test">The test: <b>' + sc.stat + ' ' + HERO.stats[sc.stat] + '</b> (MOD ' + (smod(HERO.stats[sc.stat]) >= 0 ? "+" : "") + smod(HERO.stats[sc.stat]) + ') · roll <b>' + tn + ' or better</b> on a d20 · pass earns ' + sc.gold + ' gold</div>';
+    actions = '<div class="actions"><button id="btnRoll">ROLL ' + sc.stat.toUpperCase() + '</button>' +
+      ((page.inv.glass || 0) > 0 ? '<button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button>' : "") + '</div>';
+  }
+  return '<div class="slab">Scene ' + (run.scene + 1) + ' of 5</div><h3>' + sc.name + '</h3><p>' + sc.text + '</p>' + card + test + actions +
     '<div class="result" id="res"></div>';
+}
+function interludeHTML() {
+  var f = run.flags.ferryman;
+  var body, effect;
+  if (f === "friend") { body = "The Ferryman poles out of the dark one more time, lantern lit, and nods at the far shore where the bell tower stands. He does not speak. He does not have to. The water near his boat is calm, and a calm minute on this river is a gift with a price of zero, given freely to a friend."; effect = "Rest on the water: <b>+12 health</b> before the boss."; }
+  else if (f === "slighted") { body = "A bell tolls once, far off in the dark, and it is not the stolen one. It is a hand bell, a ferryman's bell, rung by a ferryman who was owed better than he got. Below, in the chapel, something stands up a little straighter."; effect = "The Keeper has been <b>warned</b>: your first attack in the boss fight is <b>-2</b>."; }
+  else { body = "Out on the mist the Ferryman watches, pole shipped, lantern dark. He was crossed by force and he keeps his counsel. Whatever waits below, you meet it exactly as you are."; effect = "No boon, no warning. <b>The fight is clean.</b>"; }
+  return '<div class="slab">Between Scenes · The River Doubles Back</div><h3>The Ferryman Returns</h3>' +
+    npcCard("ferryman.webp", "THE FERRYMAN", "NPC · The Drowned Crossing", "How he was met decides what his return carries.") +
+    '<p style="margin-top:9px">' + body + '</p>' +
+    '<div class="test">' + effect + '</div>' +
+    '<div class="actions"><button id="btnInterlude">FACE THE KEEPER</button></div><div class="result" id="res"></div>';
 }
 function bossHTML() {
   var btns = STATS.map(function (k) {
     return '<button data-stat="' + k + '">' + k + '<small>' + HERO.stats[k] + ' · MOD ' + (smod(HERO.stats[k]) >= 0 ? "+" : "") + smod(HERO.stats[k]) + '</small></button>';
   }).join("");
-  return '<div class="slab">Scene 5 of 5 · The Boss</div><h3>The Bell Keeper</h3><p>' + QUEST.bossIntro + '</p>' +
+  return '<div class="slab">Scene 5 of 5 · The Boss</div><h3>The Bell Keeper</h3>' + npcCard("bell-keeper.webp", "THE BELL KEEPER", "Boss · Keeper of the Drowned Chapel", "Ninety years under the water, and the bell is the only voice it kept.") + '<p style="margin-top:9px">' + QUEST.bossIntro + '</p>' + (run.bossMod ? '<div class="test" style="border-color:#a02c1c">The Keeper was warned by the Ferryman: your first attack is -2.</div>' : '') +
     '<div class="test">The Keeper: Might ' + KEEPER.stats.Might + ' · Agility ' + KEEPER.stats.Agility + ' · Arcana ' + KEEPER.stats.Arcana + ' · Grit ' + KEEPER.stats.Grit + ' · Charm ' + KEEPER.stats.Charm + ' · it answers by the same pairs you do</div>' +
     '<div class="bossgrid">' + btns + '</div><div class="result" id="res"></div>';
 }
 function doneHTML() {
   if (run.won) {
-    return '<div class="slab">Quest Complete</div><h3>The bell is yours</h3><p>The Keeper sinks back into the black water and the bell comes up dripping and silent. The guild will hear about this.</p>' +
-      '<div class="test">Earned this run: <b>' + run.goldRun + ' gold</b> in scenes, <b>' + QUEST.completeGold + ' gold</b> completion' + (run.perfectRun ? ', <b>' + QUEST.perfectGold + ' gold</b> perfect run bonus' : '') + ' · drop: <b>' + ITEMS[QUEST.drop].name + '</b></div>' +
+    return '<div class="slab">Quest Complete</div><h3>The bell is yours</h3><p>The Keeper sinks back into the black water and the bell comes up dripping and silent. The guild will hear about this.</p>' + (run.flags.ferryman === "crossed" ? '<p>Out on the mist, the Ferryman lifts his lantern once. Acknowledged.</p>' : '') +
+      '<div class="test">Earned this run: <b>' + run.goldRun + ' gold</b> in scenes, <b>' + QUEST.completeGold + ' gold</b> completion' + (run.perfectRun ? ', <b>' + QUEST.perfectGold + ' gold</b> perfect run bonus' : '') + ' · <b>+10 Shine</b> from the hoard · drop: <b>' + ITEMS[QUEST.drop].name + '</b></div>' +
       '<div class="actions"><button id="btnAgain">RUN IT AGAIN</button></div><div class="result" id="res"></div>';
   }
   return '<div class="slab">The Run Collapses</div><h3>The dark keeps the bell</h3><p>Kael climbs back up the long stair, wet, poorer, and wiser about one thing: the bell is still down there.</p>' +
@@ -281,7 +342,11 @@ function renderScene() {
   $("scene").innerHTML = sceneHTML();
   var b;
   if ((b = $("btnStart"))) b.addEventListener("click", startRun);
-  if ((b = $("btnRoll"))) b.addEventListener("click", doRoll);
+  if ((b = $("btnRoll"))) b.addEventListener("click", function () { doRoll(null); });
+  if ((b = $("btnInterlude"))) b.addEventListener("click", doInterlude);
+  document.querySelectorAll("[data-choice]").forEach(function (btn) {
+    btn.addEventListener("click", function () { doRoll(QUEST.scenes[run.scene].choices[+btn.getAttribute("data-choice")]); });
+  });
   if ((b = $("btnSkip"))) b.addEventListener("click", doSkip);
   if ((b = $("btnAgain"))) b.addEventListener("click", startRun);
   document.querySelectorAll(".bossgrid button").forEach(function (btn) {
@@ -298,19 +363,22 @@ function useRations() {
 function startRun(fromRations) {
   run = newRun(page);
   if (fromRations) { run.hp += 10; run.heavy = true; }
+  run.maxHpAtStart = run.hp;
   page.rec.runs += 1; savePage();
   phase = "scene";
   chron("A new run at " + QUEST.title + ". Kael goes down the stair at " + run.hp + " health.");
   renderAll();
 }
 function showResult(html) { var r = $("res"); if (r) { r.innerHTML = html; r.classList.add("on"); } }
-function doRoll() {
+function doRoll(choice) {
   if (!run || phase !== "scene" || run.pending) return;
   var idx = run.scene, sc = QUEST.scenes[idx];
-  var ev = sceneRoll(run, idx);
-  var line = sc.name + ": rolled " + ev.roll + " + " + smod(HERO.stats[sc.stat]) + " = " + ev.tot + " vs " + ev.tn + " · " + (ev.pass ? "PASS" : "FAIL");
+  run.pendingChoice = choice || null;
+  var ev = sceneRoll(run, idx, run.pendingChoice);
+  var gold = run.pendingChoice ? run.pendingChoice.gold : sc.gold;
+  var line = sc.name + (run.pendingChoice ? " (" + run.pendingChoice.label + ")" : "") + ": rolled " + ev.roll + " + " + smod(HERO.stats[ev.stat]) + " = " + ev.tot + " vs " + ev.tn + " · " + (ev.pass ? "PASS" : "FAIL");
   chron(line + (ev.triumph ? " · TRIUMPH" : ev.mishap ? " · MISHAP" : ""));
-  if (ev.pass) { applyScene(run, ev); run["pip" + idx] = "done"; proceedAfterScene("Passed. +" + sc.gold + " gold."); return; }
+  if (ev.pass) { applyScene(run, ev, run.pendingChoice); run["pip" + idx] = "done"; run.pendingChoice = null; proceedAfterScene("Passed. +" + gold + " gold."); return; }
   if ((page.inv.candle || 0) > 0) {
     run.pending = ev;
     showResult('<span class="bad">Failed.</span> Take the cost (10 health, peril +1), or burn a Candle Stub and roll the scene again. <span style="display:inline-flex;gap:6px;margin-left:6px"><button id="btnCandle" style="background:#3d2c17;color:#ffd75e;border:1px solid #ffd75e;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">RETRY WITH CANDLE STUB</button><button id="btnMoveOn" style="background:none;color:#241a10;border:1px solid #6d5326;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">TAKE THE COST</button></span>');
@@ -324,20 +392,38 @@ function doRoll() {
 function proceedAfterScene(note) {
   renderHead(); renderPage();
   if (run.over) { finishRun(); return; }
-  if (run.scene >= 4) { phase = "boss"; run.boss = { hp: KEEPER.maxHp, stats: KEEPER.stats, standUsed: false }; renderAll(); chron("The water stands up. The Bell Keeper, at full health."); return; }
+  if (run.scene >= 4) { toBossOrInterlude(); return; }
   renderScene();
   showResult(note);
+}
+function toBossOrInterlude() {
+  var f = run.flags.ferryman;
+  if (!run.interludeDone && (f === "friend" || f === "slighted" || f === "crossed")) { phase = "interlude"; renderAll(); return; }
+  startBoss();
+}
+function startBoss() {
+  phase = "boss"; run.boss = { hp: KEEPER.maxHp, stats: KEEPER.stats, standUsed: false };
+  renderAll(); chron("The water stands up. The Bell Keeper, at full health.");
+}
+function doInterlude() {
+  if (!run || phase !== "interlude") return;
+  run.interludeDone = true;
+  var f = run.flags.ferryman;
+  if (f === "friend") { var before = run.hp; run.hp = Math.min(run.maxHpAtStart, run.hp + 12); chron("The Ferryman's gift: Kael rests on the calm water, health " + before + " to " + run.hp + "."); }
+  else if (f === "slighted") { run.bossMod = -2; chron("The warning bell has done its work. The Keeper will be waiting: first attack -2."); }
+  else chron("The Ferryman watches in silence. Nothing given, nothing taken.");
+  startBoss();
 }
 function takeCost() {
   if (!run || !run.pending) return;
   var ev = run.pending, idx = run.scene; run.pending = null;
-  applyScene(run, ev); run["pip" + idx] = "failed";
+  applyScene(run, ev, run.pendingChoice); run.pendingChoice = null; run["pip" + idx] = "failed";
   chron("Kael takes the cost: peril " + run.peril + ", health " + Math.max(run.hp, 0) + ".");
   proceedAfterScene("Failed. The scene costs 10 health and peril climbs to " + run.peril + ".");
 }
 function retryScene() {
   if (!run || !run.pending || (page.inv.candle || 0) <= 0) return;
-  page.inv.candle -= 1; run.pending = null; savePage();
+  page.inv.candle -= 1; run.pending = null; run.pendingChoice = null; savePage();
   chron("The candle stub flares and burns away. Kael rolls " + QUEST.scenes[run.scene].name + " again, no cost taken.");
   renderAll();
 }
@@ -345,9 +431,10 @@ function doSkip() {
   if (!run || phase !== "scene" || (page.inv.glass || 0) <= 0) return;
   page.inv.glass -= 1;
   var idx = run.scene;
+  if (idx === 2) run.flags.ferryman = "skipped";
   run["pip" + idx] = "skipped"; run.scene += 1; run.skipped = (run.skipped || 0) + 1; savePage();
   chron("Smoked glass: Kael does not see " + QUEST.scenes[idx].name + ", and it does not see him. No gold, no glory, no peril.");
-  if (run.scene >= 4) { phase = "boss"; run.boss = { hp: KEEPER.maxHp, stats: KEEPER.stats, standUsed: false }; renderAll(); chron("The water stands up. The Bell Keeper, at full health."); return; }
+  if (run.scene >= 4) { toBossOrInterlude(); return; }
   renderAll();
 }
 function doBoss(stat) {
@@ -360,6 +447,12 @@ function doBoss(stat) {
   var last = out[out.length - 1];
   showResult(last.text);
 }
+function bankGrade(grade) {
+  page.gp = (page.gp || 0) + grade;
+  var gained = 0;
+  while (page.gp >= 10) { page.gp -= 10; page.up = (page.up || 0) + 1; gained += 1; }
+  return gained;
+}
 function finishRun() {
   phase = "done";
   page.rec.scenes += run.passed;
@@ -369,16 +462,23 @@ function finishRun() {
     page.gold += total; page.rec.finished += 1; page.rec.bosses += 1;
     if (run.perfectRun) page.rec.perfect += 1;
     page.inv[QUEST.drop] = (page.inv[QUEST.drop] || 0) + 1;
-    chron("Quest complete. " + total + " gold banked and a " + ITEMS[QUEST.drop].name + " added to the shelf." + (run.perfectRun ? " A perfect run: no failed scenes, no skips." : ""));
+    page.shine += 10;
+    var grade = run.passed + 3 + (run.perfectRun ? 2 : 0);
+    var gained = bankGrade(grade);
+    chron("Quest complete. " + total + " gold banked, +10 Shine from the Keeper's hoard, and a " + ITEMS[QUEST.drop].name + " added to the shelf." + (run.perfectRun ? " A perfect run: no failed scenes, no skips." : ""));
+    chron("Quest grade: " + grade + " GP banked" + (gained ? ", and " + gained + " new Upgrade Point" + (gained > 1 ? "s" : "") + " ready on the page." : "."));
   } else {
     page.gold += run.goldRun;
+    var cgrade = run.passed;
+    var cgained = bankGrade(cgrade);
     chron("The run collapses. Kael keeps " + run.goldRun + " gold from the scenes he passed.");
+    if (cgrade) chron("Quest grade: " + cgrade + " GP banked for the scenes passed" + (cgained ? ", and " + cgained + " new Upgrade Point ready." : "."));
   }
   savePage();
   renderAll();
 }
 $("btnReset").addEventListener("click", function () {
-  page = freshPage(); run = null; phase = "idle"; savePage();
+  page = freshPage(); run = null; phase = "idle"; HERO.stats = Object.assign({}, ORIGINAL_STATS); savePage();
   $("chron").innerHTML = '<div class="clab">The Chronicle</div>';
   chron("Kael's page is wiped clean for a fresh demo.");
   renderAll();
