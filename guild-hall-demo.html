@@ -170,6 +170,8 @@
   #log div { padding: 1px 0; border-bottom: 1px dotted #26232f; }
   #log .ko { color: #ffd75e; } #log .ct { color: #7ec8e3; } #log .fn { color: #ff9d8a; } #log .rs { color: #fff; font-weight: bold; }
   .rules { margin-top: 10px; font-size: 12.5px; color: #b8a888; line-height: 1.55; text-align: center; }
+  #intel { margin-top:10px; background:#141c2c; border:1px solid #2c3a55; border-radius:9px; padding:8px 11px; font-size:12.5px; color:#b8c4da; line-height:1.55; }
+  #intel b.cur { color:#ffd75e; }
 </style>
 </head>
 <body>
@@ -210,6 +212,7 @@
     </div>
     <div id="koMeter"><div class="kolab"><span id="koName">Last stand</span><span id="koNums"></span></div><div class="kotrack"><div class="kofill" id="koFill"></div><div class="komark" id="koMark"><span>RISE</span></div></div></div>
   </div>
+  <div id="intel"></div>
   <div id="screen"></div>
   <div class="apron" id="apron"></div>
   <div id="pbp"><div class="plab">The Chronicle</div></div>
@@ -406,7 +409,7 @@ function attackMove(att, stat, rnd) {
       var cbase = (full ? d(8) + d(8) + d(8) : d(8) + d(8)) + 2 * cm(dfd, dr.ans);
       var cdmg = Math.max(full ? 1 : 0, Math.floor(cbase * cr));
       dfd.damage += cdmg;
-      gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1);
+      gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1); if (full) gainEnergy(dfd, dr.ans, 1);
       var beforeC = att.sta; att.sta -= cdmg;
       trackState();
       if (full) att.exposed = true;
@@ -427,7 +430,7 @@ function attackMove(att, stat, rnd) {
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
   if (crit) att.crits += 1;
-  gainEnergy(att, stat, 1);
+  gainEnergy(att, stat, 1); if (payoff) gainEnergy(att, stat, 1);
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
   trackState();
@@ -556,6 +559,13 @@ function renderAll(sA, sB) {
   $("apron").innerHTML = meterHTML(sA, sB);
   $("boxA").classList.toggle("down", sA.sta <= 0);
   $("boxB").classList.toggle("down", sB.sta <= 0);
+  renderIntel();
+}
+function renderIntel() {
+  var el = $("intel"); if (!el || !A || !B) return;
+  var steps = B.pattern.map(function (s, i) { return i === B.step ? '<b class="cur">' + s + "</b>" : s; }).join(" &gt; ");
+  var answers = B.pattern.map(function (s) { return ANSWER[s] + " " + A.stats[ANSWER[s]]; }).join(" · ");
+  el.innerHTML = "<b>" + B.name + "'S COMBO</b> · " + steps + "<br>Your counters: " + answers + " · hold or counter the same step twice and you read the pattern: +2 defense against its steps.";
 }
 function bookLine(text, cls) {
   var log = $("log"), div = document.createElement("div");
@@ -630,7 +640,6 @@ function showScreen(att, interactive) {
     var inner = '<div class="sn">' + k + ' · ' + MOVENAME[k] + '</div><div class="sv">' + att.stats[k] + '</div>' +
       '<div class="sm">MOD ' + (m >= 0 ? "+" : "") + m + '</div>' +
       '<div class="sf"' + (att.energy[k] > 0 ? ' style="color:#9fd48a"' : "") + '>' + (att.energy[k] !== 0 ? (att.energy[k] > 0 ? "+" : "") + att.energy[k] + " energy" : "") + '</div>' +
-      '<div class="svs">vs his ' + ANSWER[k] + " " + dfd.stats[ANSWER[k]] + "</div>" +
       (isCombo ? '<span class="combo-tag">COMBO STEP</span>' : "");
     if (interactive) return '<button class="sblock' + (isCombo ? " combo" : "") + '" data-stat="' + k + '">' + inner + "</button>";
     return '<div class="sblock' + (isCombo ? " combo" : "") + '">' + inner + "</div>";
