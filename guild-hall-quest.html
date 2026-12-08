@@ -118,6 +118,23 @@
   .bintel { margin-top:8px; background:rgba(255,255,255,.35); border:1px solid #a98f56; border-radius:7px; padding:6px 9px; font-size:12px; line-height:1.55; color:#4a3a20; }
   .bintel b.cur { color:#a02318; }
   .bossgrid button.gold { border-color:#d9a72e; box-shadow:0 0 0 2px #d9a72e, 0 0 12px rgba(217,167,46,.55); }
+.pztiles{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pztiles button{flex:1 1 100px;padding:16px 8px;font-size:15px}
+.pztiles button.lit{background:#ffd75e;color:#241a10;border-color:#ffd75e}
+.pztiles button.good{background:#2e4a22;color:#b7e39a;border-color:#7ec850}
+.pzbells button.picked{background:#3d2c17;color:#ffd75e;border-color:#ffd75e}
+.pzgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.pzgrid button{padding:18px 6px;font-size:14px}
+.pzgrid button.open{background:#3d2c17;color:#ffd75e;border-color:#6d5326}
+.pzgrid button.matched{background:#2e4a22;color:#b7e39a;border-color:#7ec850}
+.pzchart{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0;max-width:340px}
+.pzchart button{padding:14px 4px;font-size:15px}
+.pzchart button.boat{background:#3d2c17;color:#ffd75e;border-color:#ffd75e}
+.pzchart button.star{background:#2e4a22;color:#ffd75e;border-color:#7ec850}
+.pzchart button.reef{background:#4a2222;color:#e06c5a;border-color:#8a4a3a}
+.pzchests{display:grid;gap:8px;margin:10px 0}
+.pzchests button{text-align:left;padding:12px}
+.pzchests button.struck{opacity:.45;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -163,7 +180,7 @@ var QUEST = { title: "THE SUNKEN BELL", sub: "A drowned chapel, a stolen bell, a
     { name: "The Long Stair", gold: 8, hazard: { name: "THE DROWNED STAIR", stats: { Might: 50, Agility: 55, Arcana: 42, Grit: 60, Charm: 20 }, strike: "Grit" }, text: "Three hundred steps down into the dark, the river dripping through the ceiling the whole way. It is not a hard climb. It is a long one, and the dark is patient." },
     { name: "The Collapsed Arch", gold: 10, hazard: { name: "THE FALLEN ARCH", stats: { Might: 66, Agility: 42, Arcana: 25, Grit: 66, Charm: 15 }, strike: "Might" }, choiceNote: "Two ways past. Pick the one your build believes in.", choices: [ { label: "Lift the arch", stat: "Might", gold: 10 }, { label: "Crawl the gap", stat: "Agility", gold: 10 } ], text: "The nave arch came down years ago and nobody has moved it since. The gap underneath is almost wide enough. Almost." },
     { name: "The Ferryman", gold: 8, hazard: { name: "THE FERRYMAN", stats: { Might: 52, Agility: 48, Arcana: 58, Grit: 52, Charm: 60 }, strike: "Arcana" }, choiceNote: "Three ways to cross. He remembers how he was met, and this river doubles back.", choices: [ { label: "Talk with him", stat: "Charm", gold: 8, flag: "friend" }, { label: "Trade him a story", stat: "Arcana", gold: 10, flag: "friend" }, { label: "Take the pole", stat: "Might", gold: 6, flag: "crossed" } ], text: "A drowned ferryman poles his boat out of the black water and holds out a hand that has been waiting a long time for company. He does not want coin. He wants conversation." },
-    { name: "The Tolling Dark", gold: 10, hazard: { name: "THE TOLLING DARK", stats: { Might: 38, Agility: 55, Arcana: 68, Grit: 54, Charm: 30 }, strike: "Arcana" }, text: "Somewhere below, the stolen bell is tolling a pattern, over and over. Count it wrong and the water starts moving toward the sound of you." }
+    { name: "The Sunken Vault", gold: 15, puzzle: true, hazard: { name: "THE VAULT GUARD", stats: { Might: 38, Agility: 55, Arcana: 68, Grit: 54, Charm: 30 }, strike: "Arcana" }, text: "Below the dark, a vault door sleeps under ninety years of river. Its lock is a puzzle the Keeper set for thieves, and its guard waits for anyone who would rather force it." }
   ],
   bossIntro: "The water stands up. The Bell Keeper has kept the bell for ninety years and it is not in a giving mood. This is a duel, run on the full duel system: patterns and combos, energy, counters, signatures and last stands, against a keeper with a build and a pattern of its own.",
   completeGold: 15, perfectGold: 10, drop: "glass" };
@@ -242,7 +259,7 @@ function applyExchange(run, ev) {
   if (ev.pass && (ev.triumph || margin >= 10)) { run.mods[ev.stat] = Math.min(10, (run.mods[ev.stat] || 0) + 5); ev.decisive = true; }
   if (!ev.pass && (ev.mishap || margin <= -10)) { run.mods[ev.stat] = Math.max(-10, (run.mods[ev.stat] || 0) - 5); ev.wounded = true; }
   if (ev.pass) {
-    run.goldRun += ev.choice ? ev.choice.gold : sc.gold;
+    run.goldRun += ev.choice ? ev.choice.gold : (sc.puzzle && run.puzzleMode === "force" ? 10 : sc.gold);
     run.passed += 1;
     run.energy[ev.stat] = Math.min(3, (run.energy[ev.stat] || 0) + 1);
   } else {
@@ -253,6 +270,37 @@ function applyExchange(run, ev) {
   run.scene += 1;
   if (run.peril >= 3 || run.hp <= 0) { run.over = true; run.won = false; }
   return run;
+}
+/* Puzzle scenes (Shane, 2026-12-07): a puzzle scene offers WORK IT (the
+   puzzle, for loot) or FORCE IT (a normal exchange against the guard, for
+   the standard gold). Five types, all tap-only. A disaster costs what a
+   held throw costs. Each type has a stat that steadies the hero. */
+var PUZZLES = ["lock", "chests", "weights", "tiles", "chart"];
+var PUZZLE_INFO = {
+  lock: { name: "The Drowned Lock", stat: "Arcana", intro: "Four chime runes, one order. Listen, then tap it back." },
+  chests: { name: "The Three Chests", stat: "Charm", intro: "Three chests, three inscriptions, and exactly one of them tells the truth." },
+  weights: { name: "The Tolling Weights", stat: "Grit", intro: "Bells on a rack and a number cut into the door. Build the exact toll, then ring it." },
+  tiles: { name: "The Saint's Tiles", stat: "Agility", intro: "Nine tiles, three pairs, and a short handful of flips. Find them all." },
+  chart: { name: "The Star Chart", stat: "Might", intro: "Reef water between your boat and the star. Tap a course, one tile at a time." }
+};
+var CHEST_CASES = [
+  { treasure: 0, lines: ["The toll is in this chest.", "The toll is not in the first chest.", "The first chest is lying."] },
+  { treasure: 1, lines: ["The toll is in this chest.", "The toll is not in this chest.", "The first chest is lying."] },
+  { treasure: 2, lines: ["The toll is in this chest.", "The toll is not in the third chest.", "The first chest is lying."] },
+  { treasure: 2, lines: ["The toll is in this chest.", "The toll is not in this chest.", "The toll is in the first chest."] }
+];
+function shuffled(arr) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function genPuzzle(type) {
+  if (type === "lock") return { type: type, seq: shuffled(["BELL", "WAVE", "KEY", "CANDLE"]), pos: 0, mercyUsed: false, listening: false, heard: false };
+  if (type === "chests") { var c = CHEST_CASES[Math.floor(Math.random() * CHEST_CASES.length)]; return { type: type, treasure: c.treasure, lines: c.lines.slice(), struck: -1 }; }
+  if (type === "weights") { var bells = [2, 3, 5, 7, 11]; var sol = bells.filter(function () { return Math.random() < 0.45; }); if (sol.length < 2) sol = [bells[1], bells[3]]; var target = sol.reduce(function (a, b) { return a + b; }, 0); return { type: type, bells: bells, target: target, picked: [] }; }
+  if (type === "tiles") return { type: type, faces: shuffled(["BELL", "BELL", "WAVE", "WAVE", "KEY", "KEY", "MUD", "MUD", "MUD"]), up: [], matched: [], flips: 0, budget: 10, busy: false, phase: "play" };
+  var path = [[0, 3]], x = 0, y = 3;
+  while (x < 3 || y > 0) { if (x < 3 && (y === 0 || Math.random() < 0.5)) x++; else y--; path.push([x, y]); }
+  var key = {}; path.forEach(function (p) { key[p[0] + "," + p[1]] = true; });
+  var reefs = []; var guard2 = 0;
+  while (reefs.length < 4 && guard2++ < 60) { var rx = Math.floor(Math.random() * 4), ry = Math.floor(Math.random() * 4); if (!key[rx + "," + ry] && !reefs.some(function (r) { return r[0] === rx && r[1] === ry; })) reefs.push([rx, ry]); }
+  return { type: "chart", pos: [0, 3], reefs: reefs, bulled: false, phase: "play", picks: [] };
 }
 /* Boss fights run on the full duel engine (next script block): the boss is a
    full duelist with its own build, pattern, energy, signature and last stands. */
@@ -627,6 +675,7 @@ function sceneHTML() {
   if (phase === "bossLoad") return bossLoadHTML();
   if (phase === "interlude") return interludeHTML();
   var sc = QUEST.scenes[run.scene], hz = sc.hazard;
+  if (sc.puzzle && phase === "scene" && run.puzzleMode !== "force") return puzzleHTML(sc);
   var enLine = STATS.filter(function (k) { return (run.energy[k] || 0) > 0; }).map(function (k) { return k + " +" + run.energy[k]; });
   var hzLine = '<div class="test">Hazard: <b>' + hz.name + '</b> · guard ' + STATS.map(function (k) { return k + " " + hz.stats[k]; }).join(" · ") + '<br>Throw a stat against its guard: opposed rolls, your d20 + MOD + energy + ride + 2 against its answering roll. Land it: the gold, and +1 energy to that stat. Held: it hits back and peril +1.<br>Run energy: ' + (enLine.length ? enLine.join(" · ") : "none yet. It walks into the boss duel with you.") + (run.heavy && run.scene === 0 ? '<br>Heavy pack: this guard rolls +2.' : '') + '</div>';
   var test, actions;
@@ -785,6 +834,7 @@ function startBoss() {
   A.maxSta = run.maxHpAtStart; A.sta = Math.min(run.hp, A.maxSta); A.minSta = A.sta;
   A.atkMod = 0; A.defMod = 0; B.atkMod = 0; B.defMod = 0;
   if (run.bossMod) { A.atkMod = run.bossMod; run.bossMod = 0; }
+  if (run.chartWarned) { B.defMod = 2; chron("The wreck's noise carried ahead: the Keeper's guard is up, +2 on its first defense."); }
   if (bossItems && bossItems.rations > 0) { bossItems.rations = 0; page.inv.rations = Math.max(0, (page.inv.rations || 0) - 1); savePage(); A.maxSta += 10; A.sta = Math.min(run.hp + 10, A.maxSta); A.minSta = A.sta; A.atkMod = (A.atkMod || 0) - 1; }
   STATS.forEach(function (k) { A.energy[k] = run.energy[k] || 0; });
   if (run.keeperWarned) { B.energy[B.pattern[0]] = Math.min(3, (B.energy[B.pattern[0]] || 0) + 1); }
@@ -840,6 +890,7 @@ function bossPlayerAttack(stat) {
     return;
   }
   playBossEvents(list, function () {
+    if (run && run.chartWarned) { B.defMod = 0; run.chartWarned = false; }
     bossSync();
     if (bossCheckOver(list)) return;
     bossTurn += 1; bossAdvance();
@@ -852,6 +903,7 @@ function bossPlayerFin() {
   var list = finisherMove(A, bossRound);
   A.atkMod = 0;
   playBossEvents(list, function () {
+    if (run && run.chartWarned) { B.defMod = 0; run.chartWarned = false; }
     bossSync();
     if (bossCheckOver(list)) return;
     bossTurn += 1; bossAdvance();
@@ -896,6 +948,7 @@ function retryScene() {
   renderAll();
 }
 function doSkip() {
+  run.puzzle = null; run.puzzleMode = null;
   if (!run || phase !== "scene" || (page.inv.glass || 0) <= 0) return;
   page.inv.glass -= 1;
   var idx = run.scene;
@@ -938,6 +991,144 @@ function finishRun() {
 }
 function renderAll() { renderPage(); renderHead(); renderScene(); }
 function showResult(html) { var r = $("res"); if (r) { r.innerHTML = html; r.classList.add("on"); } }
+
+function puzzleHTML(sc) {
+  if (!run.puzzleType) run.puzzleType = PUZZLES[Math.floor(Math.random() * PUZZLES.length)];
+  var P = PUZZLE_INFO[run.puzzleType], hz = sc.hazard;
+  var head = '<div class="slab">Scene ' + (run.scene + 1) + ' of 5 · ' + sc.name + '</div><h3>' + sc.name + '</h3><p>' + sc.text + '</p>';
+  var guardLine = '<div class="test">The Vault Guard waits: ' + STATS.map(function (k) { return k + " " + hz.stats[k]; }).join(" · ") + '. Force it and the scene plays as a normal exchange for 10 gold.</div>';
+  if (run.puzzleMode !== "work") {
+    return head + guardLine +
+      '<div class="test">The lock is <b>' + P.name + '</b>. ' + P.intro + '<br>WORK IT: solve it for <b>15 gold</b> and +1 run Energy. Fail, and it is a disaster: the guard hits back and peril climbs, with nothing to show for it. Your ' + P.stat + ' steadies you here.</div>' +
+      '<div class="actions"><button id="pzWork">WORK THE LOCK</button><button class="alt" id="pzForce">FORCE IT</button></div>' +
+      ((page.inv.glass || 0) > 0 ? '<div class="actions"><button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button></div>' : '') +
+      '<div class="result" id="res"></div>';
+  }
+  var pz = run.puzzle, body = "";
+  if (pz.type === "lock") {
+    body = '<div class="test">' + (pz.heard ? "The order is in your ears. Tap it back: " + pz.pos + " of 4 chimed." : "Listen first. The bell hums four runes in order; then tap them back.") + (HERO.stats.Arcana >= 60 ? '<br>Arcana ' + HERO.stats.Arcana + ': one wrong tap is forgiven.' : '') + '</div>' +
+      '<div class="pztiles">' + ["BELL", "WAVE", "KEY", "CANDLE"].map(function (r) { return '<button data-rune="' + r + '">' + r + '</button>'; }).join("") + '</div>' +
+      '<div class="actions"><button id="pzListen">' + (pz.heard ? "LISTEN AGAIN" : "LISTEN") + '</button></div>';
+  } else if (pz.type === "chests") {
+    body = '<div class="test">Exactly one inscription tells the truth. Work it out, then open one chest.' + (pz.struck >= 0 ? '<br>Charm ' + HERO.stats.Charm + ': the statues murmur against one chest.' : '') + '</div>' +
+      '<div class="pzchests">' + pz.lines.map(function (ln, i) { return '<button data-chest="' + i + '"' + (pz.struck === i ? ' class="struck" disabled' : '') + '><b>CHEST OF THE ' + ["FIRST", "SECOND", "THIRD"][i] + '</b><br>"' + ln + '"</button>'; }).join("") + '</div>';
+  } else if (pz.type === "weights") {
+    var tot = pz.picked.reduce(function (a, bi) { return a + pz.bells[bi]; }, 0);
+    body = '<div class="test">The door wants a toll of exactly <b>' + pz.target + '</b>. Tap bells to hang them; tap again to take one down. Ring when you are sure. There is one ring in the lock.' + (pz.bells.length > 5 ? '<br>Grit ' + HERO.stats.Grit + ': an extra bell hangs on the rack.' : '') + '<br>Hung so far: <b>' + tot + '</b></div>' +
+      '<div class="pztiles pzbells">' + pz.bells.map(function (w, i) { return '<button data-bell="' + i + '"' + (pz.picked.indexOf(i) >= 0 ? ' class="picked"' : '') + '>' + w + '</button>'; }).join("") + '</div>' +
+      '<div class="actions"><button id="pzRing">RING THE TOLL</button></div>';
+  } else if (pz.type === "tiles") {
+    if (pz.phase === "pick") {
+      body = '<div class="test">All three pairs found. The saint pays the scene\'s Energy where you aim it: choose the stat.</div>' +
+        '<div class="pztiles">' + STATS.map(function (k) { return '<button data-pick="' + k + '">' + k.toUpperCase() + '</button>'; }).join("") + '</div>';
+    } else {
+      body = '<div class="test">Find the three pairs: BELL, WAVE, KEY. The MUD tiles are dead weight. Flips used: <b>' + pz.flips + ' of ' + pz.budget + '</b>.' + (pz.budget > 10 ? '<br>Agility ' + HERO.stats.Agility + ': two extra flips.' : '') + '</div>' +
+        '<div class="pzgrid">' + pz.faces.map(function (f, i) { var open = pz.up.indexOf(i) >= 0 || pz.matched.indexOf(i) >= 0; return '<button data-tile="' + i + '"' + (pz.matched.indexOf(i) >= 0 ? ' class="matched"' : open ? ' class="open"' : '') + '>' + (open ? f : "· · ·") + '</button>'; }).join("") + '</div>';
+    }
+  } else if (pz.type === "chart") {
+    if (pz.phase === "pick") {
+      body = '<div class="test">The star is charted. The course pays +1 Energy to two stats: pick ' + (pz.picks.length === 0 ? "the first." : "the second.") + '</div>' +
+        '<div class="pztiles">' + STATS.map(function (k) { return '<button data-pick="' + k + '"' + (pz.picks.indexOf(k) >= 0 ? ' disabled' : '') + '>' + k.toUpperCase() + '</button>'; }).join("") + '</div>';
+    } else {
+      var cells = "";
+      for (var yy = 0; yy < 4; yy++) for (var xx = 0; xx < 4; xx++) {
+        var isBoat = pz.pos[0] === xx && pz.pos[1] === yy, isStar = xx === 3 && yy === 0;
+        var isReef = pz.reefs.some(function (r) { return r[0] === xx && r[1] === yy; });
+        cells += '<button data-cell="' + xx + ',' + yy + '"' + (isBoat ? ' class="boat"' : isStar ? ' class="star"' : isReef ? ' class="reef"' : '') + '>' + (isBoat ? "BOAT" : isStar ? "STAR" : isReef ? "REEF" : "·") + '</button>';
+      }
+      body = '<div class="test">Tap an adjoining tile to move, up, down, left or right. The reefs show; wrecking is the disaster.' + (HERO.stats.Might >= 60 ? '<br>Might ' + HERO.stats.Might + ': you can bull through one reef.' : '') + '</div><div class="pzchart">' + cells + '</div>';
+    }
+  }
+  return head + body + '<div class="result" id="res"></div>';
+}
+function settlePuzzle(win, stat, extraStat) {
+  var idx = run.scene, sc = QUEST.scenes[idx], hz = sc.hazard, ev;
+  if (win) { ev = { stat: stat, choice: null, atk: 50, def: 50, pass: true, triumph: false, mishap: false }; }
+  else { var effS = HERO.stats[stat] + ((run.mods && run.mods[stat]) || 0); var r = ratio(effS - hz.stats[ANSWER[stat]]); ev = { stat: stat, choice: null, atk: 50, def: 50, pass: false, triumph: false, mishap: false, dmg: Math.max(1, Math.round((d(6) + d(6) + smod(hz.stats[hz.strike])) * r[0])), ratioName: r[1] }; }
+  applyExchange(run, ev);
+  if (win && extraStat) run.energy[extraStat] = Math.min(3, (run.energy[extraStat] || 0) + 1);
+  run["pip" + idx] = win ? "done" : "failed"; run.puzzle = null; run.puzzleMode = null;
+  if (win) { chron("The vault opens for Kael: 15 gold, and " + stat + " energy +1" + (extraStat ? ", and " + extraStat + " energy +1" : "") + "."); proceedAfterScene("Solved. +15 gold, and " + stat + " energy +1 for the run."); }
+  else { chron("Disaster in the vault: the guard hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + "."); proceedAfterScene("Disaster. " + hz.name + " hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + "."); }
+}
+function puzzleDisaster(stat) { settlePuzzle(false, stat); }
+function bindPuzzle() {
+  var b;
+  if ((b = $("pzWork"))) b.addEventListener("click", function () {
+    run.puzzleMode = "work"; run.puzzle = genPuzzle(run.puzzleType); var pz = run.puzzle;
+    if (pz.type === "chests" && HERO.stats.Charm >= 60) { for (var i = 0; i < 3; i++) if (i !== pz.treasure) { pz.struck = i; break; } }
+    if (pz.type === "weights" && HERO.stats.Grit >= 60) pz.bells.push(4);
+    if (pz.type === "tiles" && HERO.stats.Agility >= 60) pz.budget = 12;
+    chron("Kael works the lock: " + PUZZLE_INFO[pz.type].name + ".");
+    renderScene();
+  });
+  if ((b = $("pzForce"))) b.addEventListener("click", function () { run.puzzleMode = "force"; run.puzzle = null; chron("Kael forces the vault: the guard steps out."); renderScene(); });
+  if ((b = $("pzListen"))) b.addEventListener("click", function () {
+    var pz = run.puzzle; if (!pz || pz.listening) return;
+    pz.listening = true; pz.pos = 0; pz.heard = true; renderScene();
+    pz.seq.forEach(function (r, i) {
+      setTimeout(function () { var el = document.querySelector('[data-rune="' + r + '"]'); if (el) el.classList.add("lit"); }, 350 + i * 650);
+      setTimeout(function () { var el = document.querySelector('[data-rune="' + r + '"]'); if (el) el.classList.remove("lit"); }, 350 + i * 650 + 480);
+    });
+    setTimeout(function () { pz.listening = false; renderScene(); }, 350 + pz.seq.length * 650 + 200);
+  });
+  document.querySelectorAll("[data-rune]").forEach(function (btn) { btn.addEventListener("click", function () {
+    var pz = run.puzzle; if (!pz || pz.listening || !pz.heard) return;
+    var r = btn.getAttribute("data-rune");
+    if (r === pz.seq[pz.pos]) { pz.pos++; btn.classList.add("good"); if (pz.pos >= pz.seq.length) { settlePuzzle(true, "Arcana"); return; } renderSceneNote("Chimed " + pz.pos + " of 4."); }
+    else if (HERO.stats.Arcana >= 60 && !pz.mercyUsed) { pz.mercyUsed = true; chron("The lock catches a wrong chime, and Kael's Arcana steadies him: the slip is forgiven."); renderSceneNote("A wrong chime, forgiven once. " + pz.pos + " of 4 stand."); }
+    else puzzleDisaster("Arcana");
+  }); });
+  document.querySelectorAll("[data-chest]").forEach(function (btn) { btn.addEventListener("click", function () {
+    var pz = run.puzzle; if (!pz) return;
+    if (+btn.getAttribute("data-chest") === pz.treasure) settlePuzzle(true, "Charm");
+    else { run.mods.Charm = Math.max(-10, (run.mods.Charm || 0) - 5); chron("The trapped chest bites: Charm takes a wound, -5 for the rest of the run."); puzzleDisaster("Charm"); }
+  }); });
+  document.querySelectorAll("[data-bell]").forEach(function (btn) { btn.addEventListener("click", function () {
+    var pz = run.puzzle; if (!pz) return; var i = +btn.getAttribute("data-bell");
+    var at = pz.picked.indexOf(i); if (at >= 0) pz.picked.splice(at, 1); else pz.picked.push(i);
+    renderScene();
+  }); });
+  if ((b = $("pzRing"))) b.addEventListener("click", function () {
+    var pz = run.puzzle; if (!pz) return;
+    var tot = pz.picked.reduce(function (a, bi) { return a + pz.bells[bi]; }, 0);
+    if (tot === pz.target) settlePuzzle(true, "Grit"); else puzzleDisaster("Grit");
+  });
+  document.querySelectorAll("[data-tile]").forEach(function (btn) { btn.addEventListener("click", function () {
+    var pz = run.puzzle; if (!pz || pz.busy || pz.phase !== "play") return;
+    var i = +btn.getAttribute("data-tile");
+    if (pz.up.indexOf(i) >= 0 || pz.matched.indexOf(i) >= 0) return;
+    pz.flips++; pz.up.push(i);
+    if (pz.up.length === 2) {
+      var a = pz.up[0], c = pz.up[1];
+      if (pz.faces[a] === pz.faces[c] && pz.faces[a] !== "MUD") { pz.matched.push(a, c); pz.up = []; }
+      else { pz.busy = true; setTimeout(function () { pz.up = []; pz.busy = false; if (run.puzzle === pz && pz.matched.length < 6 && pz.flips >= pz.budget) { puzzleDisaster("Agility"); return; } renderScene(); }, 850); }
+    }
+    if (pz.matched.length >= 6) { pz.phase = "pick"; renderScene(); return; }
+    if (pz.up.length < 2 && pz.flips >= pz.budget && pz.matched.length < 6) { puzzleDisaster("Agility"); return; }
+    renderScene();
+  }); });
+  document.querySelectorAll("[data-cell]").forEach(function (btn) { btn.addEventListener("click", function () {
+    var pz = run.puzzle; if (!pz || pz.phase !== "play") return;
+    var parts = btn.getAttribute("data-cell").split(","), tx = +parts[0], ty = +parts[1];
+    if (Math.abs(tx - pz.pos[0]) + Math.abs(ty - pz.pos[1]) !== 1) { renderSceneNote("The boat moves one tile at a time."); return; }
+    var reefAt = pz.reefs.findIndex(function (r) { return r[0] === tx && r[1] === ty; });
+    if (reefAt >= 0) {
+      if (HERO.stats.Might >= 60 && !pz.bulled) { pz.bulled = true; pz.reefs.splice(reefAt, 1); pz.pos = [tx, ty]; chron("The boat's prow rides up and over the reef: Might bulls through, once."); renderScene(); return; }
+      run.chartWarned = true; chron("The boat wrecks on the reef, and the noise of it carries all the way to the chapel."); puzzleDisaster("Might"); return;
+    }
+    pz.pos = [tx, ty];
+    if (tx === 3 && ty === 0) { pz.phase = "pick"; renderScene(); return; }
+    renderScene();
+  }); });
+  document.querySelectorAll("[data-pick]").forEach(function (btn) { btn.addEventListener("click", function () {
+    var pz = run.puzzle; if (!pz) return; var k = btn.getAttribute("data-pick");
+    if (pz.type === "tiles") { settlePuzzle(true, k); return; }
+    if (pz.type === "chart") { pz.picks.push(k); if (pz.picks.length >= 2) { settlePuzzle(true, pz.picks[0], pz.picks[1]); return; } renderScene(); }
+  }); });
+}
+function renderSceneNote(msg) { var r = $("res"); if (r) r.innerHTML = msg; }
+
 function renderScene() {
   $("scene").innerHTML = sceneHTML();
   var b;
@@ -961,6 +1152,7 @@ function renderScene() {
   document.querySelectorAll("[data-load]").forEach(function (btn) {
     btn.addEventListener("click", function () { adjustLoadout(btn.getAttribute("data-load"), +btn.getAttribute("data-d")); });
   });
+  bindPuzzle();
 }
 function startRun(fromRations) {
   run = newRun(page);
@@ -984,8 +1176,8 @@ function doRoll(choice, statOverride) {
   if (!stat) return;
   run.pendingChoice = choice || null;
   var ev = exchangeRoll(run, idx, stat, choice);
-  var gold = choice ? choice.gold : sc.gold;
-  var bonus = smod(HERO.stats[stat]) + ev.eMod + ev.ride[1] + 2;
+  var gold = choice ? choice.gold : (sc.puzzle && run.puzzleMode === "force" ? 10 : sc.gold);
+  var bonus = smod(ev.eff) + ev.eMod + ev.ride[1] + 2 + (ev.aid || 0);
   var line = sc.name + (choice ? " (" + choice.label + ")" : "") + ": Kael throws " + stat + " · " + ev.aRoll + " " + (bonus >= 0 ? "+ " : "- ") + Math.abs(bonus) + " = " + ev.atk + " vs " + sc.hazard.name + "'s " + ev.ans + " guard · " + ev.dRoll + " + " + smod(sc.hazard.stats[ev.ans]) + " = " + ev.def + " · " + (ev.pass ? "LANDED" : "HELD");
   chron(line + (ev.triumph ? " · TRIUMPH" : ev.mishap ? " · MISHAP" : "") + (ev.ride[0] ? " · rode " + ev.ride[0] : ""));
   sceneBusy = true;
