@@ -81,6 +81,36 @@
   .rules { margin-top: 10px; font-size: 12.5px; color: #b8a888; line-height: 1.55; text-align: center; }
   .resetrow { text-align: center; margin-top: 8px; }
   .resetrow button { background: none; border: none; color: #7d6a45; font-family: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+  .bstage { display:flex; gap:8px; align-items:stretch; margin-top:10px; }
+  .bslot { flex:1; position:relative; background:linear-gradient(165deg,#f4ead0,#e2cf9f); border:2px solid #6d5326; border-radius:10px; padding:7px; text-align:center; transition:transform .18s; }
+  .bslot img { width:100%; height:110px; object-fit:cover; object-position:top; border-radius:7px; border:1px solid #6d5326; }
+  .bname { font-weight:800; font-size:13.5px; margin-top:5px; }
+  .bsub { font-size:11px; color:#6b5836; }
+  .btrack { height:10px; background:#3a2c17; border-radius:5px; overflow:hidden; margin-top:6px; }
+  .bfill { height:100%; transition:width .5s; }
+  .bfill.g { background:#58a34c; } .bfill.y { background:#d9a72e; } .bfill.r { background:#c23b2a; }
+  .bnum { font-size:11.5px; margin-top:3px; } .ben { font-size:11px; color:#6b5836; } .bst { font-size:10.5px; color:#8a2f22; min-height:13px; font-weight:700; }
+  .bvs { align-self:center; font-weight:800; color:#8a6d2f; }
+  .bslot.mv { transform:translateY(-4px) scale(1.03); }
+  .bslot.react { animation:bshake .5s; } .bslot.dodge { transform:translateX(5px); } .bslot.stumble { animation:bstumble .6s; } .bslot.pop { animation:bpop .6s; }
+  @keyframes bshake { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-5px); } 75% { transform:translateX(5px); } }
+  @keyframes bstumble { 0% { transform:rotate(0); } 40% { transform:rotate(-4deg) translateY(3px); } 100% { transform:rotate(0); } }
+  @keyframes bpop { 0% { transform:scale(1); } 40% { transform:scale(1.07); } 100% { transform:scale(1); } }
+  .dmgfloat { position:absolute; top:26px; right:10px; font-weight:800; color:#a02318; font-size:20px; animation:bfloat .95s forwards; pointer-events:none; }
+  @keyframes bfloat { 0% { opacity:0; transform:translateY(6px); } 20% { opacity:1; } 100% { opacity:0; transform:translateY(-26px); } }
+  .bflash { text-align:center; font-weight:800; font-size:19px; min-height:26px; margin-top:9px; color:#4a3512; }
+  .bflash small { display:block; font-size:12px; font-weight:600; color:#6b5836; }
+  .bflash.fin { color:#8a6d1f; } .bflash.count { color:#8a2f22; }
+  .btrays { display:flex; gap:8px; font-size:11.5px; color:#4a3a20; margin-top:4px; }
+  .btrays > div { flex:1; background:rgba(255,255,255,.35); border:1px solid #a98f56; border-radius:7px; padding:5px 7px; min-height:30px; }
+  .bko { display:none; margin-top:8px; } .bko.on { display:block; }
+  .bkolab { display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; }
+  .bkotrack { position:relative; height:12px; background:#3a2c17; border-radius:6px; margin-top:3px; }
+  .bkofill { height:100%; background:#c23b2a; border-radius:6px; transition:width 1.1s ease; width:0; }
+  .bkomark { position:absolute; top:-2px; width:2px; height:16px; background:#ffd75e; }
+  .bintel { margin-top:8px; background:rgba(255,255,255,.35); border:1px solid #a98f56; border-radius:7px; padding:6px 9px; font-size:12px; line-height:1.55; color:#4a3a20; }
+  .bintel b.cur { color:#a02318; }
+  .bossgrid button.gold { border-color:#d9a72e; box-shadow:0 0 0 2px #d9a72e, 0 0 12px rgba(217,167,46,.55); }
 </style>
 </head>
 <body>
@@ -120,7 +150,7 @@ function ratio(margin) {
 }
 var HERO = { name: "KAEL THE WALL", cls: "Fighter", img: "kael-wall.webp",
   stats: { Might: 76, Agility: 36, Arcana: 34, Grit: 82, Charm: 42 }, maxHp: 90 };
-var KEEPER = { name: "THE BELL KEEPER", stats: { Might: 48, Agility: 40, Arcana: 52, Grit: 58, Charm: 22 }, budget: 210 };
+var KEEPER = { name: "THE BELL KEEPER", stats: { Might: 48, Agility: 40, Arcana: 52, Grit: 58, Charm: 22 }, budget: 180 };
 var QUEST = { title: "THE SUNKEN BELL", sub: "A drowned chapel, a stolen bell, and whatever keeps it now.",
   scenes: [
     { name: "The Long Stair", stat: "Grit", tn: 12, gold: 8, text: "Three hundred steps down into the dark, the river dripping through the ceiling the whole way. It is not a hard climb. It is a long one, and the dark is patient." },
@@ -355,7 +385,7 @@ function attackMove(att, stat, rnd) {
       var cbase = (full ? d(8) + d(8) + d(8) : d(8) + d(8)) + 2 * cm(dfd, dr.ans);
       var cdmg = Math.max(full ? 1 : 0, Math.floor(cbase * cr));
       dfd.damage += cdmg;
-      gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1);
+      gainEnergy(dfd, dr.ans, 1); gainEnergy(att, stat, -1); if (full) gainEnergy(dfd, dr.ans, 1);
       var beforeC = att.sta; att.sta -= cdmg;
       trackState();
       if (full) att.exposed = true;
@@ -376,7 +406,7 @@ function attackMove(att, stat, rnd) {
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
   if (crit) att.crits += 1;
-  gainEnergy(att, stat, 1);
+  gainEnergy(att, stat, 1); if (payoff) gainEnergy(att, stat, 1);
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
   trackState();
@@ -492,10 +522,10 @@ function renderPage() {
   }).join("");
   $("page").innerHTML = '<img class="art" src="' + HERO.img + '" alt="' + HERO.name + '"><h2>' + HERO.name + '</h2><div class="cls">' + HERO.cls + ' · Co-Main tier · Health ' + HERO.maxHp + '</div>' +
     '<div class="balances"><div><b>' + page.gold + '</b><span>Gold</span></div><div><b>' + page.shine + '</b><span>Shine</span></div></div>' +
+    '<div class="shelf"><div class="lab">Inventory</div>' + items + '</div>' +
     '<div class="book"><div class="lab">The Book · Quest Record</div>' +
     'Runs ' + r.runs + ' · Finished ' + r.finished + ' · Perfect ' + r.perfect + '<br>Bosses beaten ' + r.bosses + ' · Scenes passed ' + r.scenes + '</div>' +
-    upRows + '</div>' +
-    '<div class="shelf"><div class="lab">Inventory</div>' + items + '</div>';
+    upRows;
   var rb = $("useRations");
   if (rb) rb.addEventListener("click", useRations);
   document.querySelectorAll("[data-up]").forEach(function (b) { b.addEventListener("click", function () { raiseStat(b.getAttribute("data-up"), "up"); }); });
@@ -556,98 +586,117 @@ function interludeHTML() {
     '<div class="test">' + effect + '</div>' +
     '<div class="actions"><button id="btnInterlude">FACE THE KEEPER</button></div><div class="result" id="res"></div>';
 }
+/* Boss duel presentation: the same stage as the head to head duels, with the
+   opponent's combo sequence and its counters shown as intel, the gold combo
+   highlight on the buttons, and the combo's success and fail factors stated
+   on every turn. */
+var bossBusy = false, lastTrayB = { A: null, B: null };
+function enLine(snap) {
+  var parts = [];
+  STATS.forEach(function (k) { var v = snap.energy[k]; if (v) parts.push(k + " " + (v > 0 ? "+" : "") + v); });
+  return parts.length ? parts.join(" · ") : "energy even";
+}
+function renderBossStage(sA, sB) {
+  [["A", sA], ["B", sB]].forEach(function (pr) {
+    var s = pr[1], fill = $("bFill" + pr[0]), num = $("bNum" + pr[0]), en = $("bEn" + pr[0]);
+    if (!fill || !s) return;
+    fill.style.width = Math.max(0, Math.round(100 * s.sta / s.maxSta)) + "%";
+    fill.className = "bfill " + (s.zone === "Green" ? "g" : s.zone === "Yellow" ? "y" : "r");
+    num.textContent = Math.max(s.sta, 0) + " / " + s.maxSta + " · " + s.zone;
+    en.textContent = enLine(s);
+  });
+  var stA = $("bStA"), stB = $("bStB");
+  if (stA) stA.textContent = (A.exposed ? "EXPOSED" : "") + (B.readPatterns[A.name] ? " · PATTERN READ BY THE KEEPER" : "");
+  if (stB) stB.textContent = (B.exposed ? "EXPOSED" : "") + (A.readPatterns[B.name] ? " · YOU HAVE READ ITS PATTERN" : "");
+  var intel = $("bIntel");
+  if (intel) {
+    var steps = B.pattern.map(function (s, ix) { return ix === B.step ? '<b class="cur">' + s + "</b>" : s; }).join(" &gt; ");
+    var answers = B.pattern.map(function (s) { return ANSWER[s] + " " + A.stats[ANSWER[s]]; }).join(" · ");
+    intel.innerHTML = "<b>THE KEEPER'S COMBO</b> · " + steps + "<br>Your counters: " + answers + " · hold or counter the same step twice and you read its pattern: +2 defense against its steps.";
+  }
+}
+function bossStageHTML() {
+  function slot(side, w, img, sub) {
+    return '<div class="bslot" id="bSlot' + side + '"><img src="' + img + '" alt=""><div class="bname">' + w.name + '</div><div class="bsub">' + sub + '</div>' +
+      '<div class="btrack"><div class="bfill g" id="bFill' + side + '" style="width:100%"></div></div>' +
+      '<div class="bnum" id="bNum' + side + '"></div><div class="ben" id="bEn' + side + '"></div><div class="bst" id="bSt' + side + '"></div></div>';
+  }
+  return '<div class="bstage">' + slot("A", A, "kael-wall.webp", "Fighter · Co-Main tier") + '<div class="bvs">VS</div>' + slot("B", B, "bell-keeper.webp", "Boss · Keeper of the Drowned Chapel") + '</div>' +
+    '<div class="bflash" id="bFlash">THE BOSS DUEL</div>' +
+    '<div class="btrays"><div id="bTrayA"></div><div id="bTrayB"></div></div>' +
+    '<div class="bko" id="bKo"><div class="bkolab"><span id="bKoName"></span><span id="bKoNums"></span></div><div class="bkotrack"><div class="bkofill" id="bKoFill"></div><div class="bkomark" id="bKoMark"></div></div></div>' +
+    '<div class="bintel" id="bIntel"></div>';
+}
 function bossComboNote() {
-  var next = A.pattern[A.step], pat = A.pattern.join(" > ");
-  if (A.step === 0) return '<div class="test" style="margin-top:8px"><b>COMBO</b> · <b>' + next + '</b> opens your pattern <b>' + pat + '</b>. Land it to start the chain; the third step in a row pays off.</div>';
+  var next = A.pattern[A.step], pat = A.pattern.join(" &gt; ");
+  if (A.step === 0) return '<div class="test" style="margin-top:8px"><b>COMBO</b> · the gold button, <b>' + next + '</b>, opens your pattern <b>' + pat + '</b>. <b>Success:</b> land each step in order; the third step in a row is the payoff, +2 to the roll, damage one band better, and +1 energy to that stat. <b>Fail:</b> a miss or a counter on a pattern step breaks it, and any throw off the pattern breaks it too.</div>';
   var rel = relation(A.lastStat, next);
   var mod = (rel[1] > 0 ? "+" : "") + rel[1];
-  if (A.step === 1) return '<div class="test" style="margin-top:8px"><b>COMBO STEP 2 OF 3</b> · <b>' + next + '</b> is next in <b>' + pat + '</b>, riding <b>' + rel[0] + ' ' + mod + '</b> off ' + A.lastStat + '.</div>';
-  return '<div class="test" style="margin-top:8px"><b>PAYOFF STEP</b> · <b>' + next + '</b> completes <b>' + pat + '</b>: +2 to the roll and damage one band better.</div>';
+  if (A.step === 1) return '<div class="test" style="margin-top:8px"><b>COMBO STEP 2 OF 3</b> · <b>' + next + '</b> is next in <b>' + pat + '</b>, riding <b>' + rel[0] + ' ' + mod + '</b> off ' + A.lastStat + '. <b>Success:</b> land it to reach the payoff step. <b>Fail:</b> a miss, a counter, or a freelance throw breaks the chain, and if the Keeper holds or counters this same step twice it reads your pattern, +2 defense against it.</div>';
+  return '<div class="test" style="margin-top:8px"><b>PAYOFF STEP</b> · <b>' + next + '</b> completes <b>' + pat + '</b>: +2 to the roll, damage one band better (capped at x1.5), and +1 energy to ' + next + ' when it lands. <b>Fail:</b> a miss or a counter here still breaks the combo.</div>';
 }
 function bossHTML() {
   var btns = STATS.map(function (k) {
-    return '<button data-stat="' + k + '"' + (bossAwait ? "" : " disabled") + '>' + k + '<small>' + A.stats[k] + ' · MOD ' + (cm(A, k) >= 0 ? "+" : "") + cm(A, k) + '</small></button>';
+    var gold = bossAwait && k === A.pattern[A.step];
+    return '<button data-stat="' + k + '"' + (bossAwait && !bossBusy ? "" : " disabled") + ' class="' + (gold ? "gold" : "") + '">' + k + '<small>' + A.stats[k] + ' · MOD ' + (cm(A, k) >= 0 ? "+" : "") + cm(A, k) + '</small></button>';
   }).join("");
-  var fin = finisherUnlocked(A) ? '<div class="actions"><button id="btnFin">SIGNATURE · DOOR SLAM</button></div>' : '<div style="font-size:12.5px;color:#6b5836;margin-top:8px">Signature locked · drop the Keeper to Yellow or land a crit</div>';
-  return '<div class="slab">Scene 5 of 5 · The Boss Duel</div><h3>The Bell Keeper</h3>' + npcCard("bell-keeper.webp", "THE BELL KEEPER", "Boss · Keeper of the Drowned Chapel", "Ninety years under the water, and the bell is the only voice it kept.") + '<p style="margin-top:9px">' + QUEST.bossIntro + '</p>' +
-    '<div class="test">The Keeper: Might ' + B.stats.Might + ' · Agility ' + B.stats.Agility + ' · Arcana ' + B.stats.Arcana + ' · Grit ' + B.stats.Grit + ' · Charm ' + B.stats.Charm + ' · pattern <b>' + B.pattern.join(" > ") + '</b> · signature <b>THE TOLLING</b> · health ' + B.maxSta + '. It duels by the same system you do: its own pattern, energy, counters and last stands. No pair table.</div>' +
-    bossComboNote() +
+  var fin = finisherUnlocked(A) ? '<div class="actions"><button id="btnFin"' + (bossAwait && !bossBusy ? "" : " disabled") + '>SIGNATURE · DOOR SLAM</button></div>' : '<div style="font-size:12.5px;color:#6b5836;margin-top:8px">Signature locked · drop the Keeper to Yellow or land a crit</div>';
+  return '<div class="slab">Scene 5 of 5 · The Boss Duel</div><h3>The Bell Keeper</h3>' + '<p style="margin-top:9px">' + QUEST.bossIntro + '</p>' +
+    '<div class="test">The Keeper: Might ' + B.stats.Might + ' · Agility ' + B.stats.Agility + ' · Arcana ' + B.stats.Arcana + ' · Grit ' + B.stats.Grit + ' · Charm ' + B.stats.Charm + ' · signature <b>THE TOLLING</b> · health ' + B.maxSta + '. It duels by the same system you do: its own pattern, energy, counters and last stands.</div>' +
+    bossStageHTML() + bossComboNote() +
     '<div class="bossgrid">' + btns + '</div>' + fin + '<div class="result" id="res"></div>';
 }
-function doneHTML() {
-  if (run.won) {
-    return '<div class="slab">Quest Complete</div><h3>The bell is yours</h3><p>The Keeper sinks back into the black water and the bell comes up dripping and silent. The guild will hear about this.</p>' + (run.flags.ferryman === "crossed" ? '<p>Out on the mist, the Ferryman lifts his lantern once. Acknowledged.</p>' : '') +
-      '<div class="test">Earned this run: <b>' + run.goldRun + ' gold</b> in scenes, <b>' + QUEST.completeGold + ' gold</b> completion' + (run.perfectRun ? ', <b>' + QUEST.perfectGold + ' gold</b> perfect run bonus' : '') + ' · <b>+10 Shine</b> from the hoard · drop: <b>' + ITEMS[QUEST.drop].name + '</b></div>' +
-      '<div class="actions"><button id="btnAgain">RUN IT AGAIN</button></div><div class="result" id="res"></div>';
+function floatDmg(tok, e) {
+  var n = 0;
+  if (e.type === "hit") { var mm = /·\s*(\d+)\s*$/.exec(e.flash || ""); if (mm) n = +mm[1]; }
+  if ((e.type === "finisher" || e.type === "counter") && e.small) { var m2 = /for\s+(\d+)/.exec(e.small); if (m2) n = +m2[1]; }
+  if (!n) return;
+  var s = document.createElement("span");
+  s.className = "dmgfloat"; s.textContent = "-" + n;
+  tok.appendChild(s);
+  setTimeout(function () { s.remove(); }, 950);
+}
+function playBossEvents(list, done) {
+  bossBusy = true;
+  var i = 0;
+  function step() {
+    if (i >= list.length) { bossBusy = false; var ko0 = $("bKo"); if (ko0) ko0.classList.remove("on"); done(); return; }
+    var e = list[i++];
+    var flash = $("bFlash");
+    if (flash) { flash.innerHTML = (e.flash || "") + (e.small ? "<small>" + e.small + "</small>" : ""); flash.className = "bflash " + (e.cls || ""); }
+    if (e.tray) ["A", "B"].forEach(function (s) { if (e.tray[s]) lastTrayB[s] = e.tray[s]; });
+    ["A", "B"].forEach(function (s) { var t = $("bTray" + s); if (t && lastTrayB[s]) t.innerHTML = "<b>" + lastTrayB[s].big + "</b> · " + lastTrayB[s].text; });
+    if (e.pbp) chron(e.pbp);
+    renderBossStage(e.snapA, e.snapB);
+    var ko = $("bKo");
+    if (ko) {
+      if (e.koMeter) {
+        $("bKoName").textContent = "Last stand · " + e.koMeter.name;
+        $("bKoNums").textContent = e.koMeter.nums;
+        $("bKoMark").style.left = e.koMeter.mark + "%";
+        var f = $("bKoFill"); f.style.width = "0"; ko.classList.add("on");
+        requestAnimationFrame(function () { requestAnimationFrame(function () { f.style.width = e.koMeter.fill + "%"; }); });
+      } else ko.classList.remove("on");
+    }
+    if (e.atkSide && e.move) {
+      var atkTok = $("bSlot" + e.atkSide), defTok = $("bSlot" + (e.atkSide === "A" ? "B" : "A"));
+      if (atkTok && defTok) {
+        atkTok.classList.add("mv");
+        if (e.type === "hit" || e.type === "finisher" || e.type === "counter") { defTok.classList.add("react"); floatDmg(defTok, e); }
+        if (e.type === "held" || e.type === "finmiss") defTok.classList.add("dodge");
+        if (e.flash === "WHIFF" || e.type === "finmiss") atkTok.classList.add("stumble");
+        setTimeout(function () { atkTok.classList.remove("mv", "stumble"); defTok.classList.remove("react", "dodge"); }, 800);
+      }
+    }
+    if (e.type === "kickout" && e.popSide) {
+      var popTok = $("bSlot" + e.popSide);
+      if (popTok) { popTok.classList.add("pop"); setTimeout(function () { popTok.classList.remove("pop"); }, 620); }
+    }
+    setTimeout(step, Math.max(420, Math.min(e.dur || 800, 1150)));
   }
-  return '<div class="slab">The Run Collapses</div><h3>The dark keeps the bell</h3><p>Kael climbs back up the long stair, wet, poorer, and wiser about one thing: the bell is still down there.</p>' +
-    '<div class="test">Kept from the run: <b>' + run.goldRun + ' gold</b> from scenes passed. No completion bonus, no drop.</div>' +
-    '<div class="actions"><button id="btnAgain">RUN IT AGAIN</button></div><div class="result" id="res"></div>';
+  step();
 }
-function renderScene() {
-  $("scene").innerHTML = sceneHTML();
-  var b;
-  if ((b = $("btnStart"))) b.addEventListener("click", startRun);
-  if ((b = $("btnRoll"))) b.addEventListener("click", function () { doRoll(null); });
-  if ((b = $("btnInterlude"))) b.addEventListener("click", doInterlude);
-  document.querySelectorAll("[data-choice]").forEach(function (btn) {
-    btn.addEventListener("click", function () { doRoll(QUEST.scenes[run.scene].choices[+btn.getAttribute("data-choice")]); });
-  });
-  if ((b = $("btnSkip"))) b.addEventListener("click", doSkip);
-  if ((b = $("btnAgain"))) b.addEventListener("click", startRun);
-  document.querySelectorAll(".bossgrid button").forEach(function (btn) {
-    btn.addEventListener("click", function () { bossPlayerAttack(btn.getAttribute("data-stat")); });
-  });
-  if ((b = $("btnFin"))) b.addEventListener("click", bossPlayerFin);
-}
-function renderAll() { renderPage(); renderHead(); renderScene(); }
-function useRations() {
-  if ((page.inv.rations || 0) <= 0) return;
-  page.inv.rations -= 1; savePage();
-  startRun(true);
-  chron("Kael eats the iron rations. +10 health for this run, and the first scene's number is 2 higher. Heavy pack, full stomach.");
-}
-function startRun(fromRations) {
-  run = newRun(page);
-  if (fromRations) { run.hp += 10; run.heavy = true; }
-  run.maxHpAtStart = run.hp;
-  page.rec.runs += 1; savePage();
-  phase = "scene";
-  chron("A new run at " + QUEST.title + ". Kael goes down the stair at " + run.hp + " health.");
-  renderAll();
-}
-function showResult(html) { var r = $("res"); if (r) { r.innerHTML = html; r.classList.add("on"); } }
-function doRoll(choice) {
-  if (!run || phase !== "scene" || run.pending) return;
-  var idx = run.scene, sc = QUEST.scenes[idx];
-  run.pendingChoice = choice || null;
-  var ev = sceneRoll(run, idx, run.pendingChoice);
-  var gold = run.pendingChoice ? run.pendingChoice.gold : sc.gold;
-  var line = sc.name + (run.pendingChoice ? " (" + run.pendingChoice.label + ")" : "") + ": rolled " + ev.roll + " + " + smod(HERO.stats[ev.stat]) + " = " + ev.tot + " vs " + ev.tn + " · " + (ev.pass ? "PASS" : "FAIL");
-  chron(line + (ev.triumph ? " · TRIUMPH" : ev.mishap ? " · MISHAP" : ""));
-  if (ev.pass) { applyScene(run, ev, run.pendingChoice); run["pip" + idx] = "done"; run.pendingChoice = null; proceedAfterScene("Passed. +" + gold + " gold."); return; }
-  if ((page.inv.candle || 0) > 0) {
-    run.pending = ev;
-    showResult('<span class="bad">Failed.</span> Take the cost (10 health, peril +1), or burn a Candle Stub and roll the scene again. <span style="display:inline-flex;gap:6px;margin-left:6px"><button id="btnCandle" style="background:#3d2c17;color:#ffd75e;border:1px solid #ffd75e;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">RETRY WITH CANDLE STUB</button><button id="btnMoveOn" style="background:none;color:#241a10;border:1px solid #6d5326;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">TAKE THE COST</button></span>');
-    $("btnCandle").addEventListener("click", retryScene);
-    $("btnMoveOn").addEventListener("click", takeCost);
-    return;
-  }
-  applyScene(run, ev); run["pip" + idx] = "failed";
-  proceedAfterScene("Failed. The scene costs 10 health and peril climbs to " + run.peril + ".");
-}
-function proceedAfterScene(note) {
-  renderHead(); renderPage();
-  if (run.over) { finishRun(); return; }
-  if (run.scene >= 4) { toBossOrInterlude(); return; }
-  renderScene();
-  showResult(note);
-}
-function toBossOrInterlude() {
-  var f = run.flags.ferryman;
-  if (!run.interludeDone && (f === "friend" || f === "slighted" || f === "crossed")) { phase = "interlude"; renderAll(); return; }
-  startBoss();
-}
+function lockBossButtons() { document.querySelectorAll(".bossgrid button, #btnFin").forEach(function (b) { b.disabled = true; }); }
 function startBoss() {
   phase = "boss";
   A = makeW("KAEL THE WALL", "Fighter", 270, "", "", { stats: Object.assign({}, HERO.stats), sig: "Might", fin: "DOOR SLAM" });
@@ -655,8 +704,9 @@ function startBoss() {
   A.maxSta = run.maxHpAtStart; A.sta = Math.min(run.hp, A.maxSta); A.minSta = A.sta;
   A.atkMod = 0; A.defMod = 0; B.atkMod = 0; B.defMod = 0;
   if (run.bossMod) { A.atkMod = run.bossMod; run.bossMod = 0; }
-  run.boss = true; bossRound = 1;
+  run.boss = true; bossRound = 1; lastTrayB = { A: null, B: null };
   renderAll();
+  renderBossStage(snap(A), snap(B));
   chron("The water stands up. The Bell Keeper duels at full health: " + B.maxSta + ". Kael enters at " + A.sta + ", carrying the quest on him. The Keeper's pattern runs " + B.pattern.join(" > ") + " and its signature is THE TOLLING.");
   bossInitiative();
 }
@@ -669,40 +719,46 @@ function bossInitiative() {
 }
 function bossAdvance() {
   bossAwait = false;
-  while (bossTurn < 2) {
-    if (bossOrder[bossTurn] === B) { keeperAct(); if (phase !== "boss") return; bossTurn += 1; }
-    else { bossAwait = true; renderAll(); return; }
+  if (phase !== "boss") return;
+  if (bossTurn >= 2) { bossRound += 1; bossInitiative(); return; }
+  if (bossOrder[bossTurn] === B) {
+    var mv = cpuChoose(B, bossRound);
+    var list = mv.kind === "finisher" ? finisherMove(B, bossRound) : attackMove(B, mv.stat, bossRound);
+    playBossEvents(list, function () {
+      bossSync();
+      if (bossCheckOver(list)) return;
+      bossTurn += 1; bossAdvance();
+    });
+  } else {
+    bossAwait = true;
+    renderScene();
+    renderBossStage(snap(A), snap(B));
   }
-  bossRound += 1; bossInitiative();
-}
-function keeperAct() {
-  var mv = cpuChoose(B, bossRound);
-  var list = mv.kind === "finisher" ? finisherMove(B, bossRound) : attackMove(B, mv.stat, bossRound);
-  renderBossEvents(list);
-  bossSync();
-  bossCheckOver(list);
 }
 function bossPlayerAttack(stat) {
-  if (!bossAwait || phase !== "boss") return;
+  if (!bossAwait || bossBusy || phase !== "boss") return;
   bossAwait = false;
+  lockBossButtons();
   var list = attackMove(A, stat, bossRound);
   A.atkMod = 0;
-  renderBossEvents(list);
-  bossSync();
-  if (bossCheckOver(list)) return;
-  bossTurn += 1; bossAdvance();
+  playBossEvents(list, function () {
+    bossSync();
+    if (bossCheckOver(list)) return;
+    bossTurn += 1; bossAdvance();
+  });
 }
 function bossPlayerFin() {
-  if (!bossAwait || phase !== "boss" || !finisherUnlocked(A)) return;
+  if (!bossAwait || bossBusy || phase !== "boss" || !finisherUnlocked(A)) return;
   bossAwait = false;
+  lockBossButtons();
   var list = finisherMove(A, bossRound);
   A.atkMod = 0;
-  renderBossEvents(list);
-  bossSync();
-  if (bossCheckOver(list)) return;
-  bossTurn += 1; bossAdvance();
+  playBossEvents(list, function () {
+    bossSync();
+    if (bossCheckOver(list)) return;
+    bossTurn += 1; bossAdvance();
+  });
 }
-function renderBossEvents(list) { list.forEach(function (e) { if (e.pbp) chron(e.pbp); }); }
 function bossSync() { run.hp = Math.max(A.sta, 0); renderHead(); }
 function bossCheckOver(list) {
   for (var i = 0; i < list.length; i++) if (list[i].over) { bossFinishDuel(list[i].loser !== "A"); return true; }
