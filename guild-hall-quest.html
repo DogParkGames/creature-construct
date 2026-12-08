@@ -198,7 +198,7 @@ function freshPage() {
 }
 function newRun(page) {
   return { scene: 0, hp: HERO.maxHp, peril: 0, energy: { Might: 0, Agility: 0, Arcana: 0, Grit: 0, Charm: 0 }, lastStat: null, goldRun: 0, failed: 0, passed: 0,
-    over: false, won: false, boss: null, heavy: false, usedCandle: false, lastRoll: null, flags: {}, bossMod: 0, skipped: 0, pendingChoice: null, maxHpAtStart: HERO.maxHp, interludeDone: false };
+    over: false, won: false, boss: null, heavy: false, usedCandle: false, lastRoll: null, flags: {}, mods: {}, bossMod: 0, skipped: 0, pendingChoice: null, maxHpAtStart: HERO.maxHp, interludeDone: false };
 }
 var RING = ["Might", "Grit", "Arcana", "Agility", "Charm"];
 function relOf(last, next) {
@@ -220,14 +220,16 @@ function exchangeRoll(run, idx, stat, choice) {
   var ans = ANSWER[stat];
   var ride = relOf(run.lastStat, stat);
   var eMod = run.energy[stat] || 0;
+  var eff = HERO.stats[stat] + ((run.mods && run.mods[stat]) || 0);
+  var aid = (idx > 2 && run.flags.ferryman === "friend" && (stat === "Arcana" || stat === "Charm")) ? 2 : 0;
   var aRoll = d(20), dRoll = d(20);
-  var atk = aRoll + smod(HERO.stats[stat]) + eMod + ride[1] + 2;
+  var atk = aRoll + smod(eff) + eMod + ride[1] + 2 + aid;
   var def = dRoll + smod(hz.stats[ans]) + (run.heavy && idx === 0 ? 2 : 0);
-  var ev = { stat: stat, choice: choice || null, aRoll: aRoll, dRoll: dRoll, atk: atk, def: def,
+  var ev = { stat: stat, choice: choice || null, aRoll: aRoll, dRoll: dRoll, atk: atk, def: def, eff: eff, aid: aid,
     ride: ride, eMod: eMod, ans: ans, ansVal: hz.stats[ans], triumph: aRoll === 20, mishap: aRoll === 1 };
   ev.pass = ev.triumph || (!ev.mishap && atk > def);
   if (!ev.pass) {
-    var r = ratio(HERO.stats[stat] - hz.stats[ans]);
+    var r = ratio(eff - hz.stats[ans]);
     ev.dmg = Math.max(1, Math.round((d(6) + d(6) + smod(hz.stats[hz.strike])) * r[0]));
     ev.ratioName = r[1];
   }
@@ -235,6 +237,10 @@ function exchangeRoll(run, idx, stat, choice) {
 }
 function applyExchange(run, ev) {
   var sc = QUEST.scenes[run.scene];
+  run.mods = run.mods || {};
+  var margin = ev.atk - ev.def;
+  if (ev.pass && (ev.triumph || margin >= 10)) { run.mods[ev.stat] = Math.min(10, (run.mods[ev.stat] || 0) + 5); ev.decisive = true; }
+  if (!ev.pass && (ev.mishap || margin <= -10)) { run.mods[ev.stat] = Math.max(-10, (run.mods[ev.stat] || 0) - 5); ev.wounded = true; }
   if (ev.pass) {
     run.goldRun += ev.choice ? ev.choice.gold : sc.gold;
     run.passed += 1;
@@ -466,6 +472,7 @@ function attackMove(att, stat, rnd) {
   if (crit) att.crits += 1;
   gainEnergy(att, stat, 1); if (onPattern && relMod < 0) gainEnergy(att, stat, 1); if (payoff) gainEnergy(att, stat, 1 + (att.clashSum || 0));
   att.justCrit = crit;
+  if (dfd.ally && !dfd.allyUsed && dmg > 0) { dfd.allyUsed = true; var rawDmg = dmg; dmg = Math.ceil(dmg / 2); att.damage -= (rawDmg - dmg); out.push({ t: "ALLY · " + dfd.ally + " steps in for " + dfd.name + ": the hit lands for " + dmg + " instead of " + rawDmg + ".", c: "gd" }); }
   var before = dfd.sta; dfd.sta -= dmg;
   trackState();
   var call = payoff ? "The payoff. " + att.name + " completes the combo and the " + stat + " lands for " + dmg + "." : callHit(att, stat, dmg, rname);
@@ -511,6 +518,7 @@ function finisherMove(att, rnd) {
   if (crit) att.crits += 1;
   gainEnergy(att, stat, 1);
   att.justCrit = crit;
+  if (dfd.ally && !dfd.allyUsed && dmg > 0) { dfd.allyUsed = true; var rawDmg = dmg; dmg = Math.ceil(dmg / 2); att.damage -= (rawDmg - dmg); out.push({ t: "ALLY · " + dfd.ally + " steps in for " + dfd.name + ": the hit lands for " + dmg + " instead of " + rawDmg + ".", c: "gd" }); }
   var before = dfd.sta; dfd.sta -= dmg;
   trackState();
   pushEv(out, { type: "finisher", move: "finisher", dur: 1450, flash: att.fin, small: att.name + " lands it for " + dmg, cls: "fin", tray: tr, atkSide: aSide,
@@ -625,15 +633,17 @@ function sceneHTML() {
   if (sc.choices) {
     test = '<div class="test">' + sc.choiceNote + '</div>' + hzLine;
     actions = '<div class="actions">' + sc.choices.map(function (c, i2) {
-      var tot = smod(HERO.stats[c.stat]) + (run.energy[c.stat] || 0) + relOf(run.lastStat, c.stat)[1] + 2;
-      return '<button data-choice="' + i2 + '">' + c.label.toUpperCase() + ' · ' + c.stat + ' ' + HERO.stats[c.stat] + ' at ' + (tot >= 0 ? "+" : "") + tot + ' · guard ' + hz.stats[ANSWER[c.stat]] + ' · pays ' + c.gold + 'g</button>';
+      var tot = smod(HERO.stats[c.stat] + ((run.mods && run.mods[c.stat]) || 0)) + (run.energy[c.stat] || 0) + relOf(run.lastStat, c.stat)[1] + 2;
+      return '<button data-choice="' + i2 + '">' + c.label.toUpperCase() + ' · ' + c.stat + ' ' + (HERO.stats[c.stat] + ((run.mods && run.mods[c.stat]) || 0)) + ' at ' + (tot >= 0 ? "+" : "") + tot + ' · guard ' + hz.stats[ANSWER[c.stat]] + ' · pays ' + c.gold + 'g</button>';
     }).join("") + ((page.inv.glass || 0) > 0 ? '<button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button>' : "") + '</div>';
   } else {
     test = hzLine;
     actions = '<div class="throwgrid">' + STATS.map(function (k) {
       var ride = relOf(run.lastStat, k);
-      var tot = smod(HERO.stats[k]) + (run.energy[k] || 0) + ride[1] + 2;
-      return '<button data-throw="' + k + '">' + k.toUpperCase() + ' ' + HERO.stats[k] + '<small>throws at ' + (tot >= 0 ? "+" : "") + tot + ' · guard ' + hz.stats[ANSWER[k]] + (ride[0] ? ' · ' + ride[0] + ' ' + (ride[1] > 0 ? "+1" : "-1") : '') + '</small></button>';
+      var effK = HERO.stats[k] + ((run.mods && run.mods[k]) || 0);
+      var aidK = (run.scene > 2 && run.flags.ferryman === "friend" && (k === "Arcana" || k === "Charm")) ? 2 : 0;
+      var tot = smod(effK) + (run.energy[k] || 0) + ride[1] + 2 + aidK;
+      return '<button data-throw="' + k + '">' + k.toUpperCase() + ' ' + effK + ((run.mods && run.mods[k]) ? ' <small style="display:inline;color:' + (run.mods[k] > 0 ? "#7ec850" : "#e06c5a") + '">' + (run.mods[k] > 0 ? "+" : "") + run.mods[k] + (run.mods[k] > 0 ? " FORM" : " WOUND") + '</small>' : '') + '<small>throws at ' + (tot >= 0 ? "+" : "") + tot + ' · guard ' + hz.stats[ANSWER[k]] + (ride[0] ? ' · ' + ride[0] + ' ' + (ride[1] > 0 ? "+1" : "-1") : '') + (aidK ? ' · Ferryman aid +2' : '') + '</small></button>';
     }).join("") + '</div>' + ((page.inv.glass || 0) > 0 ? '<div class="actions"><button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button></div>' : "");
   }
   return '<div class="slab">Scene ' + (run.scene + 1) + ' of 5</div><h3>' + sc.name + '</h3><p>' + sc.text + '</p>' + sceneStageHTML() + actions + test +
@@ -768,19 +778,26 @@ function playBossEvents(list, done) {
 function lockBossButtons() { document.querySelectorAll(".bossgrid button, #btnFin").forEach(function (b) { b.disabled = true; }); }
 function startBoss() {
   phase = "boss";
-  A = makeW("KAEL THE WALL", "Fighter", 270, "", "", { stats: Object.assign({}, HERO.stats), sig: "Might", fin: "DOOR SLAM" });
+  var effStats = {}; STATS.forEach(function (k) { effStats[k] = Math.max(15, Math.min(99, HERO.stats[k] + ((run.mods && run.mods[k]) || 0))); });
+  A = makeW("KAEL THE WALL", "Fighter", 270, "", "", { stats: effStats, sig: "Might", fin: "DOOR SLAM" });
+  if (run.flags.ferryman === "friend") A.ally = "THE FERRYMAN";
   B = makeW("THE BELL KEEPER", "Boss", KEEPER.budget, "", "", { stats: Object.assign({}, KEEPER.stats), sig: "Arcana", fin: "THE TOLLING" });
   A.maxSta = run.maxHpAtStart; A.sta = Math.min(run.hp, A.maxSta); A.minSta = A.sta;
   A.atkMod = 0; A.defMod = 0; B.atkMod = 0; B.defMod = 0;
   if (run.bossMod) { A.atkMod = run.bossMod; run.bossMod = 0; }
   if (bossItems && bossItems.rations > 0) { bossItems.rations = 0; page.inv.rations = Math.max(0, (page.inv.rations || 0) - 1); savePage(); A.maxSta += 10; A.sta = Math.min(run.hp + 10, A.maxSta); A.minSta = A.sta; A.atkMod = (A.atkMod || 0) - 1; }
   STATS.forEach(function (k) { A.energy[k] = run.energy[k] || 0; });
+  if (run.keeperWarned) { B.energy[B.pattern[0]] = Math.min(3, (B.energy[B.pattern[0]] || 0) + 1); }
   run.boss = true; bossRound = 1; lastTrayB = { A: null, B: null };
   renderAll();
   renderBossStage(snap(A), snap(B));
   chron("The water stands up. The Bell Keeper duels at full health: " + B.maxSta + ". Kael enters at " + A.sta + ", carrying the quest on him. The Keeper's pattern runs " + B.pattern.join(" > ") + " and its signature is THE TOLLING.");
   if (bossDeclared.indexOf("rations") >= 0) chron("Kael eats the Iron Rations at the gate: +10 health, and his first attack is at -1.");
   var carried = STATS.filter(function (k) { return (run.energy[k] || 0) > 0; }).map(function (k) { return k + " +" + run.energy[k]; });
+  var marks = STATS.filter(function (k) { return (run.mods && run.mods[k]); }).map(function (k) { return k + " " + (run.mods[k] > 0 ? "+" : "") + run.mods[k] + (run.mods[k] > 0 ? " form" : " wound"); });
+  if (marks.length) chron("The run is written on Kael: " + marks.join(", ") + ". It walks into the duel with him.");
+  if (A.ally) chron("The Ferryman poles across and stands at Kael's shoulder: he will step in once, halving the Keeper's first landed hit.");
+  if (run.keeperWarned) chron("The Keeper starts charged on Arcana, warned by a ferryman who was owed better.");
   if (carried.length) chron("The run's momentum walks in with him: " + carried.join(" · ") + " energy, earned in the scenes.");
   bossInitiative();
 }
@@ -861,7 +878,7 @@ function doInterlude() {
   run.interludeDone = true;
   var f = run.flags.ferryman;
   if (f === "friend") { var before = run.hp; run.hp = Math.min(run.maxHpAtStart, run.hp + 12); chron("The Ferryman's gift: Kael rests on the calm water, health " + before + " to " + run.hp + "."); }
-  else if (f === "slighted") { run.bossMod = -2; chron("The warning bell has done its work. The Keeper will be waiting: first attack -2."); }
+  else if (f === "slighted") { run.keeperWarned = true; chron("The warning bell has done its work. Word reaches the chapel: the Keeper starts the duel charged, +1 Energy on Arcana."); }
   else chron("The Ferryman watches in silence. Nothing given, nothing taken.");
   openLoadout();
 }
@@ -870,7 +887,7 @@ function takeCost() {
   var ev = run.pending, idx = run.scene; run.pending = null;
   applyExchange(run, ev); run.pendingChoice = null; run["pip" + idx] = "failed";
   chron("Kael takes the hit: " + ev.dmg + " damage, peril " + run.peril + ", health " + Math.max(run.hp, 0) + ".");
-  proceedAfterScene("Held. " + QUEST.scenes[idx].hazard.name + " hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + ".");
+  proceedAfterScene("Held. " + QUEST.scenes[idx].hazard.name + " hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + "." + (ev.wounded ? " A wound: " + ev.stat + " runs at -5 for the rest of the run." : ""));
 }
 function retryScene() {
   if (!run || !run.pending || (page.inv.candle || 0) <= 0) return;
@@ -1019,7 +1036,7 @@ function playExchange(ev, gold, idx, bonus) {
       sceneFloat(slotH, "+" + gold + " GOLD", "goldfloat");
       $("sStH").textContent = "GUARD BROKEN";
       applyExchange(run, ev); run["pip" + idx] = "done"; run.pendingChoice = null;
-      setTimeout(function () { sceneBusy = false; proceedAfterScene("Landed. +" + gold + " gold, and " + ev.stat + " energy +1 for the run."); }, 700);
+      setTimeout(function () { sceneBusy = false; proceedAfterScene("Landed. +" + gold + " gold, and " + ev.stat + " energy +1 for the run." + (ev.decisive ? " Decisive: " + ev.stat + " runs at +5 form for the rest of the run." : "")); }, 700);
     } else {
       flash.innerHTML = "HELD" + (ev.mishap ? " · MISHAP" : "") + "<small>" + sc.hazard.name + " hits back</small>";
       flash.className = "bflash count";
@@ -1039,7 +1056,7 @@ function finishExchange(ev, gold, idx) {
   sceneBusy = false;
   if (ev.pass) {
     applyExchange(run, ev); run["pip" + idx] = "done"; run.pendingChoice = null;
-    proceedAfterScene("Landed. +" + gold + " gold, and " + ev.stat + " energy +1 for the run.");
+    proceedAfterScene("Landed. +" + gold + " gold, and " + ev.stat + " energy +1 for the run." + (ev.decisive ? " Decisive: " + ev.stat + " runs at +5 form for the rest of the run." : ""));
     return;
   }
   if ((page.inv.candle || 0) > 0) {
@@ -1051,7 +1068,7 @@ function finishExchange(ev, gold, idx) {
     return;
   }
   applyExchange(run, ev); run["pip" + idx] = "failed"; run.pendingChoice = null;
-  proceedAfterScene("Held. " + QUEST.scenes[idx].hazard.name + " hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + ".");
+  proceedAfterScene("Held. " + QUEST.scenes[idx].hazard.name + " hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + "." + (ev.wounded ? " A wound: " + ev.stat + " runs at -5 for the rest of the run." : ""));
 }
 function proceedAfterScene(note) {
   renderHead(); renderPage();
