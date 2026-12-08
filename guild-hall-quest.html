@@ -128,15 +128,15 @@
       <div id="chron"><div class="clab">The Chronicle</div></div>
     </div>
   </div>
-  <div class="rules">How quests work: a quest is five scenes. Each scene tests one stat: roll a d20 plus that stat's MOD and meet the scene's number. Pass and you earn the scene's gold. Fail and peril climbs by one and the scene costs you 10 health; at three peril the run collapses and you keep only the gold from scenes you passed. A natural 20 is a triumph, a natural 1 is a mishap, and both are written down. The fifth scene is the boss, fought as a full duel on the same combat system as head to head: the boss has its own build, pattern, energy, counters, signature and last stands, and you enter at whatever health the quest left you. Finish the quest for the completion bonus and an item drop; finish it with no failed scene for a perfect run. Items live on your page and every one has a price or a tradeoff: nothing is free. Duels and the boss take a declared loadout from the same shelf: up to two items, shown openly, spent when used. Scenes can offer choices, each one its own test, and folk you meet remember how they were met: this river doubles back. This demo saves Kael's page on this device.</div>
+  <div class="rules">How quests work: a quest is five scenes. The first four are exchanges: each scene's hazard has a build of its own, and you throw any stat at it in an opposed roll on the duel math, your d20 plus MOD, run energy, the Flow Ring ride and +2 against the guard's answering roll. Land the throw and you earn the scene's gold and +1 energy to that stat for the rest of the run; get held and the hazard hits back for damage and peril climbs by one; at three peril the run collapses and you keep only the gold from scenes you passed. A natural 20 always lands, a natural 1 is always held, and both are written down. The energy you build in the scenes walks into the boss duel with you. The fifth scene is the boss, fought as a full duel on the same combat system as head to head: the boss has its own build, pattern, energy, counters, signature and last stands, and you enter at whatever health the quest left you. Finish the quest for the completion bonus and an item drop; finish it with no failed scene for a perfect run. Items live on your page and every one has a price or a tradeoff: nothing is free. Duels and the boss take a declared loadout from the same shelf: up to two items, shown openly, spent when used. Scenes can offer choices, each one its own test, and folk you meet remember how they were met: this river doubles back. This demo saves Kael's page on this device.</div>
   <div class="resetrow"><button id="btnReset">Reset Kael's page (demo)</button></div>
 </div>
 <script>
 "use strict";
 /* THE GUILD HALL quest core: pure state and rolls. The page renders; the core
-   never touches the page. Quest rules per mechanics.md: scene checks are
-   d20 + stat MOD vs the scene number; peril 3 ends the run; the boss uses the
-   duel damage rules. */
+   never touches the page. Quest rules per mechanics.md: scenes are exchanges:
+   the hero throws a stat against the hazard's answering guard in opposed
+   d20 rolls on the duel math; peril 3 ends the run; the boss is a full duel. */
 var STATS = ["Might", "Agility", "Arcana", "Grit", "Charm"];
 var ANSWER = { Might: "Grit", Agility: "Agility", Arcana: "Arcana", Grit: "Agility", Charm: "Grit" };
 function d(n) { return 1 + Math.floor(Math.random() * n); }
@@ -150,19 +150,19 @@ function ratio(margin) {
 }
 var HERO = { name: "KAEL THE WALL", cls: "Fighter", img: "kael-wall.webp",
   stats: { Might: 76, Agility: 36, Arcana: 34, Grit: 82, Charm: 42 }, maxHp: 90 };
-var KEEPER = { name: "THE BELL KEEPER", stats: { Might: 48, Agility: 40, Arcana: 52, Grit: 58, Charm: 22 }, budget: 180 };
+var KEEPER = { name: "THE BELL KEEPER", stats: { Might: 52, Agility: 44, Arcana: 58, Grit: 62, Charm: 24 }, budget: 240 };
 var QUEST = { title: "THE SUNKEN BELL", sub: "A drowned chapel, a stolen bell, and whatever keeps it now.",
   scenes: [
-    { name: "The Long Stair", stat: "Grit", tn: 12, gold: 8, text: "Three hundred steps down into the dark, the river dripping through the ceiling the whole way. It is not a hard climb. It is a long one, and the dark is patient." },
-    { name: "The Collapsed Arch", stat: "Might", tn: 13, gold: 10, choiceNote: "Two ways past. Pick the one your build believes in.", choices: [ { label: "Lift the arch", stat: "Might", tn: 13, gold: 10 }, { label: "Crawl the gap", stat: "Agility", tn: 12, gold: 10 } ], text: "The nave arch came down years ago and nobody has moved it since. The gap underneath is almost wide enough. Almost." },
-    { name: "The Ferryman", stat: "Charm", tn: 11, gold: 8, choiceNote: "Three ways to cross. He remembers how he was met, and this river doubles back.", choices: [ { label: "Talk with him", stat: "Charm", tn: 11, gold: 8, flag: "friend" }, { label: "Trade him a story", stat: "Arcana", tn: 13, gold: 10, flag: "friend" }, { label: "Take the pole", stat: "Might", tn: 14, gold: 6, flag: "crossed" } ], text: "A drowned ferryman poles his boat out of the black water and holds out a hand that has been waiting a long time for company. He does not want coin. He wants conversation." },
-    { name: "The Tolling Dark", stat: "Arcana", tn: 12, gold: 10, text: "Somewhere below, the stolen bell is tolling a pattern, over and over. Count it wrong and the water starts moving toward the sound of you." }
+    { name: "The Long Stair", gold: 8, hazard: { name: "THE DROWNED STAIR", stats: { Might: 50, Agility: 55, Arcana: 42, Grit: 60, Charm: 20 }, strike: "Grit" }, text: "Three hundred steps down into the dark, the river dripping through the ceiling the whole way. It is not a hard climb. It is a long one, and the dark is patient." },
+    { name: "The Collapsed Arch", gold: 10, hazard: { name: "THE FALLEN ARCH", stats: { Might: 66, Agility: 42, Arcana: 25, Grit: 66, Charm: 15 }, strike: "Might" }, choiceNote: "Two ways past. Pick the one your build believes in.", choices: [ { label: "Lift the arch", stat: "Might", gold: 10 }, { label: "Crawl the gap", stat: "Agility", gold: 10 } ], text: "The nave arch came down years ago and nobody has moved it since. The gap underneath is almost wide enough. Almost." },
+    { name: "The Ferryman", gold: 8, hazard: { name: "THE FERRYMAN", stats: { Might: 52, Agility: 48, Arcana: 58, Grit: 52, Charm: 60 }, strike: "Arcana" }, choiceNote: "Three ways to cross. He remembers how he was met, and this river doubles back.", choices: [ { label: "Talk with him", stat: "Charm", gold: 8, flag: "friend" }, { label: "Trade him a story", stat: "Arcana", gold: 10, flag: "friend" }, { label: "Take the pole", stat: "Might", gold: 6, flag: "crossed" } ], text: "A drowned ferryman poles his boat out of the black water and holds out a hand that has been waiting a long time for company. He does not want coin. He wants conversation." },
+    { name: "The Tolling Dark", gold: 10, hazard: { name: "THE TOLLING DARK", stats: { Might: 38, Agility: 55, Arcana: 68, Grit: 54, Charm: 30 }, strike: "Arcana" }, text: "Somewhere below, the stolen bell is tolling a pattern, over and over. Count it wrong and the water starts moving toward the sound of you." }
   ],
   bossIntro: "The water stands up. The Bell Keeper has kept the bell for ninety years and it is not in a giving mood. This is a duel, run on the full duel system: patterns and combos, energy, counters, signatures and last stands, against a keeper with a build and a pattern of its own.",
   completeGold: 15, perfectGold: 10, drop: "glass" };
 var ITEMS = {
   candle: { name: "Candle Stub", icon: "item-candle.webp", text: "Reroll one failed scene roll. Burns down to nothing doing it.", use: "scene" },
-  rations: { name: "Iron Rations", icon: "item-rations.webp", text: "Eat before a run: start at +10 health. Tradeoff: the first scene's number is 2 higher, you travel heavy.", use: "pre" },
+  rations: { name: "Iron Rations", icon: "item-rations.webp", text: "Eat before a run: start at +10 health. Tradeoff: the first scene's guard rolls +2, you travel heavy.", use: "pre" },
   glass: { name: "Smoked Glass", icon: "item-glass.webp", text: "Skip one scene entirely. A skipped scene pays no gold and counts for nothing.", use: "scene" }
 };
 function freshPage() {
@@ -170,24 +170,53 @@ function freshPage() {
     rec: { runs: 0, finished: 0, perfect: 0, bosses: 0, scenes: 0 } };
 }
 function newRun(page) {
-  return { scene: 0, hp: HERO.maxHp, peril: 0, goldRun: 0, failed: 0, passed: 0,
+  return { scene: 0, hp: HERO.maxHp, peril: 0, energy: { Might: 0, Agility: 0, Arcana: 0, Grit: 0, Charm: 0 }, lastStat: null, goldRun: 0, failed: 0, passed: 0,
     over: false, won: false, boss: null, heavy: false, usedCandle: false, lastRoll: null, flags: {}, bossMod: 0, skipped: 0, pendingChoice: null, maxHpAtStart: HERO.maxHp, interludeDone: false };
 }
-function sceneTN(run, idx) { return QUEST.scenes[idx].tn + (run.heavy && idx === 0 ? 2 : 0); }
-function sceneRoll(run, idx, choice) {
-  var sc = QUEST.scenes[idx];
-  var st = choice ? choice.stat : sc.stat;
-  var roll = d(20), tot = roll + smod(HERO.stats[st]);
-  var tn = (choice ? choice.tn : sc.tn) + (run.heavy && idx === 0 ? 2 : 0);
-  var ev = { roll: roll, tot: tot, tn: tn, stat: st, triumph: roll === 20, mishap: roll === 1 };
-  ev.pass = ev.triumph || (!ev.mishap && tot >= tn);
+var RING = ["Might", "Grit", "Arcana", "Agility", "Charm"];
+function relOf(last, next) {
+  if (!last || last === next) return [null, 0];
+  var diff = (RING.indexOf(next) - RING.indexOf(last) + 5) % 5;
+  if (diff === 1) return ["Smooth", 1];
+  if (diff === 4) return ["Clash", -1];
+  return ["Strained", 0];
+}
+/* A scene exchange: the hero throws one stat; the hazard answers with the
+   answering stat from its own build, on the duel math (opposed d20s, +2
+   offense edge, strict win, nat 20 always lands, nat 1 always held). Landing
+   pays the gold and +1 run energy to the thrown stat; held means the hazard
+   hits back for ratio-scaled dice and peril climbs. Run energy and the last
+   thrown stat (for the Flow Ring ride) carry through the whole run, and the
+   energy walks into the boss duel. */
+function exchangeRoll(run, idx, stat, choice) {
+  var sc = QUEST.scenes[idx], hz = sc.hazard;
+  var ans = ANSWER[stat];
+  var ride = relOf(run.lastStat, stat);
+  var eMod = run.energy[stat] || 0;
+  var aRoll = d(20), dRoll = d(20);
+  var atk = aRoll + smod(HERO.stats[stat]) + eMod + ride[1] + 2;
+  var def = dRoll + smod(hz.stats[ans]) + (run.heavy && idx === 0 ? 2 : 0);
+  var ev = { stat: stat, choice: choice || null, aRoll: aRoll, dRoll: dRoll, atk: atk, def: def,
+    ride: ride, eMod: eMod, ans: ans, ansVal: hz.stats[ans], triumph: aRoll === 20, mishap: aRoll === 1 };
+  ev.pass = ev.triumph || (!ev.mishap && atk > def);
+  if (!ev.pass) {
+    var r = ratio(HERO.stats[stat] - hz.stats[ans]);
+    ev.dmg = Math.max(1, Math.round((d(6) + d(6) + smod(hz.stats[hz.strike])) * r[0]));
+    ev.ratioName = r[1];
+  }
   return ev;
 }
-function applyScene(run, ev, choice) {
+function applyExchange(run, ev) {
   var sc = QUEST.scenes[run.scene];
-  if (ev.pass) { run.goldRun += choice ? choice.gold : sc.gold; run.passed += 1; }
-  else { run.peril += 1; run.hp -= 10; run.failed += 1; }
-  if (run.scene === 2) run.flags.ferryman = ev.pass ? ((choice && choice.flag) || "friend") : "slighted";
+  if (ev.pass) {
+    run.goldRun += ev.choice ? ev.choice.gold : sc.gold;
+    run.passed += 1;
+    run.energy[ev.stat] = Math.min(3, (run.energy[ev.stat] || 0) + 1);
+  } else {
+    run.peril += 1; run.hp -= ev.dmg; run.failed += 1;
+  }
+  run.lastStat = ev.stat;
+  if (run.scene === 2) run.flags.ferryman = ev.pass ? ((ev.choice && ev.choice.flag) || "friend") : "slighted";
   run.scene += 1;
   if (run.peril >= 3 || run.hp <= 0) { run.over = true; run.won = false; }
   return run;
@@ -560,19 +589,24 @@ function sceneHTML() {
   if (phase === "boss") return bossHTML();
   if (phase === "bossLoad") return bossLoadHTML();
   if (phase === "interlude") return interludeHTML();
-  var sc = QUEST.scenes[run.scene], tn = sceneTN(run, run.scene);
+  var sc = QUEST.scenes[run.scene], hz = sc.hazard;
   var card = run.scene === 2 ? npcCard("ferryman.webp", "THE FERRYMAN", "NPC · The Drowned Crossing", "He has ferried everyone in this valley twice. He remembers all of it, and everyone in it.") : "";
+  var enLine = STATS.filter(function (k) { return (run.energy[k] || 0) > 0; }).map(function (k) { return k + " +" + run.energy[k]; });
+  var hzLine = '<div class="test">Hazard: <b>' + hz.name + '</b> · guard ' + STATS.map(function (k) { return k + " " + hz.stats[k]; }).join(" · ") + '<br>Throw a stat against its guard: opposed rolls, your d20 + MOD + energy + ride + 2 against its answering roll. Land it: the gold, and +1 energy to that stat. Held: it hits back and peril +1.<br>Run energy: ' + (enLine.length ? enLine.join(" · ") : "none yet. It walks into the boss duel with you.") + (run.heavy && run.scene === 0 ? '<br>Heavy pack: this guard rolls +2.' : '') + '</div>';
   var test, actions;
   if (sc.choices) {
-    test = '<div class="test">' + sc.choiceNote + '</div>';
-    actions = '<div class="actions">' + sc.choices.map(function (c, i) {
-      var cm2 = smod(HERO.stats[c.stat]);
-      return '<button data-choice="' + i + '">' + c.label.toUpperCase() + ' · ' + c.stat + ' ' + (cm2 >= 0 ? "+" : "") + cm2 + ' vs ' + c.tn + '</button>';
+    test = '<div class="test">' + sc.choiceNote + '</div>' + hzLine;
+    actions = '<div class="actions">' + sc.choices.map(function (c, i2) {
+      var tot = smod(HERO.stats[c.stat]) + (run.energy[c.stat] || 0) + relOf(run.lastStat, c.stat)[1] + 2;
+      return '<button data-choice="' + i2 + '">' + c.label.toUpperCase() + ' · ' + c.stat + ' ' + HERO.stats[c.stat] + ' at ' + (tot >= 0 ? "+" : "") + tot + ' · guard ' + hz.stats[ANSWER[c.stat]] + ' · pays ' + c.gold + 'g</button>';
     }).join("") + ((page.inv.glass || 0) > 0 ? '<button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button>' : "") + '</div>';
   } else {
-    test = '<div class="test">The test: <b>' + sc.stat + ' ' + HERO.stats[sc.stat] + '</b> (MOD ' + (smod(HERO.stats[sc.stat]) >= 0 ? "+" : "") + smod(HERO.stats[sc.stat]) + ') · roll <b>' + tn + ' or better</b> on a d20 · pass earns ' + sc.gold + ' gold</div>';
-    actions = '<div class="actions"><button id="btnRoll">ROLL ' + sc.stat.toUpperCase() + '</button>' +
-      ((page.inv.glass || 0) > 0 ? '<button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button>' : "") + '</div>';
+    test = hzLine;
+    actions = '<div class="bossgrid">' + STATS.map(function (k) {
+      var ride = relOf(run.lastStat, k);
+      var tot = smod(HERO.stats[k]) + (run.energy[k] || 0) + ride[1] + 2;
+      return '<button data-throw="' + k + '">' + k.toUpperCase() + ' ' + HERO.stats[k] + '<small>throws at ' + (tot >= 0 ? "+" : "") + tot + ' · guard ' + hz.stats[ANSWER[k]] + (ride[0] ? ' · ' + ride[0] + ' ' + (ride[1] > 0 ? "+1" : "-1") : '') + '</small></button>';
+    }).join("") + '</div>' + ((page.inv.glass || 0) > 0 ? '<div class="actions"><button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button></div>' : "");
   }
   return '<div class="slab">Scene ' + (run.scene + 1) + ' of 5</div><h3>' + sc.name + '</h3><p>' + sc.text + '</p>' + card + test + actions +
     '<div class="result" id="res"></div>';
@@ -711,11 +745,14 @@ function startBoss() {
   A.atkMod = 0; A.defMod = 0; B.atkMod = 0; B.defMod = 0;
   if (run.bossMod) { A.atkMod = run.bossMod; run.bossMod = 0; }
   if (bossItems && bossItems.rations > 0) { bossItems.rations = 0; page.inv.rations = Math.max(0, (page.inv.rations || 0) - 1); savePage(); A.maxSta += 10; A.sta = Math.min(run.hp + 10, A.maxSta); A.minSta = A.sta; A.atkMod = (A.atkMod || 0) - 1; }
+  STATS.forEach(function (k) { A.energy[k] = run.energy[k] || 0; });
   run.boss = true; bossRound = 1; lastTrayB = { A: null, B: null };
   renderAll();
   renderBossStage(snap(A), snap(B));
   chron("The water stands up. The Bell Keeper duels at full health: " + B.maxSta + ". Kael enters at " + A.sta + ", carrying the quest on him. The Keeper's pattern runs " + B.pattern.join(" > ") + " and its signature is THE TOLLING.");
   if (bossDeclared.indexOf("rations") >= 0) chron("Kael eats the Iron Rations at the gate: +10 health, and his first attack is at -1.");
+  var carried = STATS.filter(function (k) { return (run.energy[k] || 0) > 0; }).map(function (k) { return k + " +" + run.energy[k]; });
+  if (carried.length) chron("The run's momentum walks in with him: " + carried.join(" · ") + " energy, earned in the scenes.");
   bossInitiative();
 }
 function bossInitiative() {
@@ -802,9 +839,9 @@ function doInterlude() {
 function takeCost() {
   if (!run || !run.pending) return;
   var ev = run.pending, idx = run.scene; run.pending = null;
-  applyScene(run, ev, run.pendingChoice); run.pendingChoice = null; run["pip" + idx] = "failed";
-  chron("Kael takes the cost: peril " + run.peril + ", health " + Math.max(run.hp, 0) + ".");
-  proceedAfterScene("Failed. The scene costs 10 health and peril climbs to " + run.peril + ".");
+  applyExchange(run, ev); run.pendingChoice = null; run["pip" + idx] = "failed";
+  chron("Kael takes the hit: " + ev.dmg + " damage, peril " + run.peril + ", health " + Math.max(run.hp, 0) + ".");
+  proceedAfterScene("Held. " + QUEST.scenes[idx].hazard.name + " hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + ".");
 }
 function retryScene() {
   if (!run || !run.pending || (page.inv.candle || 0) <= 0) return;
@@ -863,6 +900,9 @@ function renderScene() {
   document.querySelectorAll("[data-choice]").forEach(function (btn) {
     btn.addEventListener("click", function () { doRoll(QUEST.scenes[run.scene].choices[+btn.getAttribute("data-choice")]); });
   });
+  document.querySelectorAll("[data-throw]").forEach(function (btn) {
+    btn.addEventListener("click", function () { doRoll(null, btn.getAttribute("data-throw")); });
+  });
   if ((b = $("btnSkip"))) b.addEventListener("click", doSkip);
   if ((b = $("btnAgain"))) b.addEventListener("click", startRun);
   document.querySelectorAll(".bossgrid button").forEach(function (btn) {
@@ -890,24 +930,27 @@ function useRations() {
   startRun(true);
   chron("Kael eats the iron rations. +10 health for this run, and the first scene's number is 2 higher. Heavy pack, full stomach.");
 }
-function doRoll(choice) {
+function doRoll(choice, statOverride) {
   if (!run || phase !== "scene" || run.pending) return;
   var idx = run.scene, sc = QUEST.scenes[idx];
+  var stat = choice ? choice.stat : statOverride;
+  if (!stat) return;
   run.pendingChoice = choice || null;
-  var ev = sceneRoll(run, idx, run.pendingChoice);
-  var gold = run.pendingChoice ? run.pendingChoice.gold : sc.gold;
-  var line = sc.name + (run.pendingChoice ? " (" + run.pendingChoice.label + ")" : "") + ": rolled " + ev.roll + " + " + smod(HERO.stats[ev.stat]) + " = " + ev.tot + " vs " + ev.tn + " · " + (ev.pass ? "PASS" : "FAIL");
-  chron(line + (ev.triumph ? " · TRIUMPH" : ev.mishap ? " · MISHAP" : ""));
-  if (ev.pass) { applyScene(run, ev, run.pendingChoice); run["pip" + idx] = "done"; run.pendingChoice = null; proceedAfterScene("Passed. +" + gold + " gold."); return; }
+  var ev = exchangeRoll(run, idx, stat, choice);
+  var gold = choice ? choice.gold : sc.gold;
+  var bonus = smod(HERO.stats[stat]) + ev.eMod + ev.ride[1] + 2;
+  var line = sc.name + (choice ? " (" + choice.label + ")" : "") + ": Kael throws " + stat + " · " + ev.aRoll + " " + (bonus >= 0 ? "+ " : "- ") + Math.abs(bonus) + " = " + ev.atk + " vs " + sc.hazard.name + "'s " + ev.ans + " guard · " + ev.dRoll + " + " + smod(sc.hazard.stats[ev.ans]) + " = " + ev.def + " · " + (ev.pass ? "LANDED" : "HELD");
+  chron(line + (ev.triumph ? " · TRIUMPH" : ev.mishap ? " · MISHAP" : "") + (ev.ride[0] ? " · rode " + ev.ride[0] : ""));
+  if (ev.pass) { applyExchange(run, ev); run["pip" + idx] = "done"; run.pendingChoice = null; proceedAfterScene("Landed. +" + gold + " gold, and " + stat + " energy +1 for the run."); return; }
   if ((page.inv.candle || 0) > 0) {
     run.pending = ev;
-    showResult('<span class="bad">Failed.</span> Take the cost (10 health, peril +1), or burn a Candle Stub and roll the scene again. <span style="display:inline-flex;gap:6px;margin-left:6px"><button id="btnCandle" style="background:#3d2c17;color:#ffd75e;border:1px solid #ffd75e;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">RETRY WITH CANDLE STUB</button><button id="btnMoveOn" style="background:none;color:#241a10;border:1px solid #6d5326;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">TAKE THE COST</button></span>');
+    showResult('<span class="bad">Held.</span> ' + sc.hazard.name + ' hits back for ' + ev.dmg + ' and peril climbs, or burn a Candle Stub and throw it again, the attempt wiped clean. <span style="display:inline-flex;gap:6px;margin-left:6px"><button id="btnCandle" style="background:#3d2c17;color:#ffd75e;border:1px solid #ffd75e;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">RETRY WITH CANDLE STUB</button><button id="btnMoveOn" style="background:none;color:#241a10;border:1px solid #6d5326;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">TAKE THE HIT</button></span>');
     $("btnCandle").addEventListener("click", retryScene);
     $("btnMoveOn").addEventListener("click", takeCost);
     return;
   }
-  applyScene(run, ev); run["pip" + idx] = "failed";
-  proceedAfterScene("Failed. The scene costs 10 health and peril climbs to " + run.peril + ".");
+  applyExchange(run, ev); run["pip" + idx] = "failed"; run.pendingChoice = null;
+  proceedAfterScene("Held. " + sc.hazard.name + " hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + ".");
 }
 function proceedAfterScene(note) {
   renderHead(); renderPage();
