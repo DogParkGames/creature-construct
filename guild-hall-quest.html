@@ -167,13 +167,33 @@ var QUEST = { title: "THE SUNKEN BELL", sub: "A drowned chapel, a stolen bell, a
   ],
   bossIntro: "The water stands up. The Bell Keeper has kept the bell for ninety years and it is not in a giving mood. This is a duel, run on the full duel system: patterns and combos, energy, counters, signatures and last stands, against a keeper with a build and a pattern of its own.",
   completeGold: 15, perfectGold: 10, drop: "glass" };
+var CLASS_CAPS = {
+  Fighter: { prime: ["Might", "Grit"], weak: "Arcana" },
+  Rogue: { prime: ["Agility", "Charm"], weak: "Grit" },
+  Mage: { prime: ["Arcana", "Charm"], weak: "Might" },
+  Cleric: { prime: ["Grit", "Arcana"], weak: "Agility" },
+  Ranger: { prime: ["Agility", "Might"], weak: "Charm" },
+  Bard: { prime: ["Charm", "Agility"], weak: "Might" }
+};
+function classCap(cls, stat) {
+  var c = CLASS_CAPS[cls]; if (!c) return 99;
+  if (c.prime.indexOf(stat) >= 0) return 99;
+  if (c.weak === stat) return 59;
+  return 79;
+}
+var RANKS = [[0, "Hopeful"], [25, "Initiate"], [75, "Journeyman"], [150, "Veteran"], [300, "Champion"], [500, "Guildmaster"]];
+function rankFor(lifetimeGp) {
+  var cur = RANKS[0], next = null;
+  for (var i = 0; i < RANKS.length; i++) { if (lifetimeGp >= RANKS[i][0]) cur = RANKS[i]; else { next = RANKS[i]; break; } }
+  return { name: cur[1], at: cur[0], next: next };
+}
 var ITEMS = {
   candle: { name: "Candle Stub", icon: "item-candle.webp", text: "Reroll one failed scene roll. Burns down to nothing doing it.", use: "scene" },
   rations: { name: "Iron Rations", icon: "item-rations.webp", text: "Eat before a run: start at +10 health. Tradeoff: the first scene's guard rolls +2, you travel heavy.", use: "pre" },
   glass: { name: "Smoked Glass", icon: "item-glass.webp", text: "Skip one scene entirely. A skipped scene pays no gold and counts for nothing.", use: "scene" }
 };
 function freshPage() {
-  return { gold: 0, shine: 0, gp: 0, up: 0, stats: null, inv: { candle: 1, rations: 1, glass: 0 },
+  return { gold: 0, shine: 0, gp: 0, up: 0, lifetimeGp: 0, stats: null, inv: { candle: 1, rations: 1, glass: 0 },
     rec: { runs: 0, finished: 0, perfect: 0, bosses: 0, scenes: 0 } };
 }
 function newRun(page) {
@@ -534,7 +554,7 @@ function npcCard(img, name, role, line) {
 }
 function bandCost(v) { return v < 40 ? 1 : v < 60 ? 2 : v < 80 ? 3 : v < 90 ? 4 : 5; }
 function raiseStat(stat, pay) {
-  var v = HERO.stats[stat]; if (v >= 99) return;
+  var v = HERO.stats[stat]; if (v >= classCap(HERO.cls, stat)) return;
   var cost = bandCost(v);
   if (pay === "up") { if ((page.up || 0) < cost) return; page.up -= cost; }
   else { if (page.shine < cost * 25) return; page.shine -= cost * 25; }
@@ -552,13 +572,15 @@ function renderPage() {
     if (k === "rations") btn = '<button id="useRations" ' + ((phase === "idle" || phase === "done") && ct > 0 ? "" : "disabled") + '>EAT</button>';
     return '<div class="item"><img src="' + it.icon + '" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:7px;border:1px solid #6d5326"><div class="tx"><b>' + it.name + '</b><br>' + it.text + '</div><div class="ct">x' + ct + '</div>' + btn + '</div>';
   }).join("");
-  var upRows = '<div class="shelf"><div class="lab">Upgrade · Point Select</div><div style="font-size:13px;line-height:1.5">Grade bank: <b>' + (page.gp || 0) + ' GP</b> · <b>' + (page.up || 0) + ' UP</b> ready · 10 GP makes 1 UP. Duels and quests both pay grades. Shine can pay a raise at 25 to 1 UP.</div>' + STATS.map(function (k) {
+  var upRows = '<div class="shelf"><div class="lab">Upgrade · Point Select</div><div style="font-size:13px;line-height:1.5">Grade bank: <b>' + (page.gp || 0) + ' GP</b> · <b>' + (page.up || 0) + ' UP</b> ready · 10 GP makes 1 UP. Duels and quests both pay grades. Shine can pay a raise at 25 to 1 UP. Class caps bind every raise: prime stats cap at 99, trained at 79, the weak stat at 59.</div>' + STATS.map(function (k) {
     var v = HERO.stats[k], cost = bandCost(v);
-    return '<div class="item"><div class="tx"><b>' + k + ' ' + v + '</b> · MOD ' + (smod(v) >= 0 ? "+" : "") + smod(v) + '<br>' + (v >= 99 ? "At the cap" : "Raise: " + cost + " UP or " + (cost * 25) + " Shine") + '</div>' +
-      '<button data-up="' + k + '"' + ((page.up || 0) >= cost && v < 99 ? "" : " disabled") + '>+1 UP</button>' +
-      '<button data-shine="' + k + '"' + (page.shine >= cost * 25 && v < 99 ? "" : " disabled") + '>+1 SHINE</button></div>';
+    var cap = classCap(HERO.cls, k);
+    return '<div class="item"><div class="tx"><b>' + k + ' ' + v + '</b> · MOD ' + (smod(v) >= 0 ? "+" : "") + smod(v) + ' · ' + HERO.cls + ' cap ' + cap + '<br>' + (v >= cap ? "At the class cap" : "Raise: " + cost + " UP or " + (cost * 25) + " Shine") + '</div>' +
+      '<button data-up="' + k + '"' + ((page.up || 0) >= cost && v < cap ? "" : " disabled") + '>+1 UP</button>' +
+      '<button data-shine="' + k + '"' + (page.shine >= cost * 25 && v < cap ? "" : " disabled") + '>+1 SHINE</button></div>';
   }).join("");
   $("page").innerHTML = '<img class="art" src="' + HERO.img + '" alt="' + HERO.name + '"><h2>' + HERO.name + '</h2><div class="cls">' + HERO.cls + ' · Co-Main tier · Health ' + HERO.maxHp + '</div>' +
+    '<div class="cls">Hall Rank: <b>' + rankFor(page.lifetimeGp || 0).name + '</b> · ' + (page.lifetimeGp || 0) + ' lifetime GP' + (rankFor(page.lifetimeGp || 0).next ? ' · next: ' + rankFor(page.lifetimeGp || 0).next[1] + ' at ' + rankFor(page.lifetimeGp || 0).next[0] : ' · the top of the Board') + '</div>' +
     '<div class="balances"><div><b>' + page.gold + '</b><span>Gold</span></div><div><b>' + page.shine + '</b><span>Shine</span></div></div>' +
     '<div class="shelf"><div class="lab">Inventory</div>' + items + '</div>' +
     '<div class="book"><div class="lab">The Book · Quest Record</div>' +
@@ -868,6 +890,7 @@ function doSkip() {
 }
 function bankGrade(grade) {
   page.gp = (page.gp || 0) + grade;
+  page.lifetimeGp = (page.lifetimeGp || 0) + grade;
   var gained = 0;
   while (page.gp >= 10) { page.gp -= 10; page.up = (page.up || 0) + 1; gained += 1; }
   return gained;
