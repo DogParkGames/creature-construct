@@ -264,7 +264,7 @@ function makeW(name, tier, budget, img, mark, fixed) {
     energy: {}, konBonus: 0, exposed: false, justCrit: false,
     step: 0, chain: 0, lastStat: null, readCount: {}, readPatterns: {},
     hits: 0, misses: 0, damage: 0, crits: 0, finAtt: 0, finLanded: 0,
-    kickouts: 0, counters: 0, payoffs: 0, lastFinRound: -9, minSta: 0, maxDeficit: 0 };
+    kickouts: 0, counters: 0, payoffs: 0, clashSum: 0, lastFinRound: -9, minSta: 0, maxDeficit: 0 };
   STATS.forEach(function (k) { w.energy[k] = 0; });
   w.maxSta = Math.min(100, Math.round(budget / 3)); /* flat health per tier on the 100 scale: 210->70, 240->80, 270->90, 300->100 */
   w.sta = w.maxSta; w.minSta = w.maxSta;
@@ -366,6 +366,8 @@ function attackMove(att, stat, rnd) {
   var onPattern = stat === att.pattern[att.step];
   var rel = onPattern ? relation(att.lastStat, stat) : ["freelance", 0, 1];
   var relName = rel[0], relMod = rel[1], fatCost = rel[2];
+  if (onPattern && att.step === 0) att.clashSum = 0;
+  if (onPattern && att.step > 0 && relMod < 0) att.clashSum = (att.clashSum || 0) + 1;
   var payoff = onPattern && att.step === 2 && att.chain >= 2;
   if (payoff) att.payoffs += 1;
   var dr = defenseRoll(att, dfd, stat, onPattern);
@@ -430,7 +432,7 @@ function attackMove(att, stat, rnd) {
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
   if (crit) att.crits += 1;
-  gainEnergy(att, stat, 1); if (payoff) gainEnergy(att, stat, 1);
+  gainEnergy(att, stat, 1); if (onPattern && relMod < 0) gainEnergy(att, stat, 1); if (payoff) gainEnergy(att, stat, 1 + (att.clashSum || 0));
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
   trackState();
@@ -673,7 +675,7 @@ function comboNoteHTML(att) {
   if (att.step === 1) {
     return '<div class="combo-note"><b>COMBO STEP 2 OF 3</b> · <b>' + next + '</b> is outlined in gold because it is the next step of the pattern <b>' + pat + '</b>. Coming off ' + att.lastStat + ' it rides <b>' + rel[0] + ' ' + mod + '</b> on the Flow Ring. Land it to reach the payoff step. A miss on it, or any freelance throw, breaks the combo.</div>';
   }
-  return '<div class="combo-note"><b>PAYOFF STEP</b> · <b>' + next + '</b> is outlined in gold because it completes the pattern <b>' + pat + '</b>. Coming off ' + att.lastStat + ' it rides <b>' + rel[0] + ' ' + mod + '</b> on the Flow Ring, and landing it pays off: <b>+2 to the roll</b> and <b>damage one band better</b>. A miss on it, or any freelance throw, breaks the combo.</div>';
+  return '<div class="combo-note"><b>PAYOFF STEP</b> · <b>' + next + '</b> is outlined in gold because it completes the pattern <b>' + pat + '</b>. Coming off ' + att.lastStat + ' it rides <b>' + rel[0] + ' ' + mod + '</b> on the Flow Ring, and landing it pays off: <b>+2 to the roll</b>, <b>damage one band better</b>, and <b>+1 energy</b> to that stat, +1 more for each Clash on the road in. A miss on it, or any freelance throw, breaks the combo.</div>';
 }
 function hideScreen() { $("screen").classList.remove("on"); $("screen").innerHTML = ""; }
 function flipCard(w) { $("card" + sideOf(w)).classList.add("flipped"); }
