@@ -240,7 +240,7 @@ function makeW(name, tier, budget, img, mark, fixed) {
     energy: {}, konBonus: 0, exposed: false, justCrit: false,
     step: 0, chain: 0, lastStat: null, readCount: {}, readPatterns: {},
     hits: 0, misses: 0, damage: 0, crits: 0, finAtt: 0, finLanded: 0,
-    kickouts: 0, counters: 0, payoffs: 0, lastFinRound: -9, minSta: 0, maxDeficit: 0 };
+    kickouts: 0, counters: 0, payoffs: 0, clashSum: 0, lastFinRound: -9, minSta: 0, maxDeficit: 0 };
   STATS.forEach(function (k) { w.energy[k] = 0; });
   w.maxSta = Math.min(100, Math.round(budget / 3)); /* flat health per tier on the 100 scale: 210->70, 240->80, 270->90, 300->100 */
   w.sta = w.maxSta; w.minSta = w.maxSta;
@@ -342,6 +342,8 @@ function attackMove(att, stat, rnd) {
   var onPattern = stat === att.pattern[att.step];
   var rel = onPattern ? relation(att.lastStat, stat) : ["freelance", 0, 1];
   var relName = rel[0], relMod = rel[1], fatCost = rel[2];
+  if (onPattern && att.step === 0) att.clashSum = 0;
+  if (onPattern && att.step > 0 && relMod < 0) att.clashSum = (att.clashSum || 0) + 1;
   var payoff = onPattern && att.step === 2 && att.chain >= 2;
   if (payoff) att.payoffs += 1;
   var dr = defenseRoll(att, dfd, stat, onPattern);
@@ -406,7 +408,7 @@ function attackMove(att, stat, rnd) {
   var dmg = Math.max(1, Math.floor(base * r));
   att.damage += dmg;
   if (crit) att.crits += 1;
-  gainEnergy(att, stat, 1); if (payoff) gainEnergy(att, stat, 1);
+  gainEnergy(att, stat, 1); if (onPattern && relMod < 0) gainEnergy(att, stat, 1); if (payoff) gainEnergy(att, stat, 1 + (att.clashSum || 0));
   att.justCrit = crit;
   var before = dfd.sta; dfd.sta -= dmg;
   trackState();
@@ -633,7 +635,7 @@ function bossComboNote() {
   var rel = relation(A.lastStat, next);
   var mod = (rel[1] > 0 ? "+" : "") + rel[1];
   if (A.step === 1) return '<div class="test" style="margin-top:8px"><b>COMBO STEP 2 OF 3</b> · <b>' + next + '</b> is next in <b>' + pat + '</b>, riding <b>' + rel[0] + ' ' + mod + '</b> off ' + A.lastStat + '. <b>Success:</b> land it to reach the payoff step. <b>Fail:</b> a miss, a counter, or a freelance throw breaks the chain, and if the Keeper holds or counters this same step twice it reads your pattern, +2 defense against it.</div>';
-  return '<div class="test" style="margin-top:8px"><b>PAYOFF STEP</b> · <b>' + next + '</b> completes <b>' + pat + '</b>: +2 to the roll, damage one band better (capped at x1.5), and +1 energy to ' + next + ' when it lands. <b>Fail:</b> a miss or a counter here still breaks the combo.</div>';
+  return '<div class="test" style="margin-top:8px"><b>PAYOFF STEP</b> · <b>' + next + '</b> completes <b>' + pat + '</b>: +2 to the roll, damage one band better (capped at x1.5), and +1 energy to ' + next + ' when it lands, +1 more for each Clash on the road in. <b>Fail:</b> a miss or a counter here still breaks the combo.</div>';
 }
 function bossHTML() {
   var btns = STATS.map(function (k) {
