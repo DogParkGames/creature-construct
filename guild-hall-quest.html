@@ -128,7 +128,7 @@
       <div id="chron"><div class="clab">The Chronicle</div></div>
     </div>
   </div>
-  <div class="rules">How quests work: a quest is five scenes. Each scene tests one stat: roll a d20 plus that stat's MOD and meet the scene's number. Pass and you earn the scene's gold. Fail and peril climbs by one and the scene costs you 10 health; at three peril the run collapses and you keep only the gold from scenes you passed. A natural 20 is a triumph, a natural 1 is a mishap, and both are written down. The fifth scene is the boss, fought as a full duel on the same combat system as head to head: the boss has its own build, pattern, energy, counters, signature and last stands, and you enter at whatever health the quest left you. Finish the quest for the completion bonus and an item drop; finish it with no failed scene for a perfect run. Items live on your page and every one has a price or a tradeoff: nothing is free. Duels take a declared loadout from the same shelf: up to two items, shown openly to both sides, spent when used. Scenes can offer choices, each one its own test, and folk you meet remember how they were met: this river doubles back. This demo saves Kael's page on this device.</div>
+  <div class="rules">How quests work: a quest is five scenes. Each scene tests one stat: roll a d20 plus that stat's MOD and meet the scene's number. Pass and you earn the scene's gold. Fail and peril climbs by one and the scene costs you 10 health; at three peril the run collapses and you keep only the gold from scenes you passed. A natural 20 is a triumph, a natural 1 is a mishap, and both are written down. The fifth scene is the boss, fought as a full duel on the same combat system as head to head: the boss has its own build, pattern, energy, counters, signature and last stands, and you enter at whatever health the quest left you. Finish the quest for the completion bonus and an item drop; finish it with no failed scene for a perfect run. Items live on your page and every one has a price or a tradeoff: nothing is free. Duels and the boss take a declared loadout from the same shelf: up to two items, shown openly, spent when used. Scenes can offer choices, each one its own test, and folk you meet remember how they were met: this river doubles back. This demo saves Kael's page on this device.</div>
   <div class="resetrow"><button id="btnReset">Reset Kael's page (demo)</button></div>
 </div>
 <script>
@@ -558,6 +558,7 @@ function sceneHTML() {
   }
   if (run.over) return doneHTML();
   if (phase === "boss") return bossHTML();
+  if (phase === "bossLoad") return bossLoadHTML();
   if (phase === "interlude") return interludeHTML();
   var sc = QUEST.scenes[run.scene], tn = sceneTN(run, run.scene);
   var card = run.scene === 2 ? npcCard("ferryman.webp", "THE FERRYMAN", "NPC · The Drowned Crossing", "He has ferried everyone in this valley twice. He remembers all of it, and everyone in it.") : "";
@@ -642,11 +643,14 @@ function bossHTML() {
     var gold = bossAwait && k === A.pattern[A.step];
     return '<button data-stat="' + k + '"' + (bossAwait && !bossBusy ? "" : " disabled") + ' class="' + (gold ? "gold" : "") + '">' + k + '<small>' + A.stats[k] + ' · MOD ' + (cm(A, k) >= 0 ? "+" : "") + cm(A, k) + '</small></button>';
   }).join("");
+  var glass = "";
+  if (bossItems && bossItems.glass > 0 && !A.defMod) glass = '<div class="actions"><button id="btnGlassB"' + (bossAwait && !bossBusy ? "" : " disabled") + '>SHATTER SMOKED GLASS · your attack -2, its next attack vs you -4</button></div>';
+  else if (A.defMod) glass = '<div style="font-size:12.5px;color:#6b5836;margin-top:8px">UNSEEN · the Keeper\'s next attack against you is at -4, your attack at -2</div>';
   var fin = finisherUnlocked(A) ? '<div class="actions"><button id="btnFin"' + (bossAwait && !bossBusy ? "" : " disabled") + '>SIGNATURE · DOOR SLAM</button></div>' : '<div style="font-size:12.5px;color:#6b5836;margin-top:8px">Signature locked · drop the Keeper to Yellow or land a crit</div>';
   return '<div class="slab">Scene 5 of 5 · The Boss Duel</div><h3>The Bell Keeper</h3>' + '<p style="margin-top:9px">' + QUEST.bossIntro + '</p>' +
     '<div class="test">The Keeper: Might ' + B.stats.Might + ' · Agility ' + B.stats.Agility + ' · Arcana ' + B.stats.Arcana + ' · Grit ' + B.stats.Grit + ' · Charm ' + B.stats.Charm + ' · signature <b>THE TOLLING</b> · health ' + B.maxSta + '. It duels by the same system you do: its own pattern, energy, counters and last stands.</div>' +
-    bossStageHTML() + bossComboNote() +
-    '<div class="bossgrid">' + btns + '</div>' + fin + '<div class="result" id="res"></div>';
+    bossLoadoutChips() + bossStageHTML() + bossComboNote() +
+    '<div class="bossgrid">' + btns + '</div>' + fin + glass + '<div class="result" id="res"></div>';
 }
 function floatDmg(tok, e) {
   var n = 0;
@@ -706,10 +710,12 @@ function startBoss() {
   A.maxSta = run.maxHpAtStart; A.sta = Math.min(run.hp, A.maxSta); A.minSta = A.sta;
   A.atkMod = 0; A.defMod = 0; B.atkMod = 0; B.defMod = 0;
   if (run.bossMod) { A.atkMod = run.bossMod; run.bossMod = 0; }
+  if (bossItems && bossItems.rations > 0) { bossItems.rations = 0; page.inv.rations = Math.max(0, (page.inv.rations || 0) - 1); savePage(); A.maxSta += 10; A.sta = Math.min(run.hp + 10, A.maxSta); A.minSta = A.sta; A.atkMod = (A.atkMod || 0) - 1; }
   run.boss = true; bossRound = 1; lastTrayB = { A: null, B: null };
   renderAll();
   renderBossStage(snap(A), snap(B));
   chron("The water stands up. The Bell Keeper duels at full health: " + B.maxSta + ". Kael enters at " + A.sta + ", carrying the quest on him. The Keeper's pattern runs " + B.pattern.join(" > ") + " and its signature is THE TOLLING.");
+  if (bossDeclared.indexOf("rations") >= 0) chron("Kael eats the Iron Rations at the gate: +10 health, and his first attack is at -1.");
   bossInitiative();
 }
 function bossInitiative() {
@@ -726,6 +732,7 @@ function bossAdvance() {
   if (bossOrder[bossTurn] === B) {
     var mv = cpuChoose(B, bossRound);
     var list = mv.kind === "finisher" ? finisherMove(B, bossRound) : attackMove(B, mv.stat, bossRound);
+    A.defMod = 0;
     playBossEvents(list, function () {
       bossSync();
       if (bossCheckOver(list)) return;
@@ -741,8 +748,14 @@ function bossPlayerAttack(stat) {
   if (!bossAwait || bossBusy || phase !== "boss") return;
   bossAwait = false;
   lockBossButtons();
+  var before = snapFight();
   var list = attackMove(A, stat, bossRound);
   A.atkMod = 0;
+  if (list[0] && list[0].type === "held" && bossItems && bossItems.candle > 0) {
+    bossPending = { stat: stat, before: before, list: list };
+    showBossCandlePrompt(stat);
+    return;
+  }
   playBossEvents(list, function () {
     bossSync();
     if (bossCheckOver(list)) return;
@@ -784,7 +797,7 @@ function doInterlude() {
   if (f === "friend") { var before = run.hp; run.hp = Math.min(run.maxHpAtStart, run.hp + 12); chron("The Ferryman's gift: Kael rests on the calm water, health " + before + " to " + run.hp + "."); }
   else if (f === "slighted") { run.bossMod = -2; chron("The warning bell has done its work. The Keeper will be waiting: first attack -2."); }
   else chron("The Ferryman watches in silence. Nothing given, nothing taken.");
-  startBoss();
+  openLoadout();
 }
 function takeCost() {
   if (!run || !run.pending) return;
@@ -839,6 +852,185 @@ function finishRun() {
   savePage();
   renderAll();
 }
+function renderAll() { renderPage(); renderHead(); renderScene(); }
+function showResult(html) { var r = $("res"); if (r) { r.innerHTML = html; r.classList.add("on"); } }
+function renderScene() {
+  $("scene").innerHTML = sceneHTML();
+  var b;
+  if ((b = $("btnStart"))) b.addEventListener("click", startRun);
+  if ((b = $("btnRoll"))) b.addEventListener("click", function () { doRoll(null); });
+  if ((b = $("btnInterlude"))) b.addEventListener("click", doInterlude);
+  document.querySelectorAll("[data-choice]").forEach(function (btn) {
+    btn.addEventListener("click", function () { doRoll(QUEST.scenes[run.scene].choices[+btn.getAttribute("data-choice")]); });
+  });
+  if ((b = $("btnSkip"))) b.addEventListener("click", doSkip);
+  if ((b = $("btnAgain"))) b.addEventListener("click", startRun);
+  document.querySelectorAll(".bossgrid button").forEach(function (btn) {
+    btn.addEventListener("click", function () { bossPlayerAttack(btn.getAttribute("data-stat")); });
+  });
+  if ((b = $("btnFin"))) b.addEventListener("click", bossPlayerFin);
+  if ((b = $("btnGlassB"))) b.addEventListener("click", bossArmGlass);
+  if ((b = $("btnBeginBoss"))) b.addEventListener("click", beginBoss);
+  document.querySelectorAll("[data-load]").forEach(function (btn) {
+    btn.addEventListener("click", function () { adjustLoadout(btn.getAttribute("data-load"), +btn.getAttribute("data-d")); });
+  });
+}
+function startRun(fromRations) {
+  run = newRun(page);
+  if (fromRations) { run.hp += 10; run.heavy = true; }
+  run.maxHpAtStart = run.hp;
+  page.rec.runs += 1; savePage();
+  phase = "scene";
+  chron("A new run at " + QUEST.title + ". Kael goes down the stair at " + run.hp + " health.");
+  renderAll();
+}
+function useRations() {
+  if ((page.inv.rations || 0) <= 0) return;
+  page.inv.rations -= 1; savePage();
+  startRun(true);
+  chron("Kael eats the iron rations. +10 health for this run, and the first scene's number is 2 higher. Heavy pack, full stomach.");
+}
+function doRoll(choice) {
+  if (!run || phase !== "scene" || run.pending) return;
+  var idx = run.scene, sc = QUEST.scenes[idx];
+  run.pendingChoice = choice || null;
+  var ev = sceneRoll(run, idx, run.pendingChoice);
+  var gold = run.pendingChoice ? run.pendingChoice.gold : sc.gold;
+  var line = sc.name + (run.pendingChoice ? " (" + run.pendingChoice.label + ")" : "") + ": rolled " + ev.roll + " + " + smod(HERO.stats[ev.stat]) + " = " + ev.tot + " vs " + ev.tn + " · " + (ev.pass ? "PASS" : "FAIL");
+  chron(line + (ev.triumph ? " · TRIUMPH" : ev.mishap ? " · MISHAP" : ""));
+  if (ev.pass) { applyScene(run, ev, run.pendingChoice); run["pip" + idx] = "done"; run.pendingChoice = null; proceedAfterScene("Passed. +" + gold + " gold."); return; }
+  if ((page.inv.candle || 0) > 0) {
+    run.pending = ev;
+    showResult('<span class="bad">Failed.</span> Take the cost (10 health, peril +1), or burn a Candle Stub and roll the scene again. <span style="display:inline-flex;gap:6px;margin-left:6px"><button id="btnCandle" style="background:#3d2c17;color:#ffd75e;border:1px solid #ffd75e;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">RETRY WITH CANDLE STUB</button><button id="btnMoveOn" style="background:none;color:#241a10;border:1px solid #6d5326;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">TAKE THE COST</button></span>');
+    $("btnCandle").addEventListener("click", retryScene);
+    $("btnMoveOn").addEventListener("click", takeCost);
+    return;
+  }
+  applyScene(run, ev); run["pip" + idx] = "failed";
+  proceedAfterScene("Failed. The scene costs 10 health and peril climbs to " + run.peril + ".");
+}
+function proceedAfterScene(note) {
+  renderHead(); renderPage();
+  if (run.over) { finishRun(); return; }
+  if (run.scene >= 4) { toBossOrInterlude(); return; }
+  renderScene();
+  showResult(note);
+}
+function doneHTML() {
+  if (run.won) {
+    return '<div class="slab">Quest Complete</div><h3>The bell is yours</h3><p>The Keeper sinks back into the black water and the bell comes up dripping and silent. The guild will hear about this.</p>' + (run.flags.ferryman === "crossed" ? '<p>Out on the mist, the Ferryman lifts his lantern once. Acknowledged.</p>' : '') +
+      '<div class="test">Earned this run: <b>' + run.goldRun + ' gold</b> in scenes, <b>' + QUEST.completeGold + ' gold</b> completion' + (run.perfectRun ? ', <b>' + QUEST.perfectGold + ' gold</b> perfect run bonus' : '') + ' · <b>+10 Shine</b> from the hoard · drop: <b>' + ITEMS[QUEST.drop].name + '</b></div>' +
+      '<div class="actions"><button id="btnAgain">RUN IT AGAIN</button></div><div class="result" id="res"></div>';
+  }
+  return '<div class="slab">The Run Collapses</div><h3>The dark keeps the bell</h3><p>Kael climbs back up the long stair, wet, poorer, and wiser about one thing: the bell is still down there.</p>' +
+    '<div class="test">Kept from the run: <b>' + run.goldRun + ' gold</b> from scenes passed. No completion bonus, no drop.</div>' +
+    '<div class="actions"><button id="btnAgain">RUN IT AGAIN</button></div><div class="result" id="res"></div>';
+}
+function toBossOrInterlude() {
+  var f = run.flags.ferryman;
+  if (!run.interludeDone && (f === "friend" || f === "slighted" || f === "crossed")) { phase = "interlude"; renderAll(); return; }
+  openLoadout();
+}
+
+/* The boss loadout gate: declare up to two items at the gate, shown openly,
+   spent only when used. The Keeper brings none. */
+var bossLoad = null, bossItems = null, bossDeclared = [], bossPending = null;
+function openLoadout() {
+  phase = "bossLoad"; bossLoad = { rations: 0, candle: 0, glass: 0 };
+  renderAll();
+  chron("The boss gate: declare up to two items from the shelf. They are spent only when used.");
+}
+function adjustLoadout(key, delta) {
+  if (!bossLoad) return;
+  var total = bossLoad.rations + bossLoad.candle + bossLoad.glass;
+  var next = bossLoad[key] + delta;
+  if (next < 0 || next > 1) return;
+  if (delta > 0 && total >= 2) return;
+  if (delta > 0 && (page.inv[key] || 0) <= 0) return;
+  bossLoad[key] = next;
+  renderScene();
+}
+var BOSS_ITEM_TEXT = {
+  rations: "Eaten before the duel: +10 health. Tradeoff: your first attack is -1.",
+  candle: "Burn it after a clean miss to reroll that attack once. Not for signatures.",
+  glass: "Shatter it on your turn: your attack is -2, the Keeper's next attack against you is -4."
+};
+function bossLoadHTML() {
+  var total = bossLoad.rations + bossLoad.candle + bossLoad.glass;
+  var rows = Object.keys(ITEMS).map(function (k) {
+    var it = ITEMS[k], owned = page.inv[k] || 0, dec = bossLoad[k];
+    return '<div class="item"><img src="' + it.icon + '" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:7px;border:1px solid #6d5326"><div class="tx"><b>' + it.name + '</b> · on your shelf: ' + owned + '<br>' + BOSS_ITEM_TEXT[k] + '</div>' +
+      '<button data-load="' + k + '" data-d="-1"' + (dec > 0 ? "" : " disabled") + '>-</button><div class="ct">' + dec + '</div><button data-load="' + k + '" data-d="1"' + (dec < 1 && owned > 0 && total < 2 ? "" : " disabled") + '>+</button></div>';
+  }).join("");
+  return '<div class="slab">Scene 5 of 5 · The Boss Gate</div><h3>Declare the loadout</h3>' +
+    '<p>The Bell Keeper waits under the water. Declare up to two items from your shelf for this duel, one of each kind at most. Declared items show openly on the stage and are spent only when used. Anything you do not declare, you do not have.</p>' +
+    rows +
+    '<div class="actions"><button id="btnBeginBoss">FACE THE BELL KEEPER</button></div><div class="result" id="res"></div>';
+}
+function beginBoss() {
+  bossItems = { rations: bossLoad.rations, candle: bossLoad.candle, glass: bossLoad.glass };
+  bossDeclared = Object.keys(bossItems).filter(function (k) { return bossItems[k] > 0; });
+  startBoss();
+}
+function bossLoadoutChips() {
+  if (!bossDeclared || !bossDeclared.length) return '<div class="test" style="margin-top:8px">Your loadout: <b>empty hands</b>. Nothing declared at the gate, nothing to spend in this duel.</div>';
+  var names = { rations: "Iron Rations", candle: "Candle Stub", glass: "Smoked Glass" };
+  var parts = bossDeclared.map(function (k) {
+    var left = bossItems && bossItems[k] > 0;
+    return names[k] + (left ? " · ready" : (k === "rations" ? " · eaten" : " · spent"));
+  });
+  return '<div class="test" style="margin-top:8px">Your loadout: <b>' + parts.join(" · ") + '</b></div>';
+}
+function snapFight() {
+  return [A, B].map(function (w) {
+    var o = Object.assign({}, w);
+    o.energy = Object.assign({}, w.energy);
+    o.stats = Object.assign({}, w.stats);
+    o.readCount = Object.assign({}, w.readCount);
+    o.readPatterns = Object.assign({}, w.readPatterns);
+    return o;
+  });
+}
+function restoreFight(s) {
+  [A, B].forEach(function (w, i) { Object.keys(s[i]).forEach(function (k) { w[k] = s[i][k]; }); });
+}
+function showBossCandlePrompt(stat) {
+  showResult('<span class="bad">Held.</span> The ' + stat + ' was held clean. Burn the Candle Stub and throw it again, fresh dice, same stat? The first attempt is wiped away entirely. <span style="display:inline-flex;gap:6px;margin-left:6px"><button id="btnBurn" style="background:#3d2c17;color:#ffd75e;border:1px solid #ffd75e;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">BURN IT · REROLL ' + stat.toUpperCase() + '</button><button id="btnStand" style="background:none;color:#241a10;border:1px solid #6d5326;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">LET IT STAND</button></span>');
+  $("btnBurn").addEventListener("click", bossBurnCandle);
+  $("btnStand").addEventListener("click", bossStandCandle);
+}
+function bossBurnCandle() {
+  var pr = bossPending; bossPending = null;
+  restoreFight(pr.before);
+  bossItems.candle = 0; page.inv.candle = Math.max(0, (page.inv.candle || 0) - 1); savePage();
+  chron("The candle stub flares, and the held " + pr.stat + " never happened. Kael throws it again.");
+  var list = attackMove(A, pr.stat, bossRound);
+  A.atkMod = 0;
+  showResult("");
+  playBossEvents(list, function () {
+    bossSync();
+    if (bossCheckOver(list)) return;
+    bossTurn += 1; bossAdvance();
+  });
+}
+function bossStandCandle() {
+  var pr = bossPending; bossPending = null;
+  showResult("");
+  playBossEvents(pr.list, function () {
+    bossSync();
+    if (bossCheckOver(pr.list)) return;
+    bossTurn += 1; bossAdvance();
+  });
+}
+function bossArmGlass() {
+  if (!bossAwait || bossBusy || !bossItems || bossItems.glass <= 0) return;
+  bossItems.glass = 0; page.inv.glass = Math.max(0, (page.inv.glass || 0) - 1); savePage();
+  A.atkMod = (A.atkMod || 0) - 2; A.defMod = 4;
+  chron("Kael shatters the smoked glass. The Keeper's next attack against him is at -4; his own attack is at -2.");
+  renderScene();
+  renderBossStage(snap(A), snap(B));
+}
+
 $("btnReset").addEventListener("click", function () {
   page = freshPage(); run = null; phase = "idle"; HERO.stats = Object.assign({}, ORIGINAL_STATS); savePage();
   $("chron").innerHTML = '<div class="clab">The Chronicle</div>';
