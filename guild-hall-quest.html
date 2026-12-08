@@ -97,6 +97,13 @@
   @keyframes bstumble { 0% { transform:rotate(0); } 40% { transform:rotate(-4deg) translateY(3px); } 100% { transform:rotate(0); } }
   @keyframes bpop { 0% { transform:scale(1); } 40% { transform:scale(1.07); } 100% { transform:scale(1); } }
   .dmgfloat { position:absolute; top:26px; right:10px; font-weight:800; color:#a02318; font-size:20px; animation:bfloat .95s forwards; pointer-events:none; }
+  .goldfloat { position:absolute; top:26px; left:10px; font-weight:800; color:#8a6d1f; font-size:19px; animation:bfloat .95s forwards; pointer-events:none; }
+  .hzart { height:110px; display:flex; align-items:center; justify-content:center; font-size:62px; font-weight:800; color:#6d5326; background:linear-gradient(160deg,#e8d9ae,#c9ad72); border:1px solid #6d5326; border-radius:7px; }
+  .throwgrid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-top:10px; }
+  @media (max-width:560px) { .throwgrid { grid-template-columns:repeat(3,1fr); } }
+  .throwgrid button { background:#3d2c17; color:#ffd75e; border:1px solid #ffd75e; border-radius:8px; padding:8px 4px; font-size:14px; font-family:inherit; cursor:pointer; }
+  .throwgrid button small { display:block; font-size:11px; color:#b8a888; }
+  .throwgrid button:disabled { opacity:.35; cursor:default; }
   @keyframes bfloat { 0% { opacity:0; transform:translateY(6px); } 20% { opacity:1; } 100% { opacity:0; transform:translateY(-26px); } }
   .bflash { text-align:center; font-weight:800; font-size:19px; min-height:26px; margin-top:9px; color:#4a3512; }
   .bflash small { display:block; font-size:12px; font-weight:600; color:#6b5836; }
@@ -590,7 +597,6 @@ function sceneHTML() {
   if (phase === "bossLoad") return bossLoadHTML();
   if (phase === "interlude") return interludeHTML();
   var sc = QUEST.scenes[run.scene], hz = sc.hazard;
-  var card = run.scene === 2 ? npcCard("ferryman.webp", "THE FERRYMAN", "NPC · The Drowned Crossing", "He has ferried everyone in this valley twice. He remembers all of it, and everyone in it.") : "";
   var enLine = STATS.filter(function (k) { return (run.energy[k] || 0) > 0; }).map(function (k) { return k + " +" + run.energy[k]; });
   var hzLine = '<div class="test">Hazard: <b>' + hz.name + '</b> · guard ' + STATS.map(function (k) { return k + " " + hz.stats[k]; }).join(" · ") + '<br>Throw a stat against its guard: opposed rolls, your d20 + MOD + energy + ride + 2 against its answering roll. Land it: the gold, and +1 energy to that stat. Held: it hits back and peril +1.<br>Run energy: ' + (enLine.length ? enLine.join(" · ") : "none yet. It walks into the boss duel with you.") + (run.heavy && run.scene === 0 ? '<br>Heavy pack: this guard rolls +2.' : '') + '</div>';
   var test, actions;
@@ -602,13 +608,13 @@ function sceneHTML() {
     }).join("") + ((page.inv.glass || 0) > 0 ? '<button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button>' : "") + '</div>';
   } else {
     test = hzLine;
-    actions = '<div class="bossgrid">' + STATS.map(function (k) {
+    actions = '<div class="throwgrid">' + STATS.map(function (k) {
       var ride = relOf(run.lastStat, k);
       var tot = smod(HERO.stats[k]) + (run.energy[k] || 0) + ride[1] + 2;
       return '<button data-throw="' + k + '">' + k.toUpperCase() + ' ' + HERO.stats[k] + '<small>throws at ' + (tot >= 0 ? "+" : "") + tot + ' · guard ' + hz.stats[ANSWER[k]] + (ride[0] ? ' · ' + ride[0] + ' ' + (ride[1] > 0 ? "+1" : "-1") : '') + '</small></button>';
     }).join("") + '</div>' + ((page.inv.glass || 0) > 0 ? '<div class="actions"><button class="alt" id="btnSkip">SKIP WITH SMOKED GLASS</button></div>' : "");
   }
-  return '<div class="slab">Scene ' + (run.scene + 1) + ' of 5</div><h3>' + sc.name + '</h3><p>' + sc.text + '</p>' + card + test + actions +
+  return '<div class="slab">Scene ' + (run.scene + 1) + ' of 5</div><h3>' + sc.name + '</h3><p>' + sc.text + '</p>' + sceneStageHTML() + actions + test +
     '<div class="result" id="res"></div>';
 }
 function interludeHTML() {
@@ -628,6 +634,7 @@ function interludeHTML() {
    highlight on the buttons, and the combo's success and fail factors stated
    on every turn. */
 var bossBusy = false, lastTrayB = { A: null, B: null };
+var sceneBusy = false;
 function enLine(snap) {
   var parts = [];
   STATS.forEach(function (k) { var v = snap.energy[k]; if (v) parts.push(k + " " + (v > 0 ? "+" : "") + v); });
@@ -941,16 +948,87 @@ function doRoll(choice, statOverride) {
   var bonus = smod(HERO.stats[stat]) + ev.eMod + ev.ride[1] + 2;
   var line = sc.name + (choice ? " (" + choice.label + ")" : "") + ": Kael throws " + stat + " · " + ev.aRoll + " " + (bonus >= 0 ? "+ " : "- ") + Math.abs(bonus) + " = " + ev.atk + " vs " + sc.hazard.name + "'s " + ev.ans + " guard · " + ev.dRoll + " + " + smod(sc.hazard.stats[ev.ans]) + " = " + ev.def + " · " + (ev.pass ? "LANDED" : "HELD");
   chron(line + (ev.triumph ? " · TRIUMPH" : ev.mishap ? " · MISHAP" : "") + (ev.ride[0] ? " · rode " + ev.ride[0] : ""));
-  if (ev.pass) { applyExchange(run, ev); run["pip" + idx] = "done"; run.pendingChoice = null; proceedAfterScene("Landed. +" + gold + " gold, and " + stat + " energy +1 for the run."); return; }
+  sceneBusy = true;
+  lockSceneButtons();
+  playExchange(ev, gold, idx, bonus);
+}
+function sceneStageHTML() {
+  var sc = QUEST.scenes[run.scene], hz = sc.hazard;
+  var pct = Math.max(0, Math.round(100 * Math.max(0, run.hp) / run.maxHpAtStart));
+  var zc = run.hp <= 0 ? "d" : pct > 50 ? "g" : pct > 25 ? "y" : "r";
+  var en = STATS.filter(function (k) { return (run.energy[k] || 0) > 0; }).map(function (k) { return k + " +" + run.energy[k]; }).join(" · ");
+  var hzArt = run.scene === 2 ? '<img src="ferryman.webp" alt="">' : '<div class="hzart">' + hz.name.replace("THE ", "").charAt(0) + '</div>';
+  var guard = STATS.map(function (k) { return k.slice(0, 2).toUpperCase() + " " + hz.stats[k]; }).join(" · ");
+  return '<div class="bstage">' +
+    '<div class="bslot" id="sSlotA"><img src="kael-wall.webp" alt=""><div class="bname">KAEL THE WALL</div><div class="bsub">Fighter · Co-Main tier</div>' +
+    '<div class="btrack"><div class="bfill ' + zc + '" id="sFillA" style="width:' + pct + '%"></div></div>' +
+    '<div class="bnum" id="sNumA">' + Math.max(0, run.hp) + ' / ' + run.maxHpAtStart + ' health · peril ' + run.peril + '</div><div class="ben" id="sEnA">' + (en ? "Energy " + en : "No run energy yet") + '</div><div class="bst" id="sStA"></div></div>' +
+    '<div class="bvs">VS</div>' +
+    '<div class="bslot" id="sSlotH">' + hzArt + '<div class="bname">' + hz.name + '</div><div class="bsub">Hazard · strikes on ' + hz.strike + '</div>' +
+    '<div class="btrack"><div class="bfill g" style="width:100%"></div></div>' +
+    '<div class="bnum">GUARD ' + guard + '</div><div class="ben">Land a throw to break it</div><div class="bst" id="sStH"></div></div>' +
+    '</div>' +
+    '<div class="bflash" id="sFlash">' + sc.name.toUpperCase() + '</div>' +
+    '<div class="btrays"><div id="sTrayA"></div><div id="sTrayH"></div></div>';
+}
+function sceneFloat(slot, txt, cls) {
+  var s = document.createElement("span");
+  s.className = cls; s.textContent = txt;
+  slot.appendChild(s);
+  setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 1250);
+}
+function lockSceneButtons() {
+  document.querySelectorAll("[data-throw], [data-choice], #btnSkip").forEach(function (b) { b.disabled = true; });
+}
+function playExchange(ev, gold, idx, bonus) {
+  var sc = QUEST.scenes[idx];
+  var slotA = $("sSlotA"), slotH = $("sSlotH");
+  if (!slotA || !slotH) { finishExchange(ev, gold, idx); return; }
+  slotA.classList.add("mv");
+  $("sTrayA").innerHTML = "<b>" + ev.atk + "</b> · " + ev.stat + " " + ev.aRoll + " + " + bonus;
+  setTimeout(function () {
+    $("sTrayH").innerHTML = "<b>" + ev.def + "</b> · " + ev.ans + " guard " + ev.dRoll + " + " + smod(sc.hazard.stats[ev.ans]);
+    var flash = $("sFlash");
+    slotA.classList.remove("mv");
+    if (ev.pass) {
+      flash.innerHTML = "LANDED" + (ev.triumph ? " · TRIUMPH" : "") + "<small>" + ev.stat + " breaks the guard</small>";
+      slotH.classList.add("react");
+      sceneFloat(slotH, "+" + gold + " GOLD", "goldfloat");
+      $("sStH").textContent = "GUARD BROKEN";
+      applyExchange(run, ev); run["pip" + idx] = "done"; run.pendingChoice = null;
+      setTimeout(function () { sceneBusy = false; proceedAfterScene("Landed. +" + gold + " gold, and " + ev.stat + " energy +1 for the run."); }, 700);
+    } else {
+      flash.innerHTML = "HELD" + (ev.mishap ? " · MISHAP" : "") + "<small>" + sc.hazard.name + " hits back</small>";
+      flash.className = "bflash count";
+      slotA.classList.add("react");
+      sceneFloat(slotA, "-" + ev.dmg, "dmgfloat");
+      var post = Math.max(0, run.hp - ev.dmg);
+      var pct = Math.max(0, Math.round(100 * post / run.maxHpAtStart));
+      var fill = $("sFillA");
+      fill.style.width = pct + "%";
+      fill.className = "bfill " + (post <= 0 ? "d" : pct > 50 ? "g" : pct > 25 ? "y" : "r");
+      $("sNumA").textContent = post + " / " + run.maxHpAtStart + " health · peril " + (run.peril + 1);
+      setTimeout(function () { finishExchange(ev, gold, idx); }, 700);
+    }
+  }, 550);
+}
+function finishExchange(ev, gold, idx) {
+  sceneBusy = false;
+  if (ev.pass) {
+    applyExchange(run, ev); run["pip" + idx] = "done"; run.pendingChoice = null;
+    proceedAfterScene("Landed. +" + gold + " gold, and " + ev.stat + " energy +1 for the run.");
+    return;
+  }
   if ((page.inv.candle || 0) > 0) {
     run.pending = ev;
+    var sc = QUEST.scenes[idx];
     showResult('<span class="bad">Held.</span> ' + sc.hazard.name + ' hits back for ' + ev.dmg + ' and peril climbs, or burn a Candle Stub and throw it again, the attempt wiped clean. <span style="display:inline-flex;gap:6px;margin-left:6px"><button id="btnCandle" style="background:#3d2c17;color:#ffd75e;border:1px solid #ffd75e;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">RETRY WITH CANDLE STUB</button><button id="btnMoveOn" style="background:none;color:#241a10;border:1px solid #6d5326;border-radius:8px;padding:7px 12px;font-family:inherit;cursor:pointer">TAKE THE HIT</button></span>');
     $("btnCandle").addEventListener("click", retryScene);
     $("btnMoveOn").addEventListener("click", takeCost);
     return;
   }
   applyExchange(run, ev); run["pip" + idx] = "failed"; run.pendingChoice = null;
-  proceedAfterScene("Held. " + sc.hazard.name + " hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + ".");
+  proceedAfterScene("Held. " + QUEST.scenes[idx].hazard.name + " hits back for " + ev.dmg + " (" + ev.ratioName + "). Peril " + run.peril + ".");
 }
 function proceedAfterScene(note) {
   renderHead(); renderPage();
