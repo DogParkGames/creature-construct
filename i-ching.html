@@ -101,6 +101,13 @@
         <div class="method" data-m="yarrow"><img class="micon" src="icon-yarrow.webp" alt=""><b>Yarrow Stalks</b><span>the old odds</span></div>
         <div class="method" data-m="dice"><img class="micon" src="icon-dice.webp" alt=""><b>Quick Dice</b><span>two dice a line</span></div>
       </div>
+      <label>Sun stamp sky (the stamp is figured for this sky)</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+        <button type="button" class="tab" data-sky="salem">Salem</button>
+        <button type="button" class="tab" data-sky="wilsonville">Wilsonville</button>
+        <button type="button" class="tab" id="btnSkyLoc">Use my location</button>
+        <span id="skyLabel" style="font-size:13px;color:#9aa1a9"></span>
+      </div>
       <button class="go" id="btnCast">CAST THE LINES</button>
       <div class="caststage">
         <div class="toss" id="toss"></div>
@@ -373,12 +380,28 @@ const HOUSES = [
   ["The Partner","marriage, contracts, open rivals"], ["The Depths","shared money, debt, death, hidden things"],
   ["The Far Country","travel, philosophy, faith, higher learning"], ["The Standing","career, reputation, public honor"],
   ["The Company","friends, groups, hopes and wishes"], ["The Hidden","dreams, isolation, what works unseen"]];
-let skyLoc = { lat: 44.94, lon: -123.04, label: "the Salem, Oregon sky" };
-if (navigator.permissions && navigator.geolocation) {
-  navigator.permissions.query({ name: "geolocation" }).then(st => {
-    if (st.state === "granted") navigator.geolocation.getCurrentPosition(p => { skyLoc = { lat: p.coords.latitude, lon: p.coords.longitude, label: "your sky" }; }, () => {}, { timeout: 4000 });
-  }).catch(() => {});
-}
+const SKIES = {
+  salem: { lat: 44.94, lon: -123.04, label: "the Salem, Oregon sky" },
+  wilsonville: { lat: 45.30, lon: -122.77, label: "the Wilsonville, Oregon sky" }
+};
+let skyLoc = SKIES.salem;
+try { const sv = JSON.parse(localStorage.getItem("iching_sky") || "null"); if (sv && isFinite(sv.lat) && isFinite(sv.lon) && sv.label) skyLoc = sv; } catch (e) {}
+function paintSky() { const el = $("skyLabel"); if (el) el.textContent = "Stamps use " + skyLoc.label + "."; }
+document.querySelectorAll("[data-sky]").forEach(b => b.addEventListener("click", () => {
+  skyLoc = SKIES[b.dataset.sky];
+  localStorage.setItem("iching_sky", JSON.stringify(skyLoc));
+  paintSky();
+}));
+$("btnSkyLoc").addEventListener("click", () => {
+  if (!navigator.geolocation) { $("skyLabel").textContent = "This browser cannot share a location. Pick a sky above."; return; }
+  $("skyLabel").textContent = "Asking the browser for your location...";
+  navigator.geolocation.getCurrentPosition(p => {
+    skyLoc = { lat: p.coords.latitude, lon: p.coords.longitude, label: "your sky" };
+    localStorage.setItem("iching_sky", JSON.stringify(skyLoc));
+    paintSky();
+  }, () => { $("skyLabel").textContent = "Location not shared. Stamps keep using " + skyLoc.label + "."; }, { timeout: 8000 });
+});
+paintSky();
 const norm360 = d => ((d % 360) + 360) % 360;
 function sunStamp(when) {
   const jd = when.getTime() / 86400000 + 2440587.5, n = jd - 2451545.0;
