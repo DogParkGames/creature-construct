@@ -1,1312 +1,315 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Creature Construct: The Draft League</title>
-<meta name="description" content="Creature Construct is a draft league. Buy your roster, draft your eleven, and play the season on one public table.">
-<meta property="og:title" content="Creature Construct: The Draft League">
-<meta property="og:description" content="Draft your eleven. Play the season. One public table.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The I Ching Game: Mothering Change</title>
 <style>
-:root{
-  --bg:#14161c; --panel:#1e222c; --panel2:#262c3a; --ink:#e9edf3; --dim:#9aa5b1;
-  --gold:#f2c14e; --orange:#ff7a1a; --line:#39415a; --good:#7fc97f; --bad:#e88;
-  --bruiser:#e86a5e; --trickster:#c792ea; --wall:#6ea8ff; --sniper:#7fc97f; --showman:#f2c14e;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Verdana,Geneva,sans-serif;font-size:15px;line-height:1.45}
-h1,h2,h3,.hd{font-family:"Arial Black","Arial Bold",Arial,sans-serif;letter-spacing:.04em}
-a{color:var(--gold)}
-header{background:#0c0e13;border-bottom:3px solid var(--gold);padding:14px 14px 10px;text-align:center}
-header h1{margin:0;font-size:26px;color:#fff}
-header h1 .cc{color:var(--gold)}
-.tagline{color:var(--dim);font-size:13px;margin-top:2px}
-.statusbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
-.chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:3px 12px;font-size:12px;color:var(--ink)}
-.chip b{color:var(--gold)}
-nav.tabs{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;background:#0c0e13;padding:8px 6px;position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
-nav.tabs button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;font-weight:bold}
-nav.tabs button.on{background:var(--gold);color:#14161c;border-color:var(--gold)}
-main{max-width:1060px;margin:0 auto;padding:14px 10px 40px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px}
-.card h2{margin:0 0 8px;font-size:18px;color:#fff}
-.card h3{margin:12px 0 6px;font-size:15px;color:var(--gold)}
-.small{font-size:12.5px;color:var(--dim)}
-.btn{background:var(--gold);color:#14161c;border:none;border-radius:8px;padding:9px 16px;font-weight:bold;cursor:pointer;font-size:14px}
-.btn.alt{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
-.btn.og{background:var(--orange);color:#14161c}
-.btn:disabled{opacity:.45;cursor:default}
-.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-th{color:var(--gold);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
-tr.me td{background:rgba(242,193,78,.09);font-weight:bold}
-.num{text-align:right;font-variant-numeric:tabular-nums}
-td.num,th.num{text-align:right}
-.type{font-size:11px;font-weight:bold;padding:2px 7px;border-radius:10px;color:#14161c;white-space:nowrap}
-.t-BRUISER{background:var(--bruiser)} .t-TRICKSTER{background:var(--trickster)} .t-WALL{background:var(--wall)}
-.t-SNIPER{background:var(--sniper)} .t-SHOWMAN{background:var(--showman)}
-.tchip{width:34px;height:33px;border-radius:50%;vertical-align:middle;margin-right:6px}
-.role{font-size:11px;color:var(--dim);letter-spacing:.04em}
-.ab{color:var(--dim);font-size:12px}
-.ab b{color:var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.fr{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
-.fr.sel{border-color:var(--gold)}
-.fr img{width:104px;height:101px;border-radius:50%}
-.fr .fn{font-weight:bold;margin-top:6px;font-size:14px}
-.fr .fh{color:var(--dim);font-size:12px}
-input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:9px 10px;font-size:14px;width:100%}
-.feed{background:#0c0e13;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;max-height:180px;overflow:auto}
-.feed div{padding:3px 0;border-bottom:1px solid #232838}
-.feed div:last-child{border-bottom:none}
-.win{color:var(--good);font-weight:bold}.loss{color:var(--bad);font-weight:bold}.draw{color:var(--gold);font-weight:bold}
-canvas{width:100%;height:auto;background:#0c0e13;border:1px solid var(--line);border-radius:10px}
-.slidebox{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;max-width:100%;border:1px solid var(--line);border-radius:8px}
-.slidebox table{width:100%;min-width:540px}
-input[type=text]{min-width:0}
-select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:9px 10px;font-size:14px}
-.spotlbl{font-size:11px;color:var(--dim);letter-spacing:.05em}
-.kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:0 6px;font-size:12px}
-footer{color:var(--dim);font-size:12px;text-align:center;padding:18px 10px 30px}
-.hidden{display:none}
-.filters{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.filters button{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:4px 11px;font-size:12px;cursor:pointer}
-.filters button.on{background:var(--gold);color:#14161c;border-color:var(--gold)}
-@media (max-width:640px){ th,td{padding:5px 4px;font-size:12.5px} header h1{font-size:21px} }
-.pcard{background:linear-gradient(160deg,#262c3d,#1a1e29);border:2px solid #3c4656;border-radius:12px;padding:8px;width:158px;box-sizing:border-box;color:var(--ink);text-align:left}
-.pcard.epic{border-color:#c792ea}
-.pcard.super{border-color:var(--gold)}
-.pcard .tm{font-size:10px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:5px}
-.pcard .nm{font-weight:bold;font-size:14px;line-height:1.15;margin:3px 0 1px}
-.pcard .rl{font-size:11px;color:var(--dim)}
-.pcard .stats{display:flex;justify-content:space-between;margin:7px 0 5px;border-top:1px solid #3c4656;border-bottom:1px solid #3c4656;padding:5px 2px}
-.pcard .stats div{text-align:center;font-size:9px;letter-spacing:.06em;color:var(--dim)}
-.pcard .stats b{display:block;font-size:17px;color:var(--ink)}
-.pcard .ab2{font-size:11px;line-height:1.35;color:var(--ink)}
-.pcard .gr{font-size:10px;color:var(--gold);margin-top:4px}
-.flipwrap{perspective:700px;width:158px}
-.flipinner{position:relative;transform-style:preserve-3d;animation:flipIn .8s ease both}
-@keyframes flipIn{from{transform:rotateY(180deg)}to{transform:rotateY(0deg)}}
-.face{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.face.back{position:absolute;inset:0;transform:rotateY(180deg)}
-.cardback{background:radial-gradient(circle at 50% 38%,#2b3350,#14161c 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}
-.cardback img{width:84px;height:84px}
-.cardback .cbt{font-size:11px;letter-spacing:.18em;color:var(--gold);font-weight:bold}
-.pair{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0}
-.vs{font-weight:bold;color:var(--gold);font-size:13px}
-.spotres{text-align:center;font-size:12px;margin:2px 0 12px}
-.hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.hand .pcard{cursor:pointer}
-.hand .pcard:active{border-color:var(--gold)}
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #14100c; color: #e8dcc3; font-family: Georgia, 'Times New Roman', serif; min-height: 100vh; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 18px 14px 60px; }
+  header { text-align: center; padding: 14px 0 6px; }
+  header .seal { font-size: 34px; color: #c9a44a; letter-spacing: 6px; }
+  h1 { font-size: 27px; letter-spacing: 2px; color: #f0e6cc; margin-top: 4px; }
+  .sub { color: #b39b5e; font-style: italic; font-size: 14.5px; margin-top: 3px; }
+  .tabs { display: flex; gap: 8px; justify-content: center; margin: 16px 0 6px; flex-wrap: wrap; }
+  .tab { background: #241b11; color: #d8c892; border: 1px solid #4a3a20; border-radius: 20px; padding: 8px 16px; font-family: inherit; font-size: 14.5px; cursor: pointer; }
+  .tab.on { background: #c9a44a; color: #171208; border-color: #c9a44a; font-weight: bold; }
+  .panel { background: #1d160e; border: 1px solid #3d2f1a; border-radius: 12px; padding: 16px; margin-top: 12px; }
+  label { display: block; font-size: 13px; letter-spacing: 1.5px; color: #b39b5e; margin: 10px 0 5px; text-transform: uppercase; }
+  input[type=text] { width: 100%; background: #120d08; border: 1px solid #4a3a20; border-radius: 8px; color: #f0e6cc; padding: 11px; font-family: inherit; font-size: 16px; }
+  .methods { display: flex; gap: 8px; flex-wrap: wrap; }
+  .method { flex: 1; min-width: 130px; background: #120d08; border: 1px solid #4a3a20; border-radius: 10px; padding: 10px; cursor: pointer; text-align: center; }
+  .method.on { border-color: #c9a44a; background: #2a2010; }
+  .method b { display: block; font-size: 15.5px; color: #f0e6cc; }
+  .method span { font-size: 12.5px; color: #a68d55; }
+  button.go { width: 100%; margin-top: 16px; background: #c9a44a; color: #171208; border: none; border-radius: 10px; padding: 14px; font-family: inherit; font-size: 17px; font-weight: bold; letter-spacing: 1px; cursor: pointer; }
+  button.go:disabled { opacity: .45; }
+  .caststage { text-align: center; padding: 8px 0 2px; }
+  .toss { font-size: 15px; color: #b39b5e; min-height: 22px; font-style: italic; }
+  .lines { display: inline-block; margin: 10px auto 4px; }
+  .line { height: 17px; margin: 6px 0; display: flex; align-items: center; gap: 10px; justify-content: center; }
+  .bar { height: 11px; border-radius: 3px; background: #e8dcc3; }
+  .bar.solid { width: 168px; }
+  .bar.broken { width: 74px; }
+  .line .mark { width: 22px; font-size: 15px; color: #d4694f; font-weight: bold; }
+  .line .val { width: 22px; font-size: 13px; color: #8a744a; }
+  .line.fresh .bar { background: #c9a44a; }
+  .reading h2 { font-size: 22px; color: #f0e6cc; text-align: center; }
+  .reading .cn { text-align: center; color: #b39b5e; font-size: 15px; margin-top: 2px; }
+  .reading h3 { font-size: 13px; letter-spacing: 2px; color: #b39b5e; text-transform: uppercase; margin: 16px 0 5px; border-bottom: 1px solid #3d2f1a; padding-bottom: 4px; }
+  .reading p { font-size: 16px; line-height: 1.5; }
+  .verse { font-style: italic; color: #dcc998; }
+  .verse .ref { display: block; font-style: normal; font-size: 13px; color: #8a744a; margin-top: 3px; }
+  .gate { text-align: center; padding: 10px 0 2px; }
+  .gate .letters { font-size: 46px; color: #c9a44a; letter-spacing: 10px; line-height: 1.1; }
+  .gate .gnames { font-size: 14.5px; color: #d8c892; margin-top: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .cell { background: #120d08; border: 1px solid #3d2f1a; border-radius: 9px; padding: 8px 4px; text-align: center; cursor: pointer; }
+  .cell:hover { border-color: #c9a44a; }
+  .cell .n { font-size: 11.5px; color: #8a744a; }
+  .cell .nm { font-size: 12.5px; color: #e8dcc3; line-height: 1.25; min-height: 30px; }
+  .mini { display: flex; flex-direction: column-reverse; gap: 2.5px; align-items: center; margin-bottom: 5px; }
+  .mini i { display: block; height: 3.5px; background: #a68d55; border-radius: 2px; }
+  .mini i.s { width: 34px; } .mini i.b { width: 15px; }
+  .mini .row { display: flex; gap: 4px; }
+  .book-item { border-bottom: 1px solid #2c2113; padding: 10px 2px; }
+  .book-item b { color: #f0e6cc; }
+  .book-item .q { font-style: italic; color: #b39b5e; font-size: 14px; }
+  .book-item .d { font-size: 12.5px; color: #8a744a; }
+  .empty { text-align: center; color: #8a744a; font-style: italic; padding: 18px 0; }
+  .note { font-size: 13px; color: #8a744a; line-height: 1.5; margin-top: 12px; }
+  .rel { background: #241a0e; border: 1px solid #4a3a20; border-radius: 10px; padding: 12px; margin-top: 10px; }
 </style>
 </head>
 <body>
-<header>
-  <h1>CREATURE <span class="cc">CONSTRUCT</span></h1>
-  <div class="tagline">THE DRAFT LEAGUE &middot; buy your roster &middot; draft your eleven &middot; one public table</div>
-  <div class="statusbar" id="statusBar"></div>
-</header>
-<nav class="tabs" id="tabBar"></nav>
-<main id="main"></main>
-<footer>
-  Creature Construct is a parody league. All teams, players and events are fictional parody.<br>
-  A Dog Park Games build &middot; <a href="https://creature-construct.blogspot.com/">The League blog</a>
-  &middot; <button class="btn alt" style="padding:3px 10px;font-size:12px" onclick="CC.resetAll()">Start over</button>
-</footer>
+<div class="wrap">
+  <header>
+    <div class="seal">&#9776; &#9777; &#9778;</div>
+    <h1>THE I CHING GAME</h1>
+    <div class="sub">Mothering Change &middot; a visionary lookup tool</div>
+  </header>
+  <div class="tabs">
+    <button class="tab on" id="tabCast">Cast</button>
+    <button class="tab" id="tabRef">Reference: the 64</button>
+    <button class="tab" id="tabBook">Book of Casts</button>
+  </div>
+
+  <div id="viewCast">
+    <div class="panel">
+      <label for="q">Your question (kept with the cast)</label>
+      <input type="text" id="q" placeholder="What should I know about...">
+      <label>Casting method</label>
+      <div class="methods">
+        <div class="method on" data-m="coins"><b>Three Coins</b><span>the classic cast</span></div>
+        <div class="method" data-m="yarrow"><b>Yarrow Stalks</b><span>the old odds</span></div>
+        <div class="method" data-m="dice"><b>Quick Dice</b><span>two dice a line</span></div>
+      </div>
+      <button class="go" id="btnCast">CAST THE LINES</button>
+      <div class="caststage">
+        <div class="toss" id="toss"></div>
+        <div class="lines" id="lines"></div>
+      </div>
+      <div id="reading"></div>
+    </div>
+  </div>
+
+  <div id="viewRef" style="display:none">
+    <div class="panel">
+      <p style="font-size:15px;line-height:1.5">The whole book, in the King Wen order. Tap any hexagram to read it, with its Hebrew gate and verse.</p>
+      <div class="grid" id="grid"></div>
+      <div id="refReading"></div>
+    </div>
+  </div>
+
+  <div id="viewBook" style="display:none">
+    <div class="panel">
+      <div id="bookList"></div>
+      <p class="note">The Book of Casts lives on this device. Every cast is written down with its question, its method, and what it became.</p>
+    </div>
+  </div>
+
+  <p class="note" style="text-align:center">Judgments are plain-English readings written for this game, after Legge's public-domain translation of 1882. The Hebrew gate key is this game's own: each trigram carries a letter by its image, and a hexagram reads as the two letters of its house. Verses are public-domain English (KJV).</p>
+</div>
 <script>
 "use strict";
-const POOL = [{"id": "00-00","name": "The Studio Head","team": "Hollyweird","home": "Hollywood","role": "OWNER","pos": "Owner","type": "SHOWMAN","atk": 40,"def": 41,"sco": 39,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "00-01","name": "The Agent","team": "Hollyweird","home": "Hollywood","role": "MANAGER","pos": "Manager","type": "BRUISER","atk": 42,"def": 29,"sco": 39,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "00-02","name": "The Publicist","team": "Hollyweird","home": "Hollywood","role": "COACH","pos": "Coach","type": "TRICKSTER","atk": 39,"def": 42,"sco": 29,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "00-03","name": "The Leading Man","team": "Hollyweird","home": "Hollywood","role": "CAPTAIN","pos": "Leading Man","type": "WALL","atk": 85,"def": 82,"sco": 73,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "00-04","name": "The Method Actor","team": "Hollyweird","home": "Hollywood","role": "STARTER","pos": "The Lead","type": "SNIPER","atk": 74,"def": 77,"sco": 64,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "00-05","name": "The Influencer","team": "Hollyweird","home": "Hollywood","role": "STARTER","pos": "The Fame","type": "SHOWMAN","atk": 75,"def": 55,"sco": 85,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "00-06","name": "The Stunt Double","team": "Hollyweird","home": "Hollywood","role": "STARTER","pos": "The Fall Guy","type": "BRUISER","atk": 78,"def": 79,"sco": 58,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "00-07","name": "The Paparazzo","team": "Hollyweird","home": "Hollywood","role": "STARTER","pos": "The Shot","type": "TRICKSTER","atk": 73,"def": 59,"sco": 83,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "00-08","name": "The Child Star","team": "Hollyweird","home": "Hollywood","role": "BENCH","pos": "Bench","type": "WALL","atk": 50,"def": 65,"sco": 70,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "00-09","name": "The Nepo Baby","team": "Hollyweird","home": "Hollywood","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 69,"def": 57,"sco": 59,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "00-10","name": "The Has-Been With a Podcast","team": "Hollyweird","home": "Hollywood","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 59,"def": 49,"sco": 77,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "01-00","name": "Elon Musk","team": "Space X","home": "Boca Chica, TX","role": "OWNER","pos": "Owner","type": "SNIPER","atk": 40,"def": 39,"sco": 41,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "01-01","name": "The Board","team": "Space X","home": "Boca Chica, TX","role": "MANAGER","pos": "Manager","type": "SHOWMAN","atk": 34,"def": 33,"sco": 43,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "01-02","name": "The FAA","team": "Space X","home": "Boca Chica, TX","role": "COACH","pos": "Coach","type": "BRUISER","atk": 40,"def": 33,"sco": 37,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "01-03","name": "Elon Musk","team": "Space X","home": "Boca Chica, TX","role": "CAPTAIN","pos": "Mission Commander","type": "TRICKSTER","atk": 87,"def": 78,"sco": 75,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "01-04","name": "The Chief Engineer","team": "Space X","home": "Boca Chica, TX","role": "STARTER","pos": "Flight Engineer","type": "WALL","atk": 84,"def": 67,"sco": 64,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "01-05","name": "The Test Pilot","team": "Space X","home": "Boca Chica, TX","role": "STARTER","pos": "Pilot","type": "SNIPER","atk": 67,"def": 77,"sco": 71,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "01-06","name": "The Tweet Department","team": "Space X","home": "Boca Chica, TX","role": "STARTER","pos": "Comms","type": "SHOWMAN","atk": 71,"def": 71,"sco": 73,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "01-07","name": "The Welder","team": "Space X","home": "Boca Chica, TX","role": "STARTER","pos": "Payload","type": "BRUISER","atk": 75,"def": 71,"sco": 69,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "01-08","name": "The Intern With the Camera","team": "Space X","home": "Boca Chica, TX","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 51,"def": 69,"sco": 65,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "01-09","name": "The Range Safety Officer","team": "Space X","home": "Boca Chica, TX","role": "BENCH","pos": "Bench","type": "WALL","atk": 62,"def": 59,"sco": 64,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "01-10","name": "The Mars Real Estate Agent","team": "Space X","home": "Boca Chica, TX","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 69,"def": 57,"sco": 59,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "02-00","name": "The Lobby","team": "Washingtons","home": "Washington, DC","role": "OWNER","pos": "Owner","type": "WALL","atk": 41,"def": 46,"sco": 33,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "02-01","name": "The Majority Leader","team": "Washingtons","home": "Washington, DC","role": "MANAGER","pos": "Manager","type": "SNIPER","atk": 34,"def": 32,"sco": 44,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "02-02","name": "The Spin Doctor","team": "Washingtons","home": "Washington, DC","role": "COACH","pos": "Coach","type": "SHOWMAN","atk": 44,"def": 30,"sco": 36,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "02-03","name": "The President","team": "Washingtons","home": "Washington, DC","role": "CAPTAIN","pos": "Commander in Chief","type": "BRUISER","atk": 88,"def": 71,"sco": 81,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "02-04","name": "The Senator","team": "Washingtons","home": "Washington, DC","role": "STARTER","pos": "The Vote","type": "TRICKSTER","atk": 91,"def": 66,"sco": 58,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "02-05","name": "The Governor","team": "Washingtons","home": "Washington, DC","role": "STARTER","pos": "The State","type": "WALL","atk": 64,"def": 76,"sco": 75,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "02-06","name": "The Cable News Host","team": "Washingtons","home": "Washington, DC","role": "STARTER","pos": "The Mic","type": "SNIPER","atk": 80,"def": 58,"sco": 77,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "02-07","name": "The Pollster","team": "Washingtons","home": "Washington, DC","role": "STARTER","pos": "The Numbers","type": "SHOWMAN","atk": 61,"def": 81,"sco": 73,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "02-08","name": "The Intern","team": "Washingtons","home": "Washington, DC","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 69,"def": 67,"sco": 49,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "02-09","name": "The Fact Checker","team": "Washingtons","home": "Washington, DC","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 61,"def": 58,"sco": 66,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "02-10","name": "The Guy Who Yells at Town Halls","team": "Washingtons","home": "Washington, DC","role": "BENCH","pos": "Bench","type": "WALL","atk": 58,"def": 70,"sco": 57,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "03-00","name": "The House","team": "Dice City","home": "the gambling capital","role": "OWNER","pos": "Owner","type": "TRICKSTER","atk": 34,"def": 44,"sco": 42,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "03-01","name": "The Pit Boss","team": "Dice City","home": "the gambling capital","role": "MANAGER","pos": "Manager","type": "WALL","atk": 41,"def": 39,"sco": 30,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "03-02","name": "The Odds Maker","team": "Dice City","home": "the gambling capital","role": "COACH","pos": "Coach","type": "SNIPER","atk": 34,"def": 44,"sco": 32,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "03-03","name": "The High Roller","team": "Dice City","home": "the gambling capital","role": "CAPTAIN","pos": "The High Roller","type": "SHOWMAN","atk": 74,"def": 84,"sco": 82,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "03-04","name": "The Card Counter","team": "Dice City","home": "the gambling capital","role": "STARTER","pos": "The Count","type": "BRUISER","atk": 77,"def": 64,"sco": 74,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "03-05","name": "The Slot Whisperer","team": "Dice City","home": "the gambling capital","role": "STARTER","pos": "The Reels","type": "TRICKSTER","atk": 60,"def": 76,"sco": 79,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "03-06","name": "The Elvis Impersonator","team": "Dice City","home": "the gambling capital","role": "STARTER","pos": "The King","type": "WALL","atk": 76,"def": 70,"sco": 69,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "03-07","name": "The Cocktail Server Who Sees Everything","team": "Dice City","home": "the gambling capital","role": "STARTER","pos": "The Eyes","type": "SNIPER","atk": 76,"def": 68,"sco": 71,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "03-08","name": "The Comped Whale","team": "Dice City","home": "the gambling capital","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 64,"def": 58,"sco": 63,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "03-09","name": "The Buffet Critic","team": "Dice City","home": "the gambling capital","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 59,"def": 70,"sco": 56,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "03-10","name": "The Guy Down to His Last Chip","team": "Dice City","home": "the gambling capital","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 51,"def": 68,"sco": 66,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "04-00","name": "The Grand Master","team": "Free Mastery","home": "the lodge","role": "OWNER","pos": "Owner","type": "WALL","atk": 43,"def": 35,"sco": 42,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "04-01","name": "The Worshipful Master","team": "Free Mastery","home": "the lodge","role": "MANAGER","pos": "Manager","type": "SNIPER","atk": 41,"def": 33,"sco": 36,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "04-02","name": "The Senior Warden","team": "Free Mastery","home": "the lodge","role": "COACH","pos": "Coach","type": "SHOWMAN","atk": 43,"def": 37,"sco": 30,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "04-03","name": "Name Withheld","team": "Free Mastery","home": "the lodge","role": "CAPTAIN","pos": "Withheld","type": "BRUISER","atk": 72,"def": 71,"sco": 97,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "04-04","name": "The Junior Warden","team": "Free Mastery","home": "the lodge","role": "STARTER","pos": "The Door, Inside","type": "TRICKSTER","atk": 75,"def": 82,"sco": 58,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "04-05","name": "The Tyler","team": "Free Mastery","home": "the lodge","role": "STARTER","pos": "The Door, Outside","type": "WALL","atk": 62,"def": 70,"sco": 83,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "04-06","name": "The Archivist of Secrets","team": "Free Mastery","home": "the lodge","role": "STARTER","pos": "The Records","type": "SNIPER","atk": 69,"def": 76,"sco": 70,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "04-07","name": "The Handshake Inspector","team": "Free Mastery","home": "the lodge","role": "STARTER","pos": "The Grip","type": "SHOWMAN","atk": 89,"def": 70,"sco": 56,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "04-08","name": "Member Withheld No. 1","team": "Free Mastery","home": "the lodge","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 56,"def": 63,"sco": 66,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "04-09","name": "Member Withheld No. 2","team": "Free Mastery","home": "the lodge","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 69,"def": 68,"sco": 48,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "04-10","name": "Member Withheld No. 3","team": "Free Mastery","home": "the lodge","role": "BENCH","pos": "Bench","type": "WALL","atk": 66,"def": 56,"sco": 63,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "05-00","name": "The Archbishop","team": "Arch Dio Cese","home": "the church","role": "OWNER","pos": "Owner","type": "SHOWMAN","atk": 42,"def": 42,"sco": 36,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "05-01","name": "The Monsignor","team": "Arch Dio Cese","home": "the church","role": "MANAGER","pos": "Manager","type": "BRUISER","atk": 34,"def": 38,"sco": 38,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "05-02","name": "The Choir Director","team": "Arch Dio Cese","home": "the church","role": "COACH","pos": "Coach","type": "TRICKSTER","atk": 39,"def": 32,"sco": 39,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "05-03","name": "The Cardinal","team": "Arch Dio Cese","home": "the church","role": "CAPTAIN","pos": "The Cardinal","type": "WALL","atk": 67,"def": 103,"sco": 70,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "05-04","name": "The Parish Priest","team": "Arch Dio Cese","home": "the church","role": "STARTER","pos": "The Parish","type": "SNIPER","atk": 58,"def": 72,"sco": 85,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "05-05","name": "The Nun With the Ruler","team": "Arch Dio Cese","home": "the church","role": "STARTER","pos": "The Classroom","type": "SHOWMAN","atk": 76,"def": 67,"sco": 72,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "05-06","name": "The Altar Server Captain","team": "Arch Dio Cese","home": "the church","role": "STARTER","pos": "The Altar","type": "BRUISER","atk": 55,"def": 75,"sco": 85,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "05-07","name": "The Bingo Caller","team": "Arch Dio Cese","home": "the church","role": "STARTER","pos": "The Hall","type": "TRICKSTER","atk": 71,"def": 61,"sco": 83,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "05-08","name": "The Bell Ringer","team": "Arch Dio Cese","home": "the church","role": "BENCH","pos": "Bench","type": "WALL","atk": 56,"def": 65,"sco": 64,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "05-09","name": "The Incense Guy","team": "Arch Dio Cese","home": "the church","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 74,"def": 61,"sco": 50,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "05-10","name": "The Church Basement Cook","team": "Arch Dio Cese","home": "the church","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 62,"def": 61,"sco": 62,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "06-00","name": "The Crown Itself","team": "The Royales","home": "the palace","role": "OWNER","pos": "Owner","type": "WALL","atk": 49,"def": 34,"sco": 37,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "06-01","name": "The Butler","team": "The Royales","home": "the palace","role": "MANAGER","pos": "Manager","type": "SNIPER","atk": 36,"def": 37,"sco": 37,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "06-02","name": "The Protocol Officer","team": "The Royales","home": "the palace","role": "COACH","pos": "Coach","type": "SHOWMAN","atk": 44,"def": 38,"sco": 28,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "06-03","name": "The Heir","team": "The Royales","home": "the palace","role": "CAPTAIN","pos": "The Heir","type": "BRUISER","atk": 84,"def": 78,"sco": 78,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "06-04","name": "The Spare","team": "The Royales","home": "the palace","role": "STARTER","pos": "The Spare","type": "TRICKSTER","atk": 60,"def": 83,"sco": 72,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "06-05","name": "The Duchess","team": "The Royales","home": "the palace","role": "STARTER","pos": "The Duchess","type": "WALL","atk": 76,"def": 67,"sco": 72,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "06-06","name": "The Palace Guard","team": "The Royales","home": "the palace","role": "STARTER","pos": "The Guard","type": "SNIPER","atk": 73,"def": 65,"sco": 77,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "06-07","name": "The Corgi","team": "The Royales","home": "the palace","role": "STARTER","pos": "The MVP","type": "SHOWMAN","atk": 63,"def": 77,"sco": 75,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "06-08","name": "The Footman","team": "The Royales","home": "the palace","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 62,"def": 68,"sco": 55,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "06-09","name": "The Cousin Nobody Mentions","team": "The Royales","home": "the palace","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 61,"def": 59,"sco": 65,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "06-10","name": "A Source Close To The Family","team": "The Royales","home": "the palace","role": "BENCH","pos": "Bench","type": "WALL","atk": 74,"def": 56,"sco": 55,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "07-00","name": "The Franchise","team": "Snack Attack","home": "the food court","role": "OWNER","pos": "Owner","type": "BRUISER","atk": 42,"def": 40,"sco": 38,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "07-01","name": "The Shift Manager","team": "Snack Attack","home": "the food court","role": "MANAGER","pos": "Manager","type": "TRICKSTER","atk": 28,"def": 36,"sco": 46,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "07-02","name": "The Celebrity Chef","team": "Snack Attack","home": "the food court","role": "COACH","pos": "Coach","type": "WALL","atk": 31,"def": 32,"sco": 47,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "07-03","name": "The Head Chef","team": "Snack Attack","home": "the food court","role": "CAPTAIN","pos": "The Head Chef","type": "SNIPER","atk": 69,"def": 90,"sco": 81,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "07-04","name": "The Barista","team": "Snack Attack","home": "the food court","role": "STARTER","pos": "The Counter","type": "SHOWMAN","atk": 78,"def": 80,"sco": 57,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "07-05","name": "The Pitmaster","team": "Snack Attack","home": "the food court","role": "STARTER","pos": "The Pit","type": "BRUISER","atk": 66,"def": 71,"sco": 78,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "07-06","name": "The Food Truck","team": "Snack Attack","home": "the food court","role": "STARTER","pos": "The Truck","type": "TRICKSTER","atk": 70,"def": 78,"sco": 67,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "07-07","name": "The Sommelier","team": "Snack Attack","home": "the food court","role": "STARTER","pos": "The Cellar","type": "WALL","atk": 85,"def": 67,"sco": 63,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "07-08","name": "The Health Inspector","team": "Snack Attack","home": "the food court","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 58,"def": 64,"sco": 63,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "07-09","name": "The Yelp Reviewer","team": "Snack Attack","home": "the food court","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 58,"def": 69,"sco": 58,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "07-10","name": "The Guy Who Orders For The Table","team": "Snack Attack","home": "the food court","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 67,"def": 67,"sco": 51,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "08-00","name": "The Bull","team": "Wall Street","home": "the financial district","role": "OWNER","pos": "Owner","type": "TRICKSTER","atk": 37,"def": 38,"sco": 45,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "08-01","name": "The Fund Manager","team": "Wall Street","home": "the financial district","role": "MANAGER","pos": "Manager","type": "WALL","atk": 34,"def": 31,"sco": 45,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "08-02","name": "The Analyst","team": "Wall Street","home": "the financial district","role": "COACH","pos": "Coach","type": "SNIPER","atk": 32,"def": 38,"sco": 40,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "08-03","name": "The Wolf","team": "Wall Street","home": "the financial district","role": "CAPTAIN","pos": "The Wolf","type": "SHOWMAN","atk": 80,"def": 78,"sco": 82,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "08-04","name": "The Day Trader","team": "Wall Street","home": "the financial district","role": "STARTER","pos": "The Desk","type": "BRUISER","atk": 67,"def": 72,"sco": 76,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "08-05","name": "The Banker","team": "Wall Street","home": "the financial district","role": "STARTER","pos": "The Vault","type": "TRICKSTER","atk": 60,"def": 83,"sco": 72,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "08-06","name": "The Bear","team": "Wall Street","home": "the financial district","role": "STARTER","pos": "The Short","type": "WALL","atk": 73,"def": 66,"sco": 76,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "08-07","name": "The Whistleblower","team": "Wall Street","home": "the financial district","role": "STARTER","pos": "The Hotline","type": "SNIPER","atk": 67,"def": 82,"sco": 66,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "08-08","name": "The Auditor","team": "Wall Street","home": "the financial district","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 64,"def": 66,"sco": 55,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "08-09","name": "The Guy Who Bought The Top","team": "Wall Street","home": "the financial district","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 64,"def": 56,"sco": 65,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "08-10","name": "The Intern With The Coffee","team": "Wall Street","home": "the financial district","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 52,"def": 66,"sco": 67,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "09-00","name": "The Network","team": "The Newsfeed","home": "the newsroom","role": "OWNER","pos": "Owner","type": "SNIPER","atk": 40,"def": 43,"sco": 37,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "09-01","name": "The Editor","team": "The Newsfeed","home": "the newsroom","role": "MANAGER","pos": "Manager","type": "SHOWMAN","atk": 34,"def": 42,"sco": 34,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "09-02","name": "The Producer","team": "The Newsfeed","home": "the newsroom","role": "COACH","pos": "Coach","type": "BRUISER","atk": 37,"def": 41,"sco": 32,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "09-03","name": "The Anchor","team": "The Newsfeed","home": "the newsroom","role": "CAPTAIN","pos": "The Anchor","type": "TRICKSTER","atk": 79,"def": 74,"sco": 87,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "09-04","name": "The Weatherman","team": "The Newsfeed","home": "the newsroom","role": "STARTER","pos": "The Forecast","type": "WALL","atk": 85,"def": 70,"sco": 60,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "09-05","name": "The Field Reporter","team": "The Newsfeed","home": "the newsroom","role": "STARTER","pos": "The Scene","type": "SNIPER","atk": 67,"def": 79,"sco": 69,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "09-06","name": "The Columnist","team": "The Newsfeed","home": "the newsroom","role": "STARTER","pos": "The Column","type": "SHOWMAN","atk": 58,"def": 74,"sco": 83,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "09-07","name": "The Cameraman","team": "The Newsfeed","home": "the newsroom","role": "STARTER","pos": "The Lens","type": "BRUISER","atk": 89,"def": 58,"sco": 68,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "09-08","name": "The Teleprompter","team": "The Newsfeed","home": "the newsroom","role": "BENCH","pos": "Bench","type": "TRICKSTER","atk": 66,"def": 68,"sco": 51,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "09-09","name": "The Retraction","team": "The Newsfeed","home": "the newsroom","role": "BENCH","pos": "Bench","type": "WALL","atk": 65,"def": 61,"sco": 59,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "09-10","name": "The Comments Section","team": "The Newsfeed","home": "the newsroom","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 72,"def": 51,"sco": 62,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "10-00","name": "The Label","team": "Hit Factory","home": "the charts","role": "OWNER","pos": "Owner","type": "SHOWMAN","atk": 48,"def": 36,"sco": 36,"ability": {"key": "pockets","name": "Deep Pockets","text": "Your Captain gets +6 Attack, Defense and Scoring."}},{"id": "10-01","name": "The Tour Manager","team": "Hit Factory","home": "the charts","role": "MANAGER","pos": "Manager","type": "BRUISER","atk": 38,"def": 34,"sco": 38,"ability": {"key": "wall","name": "The Wall","text": "Your whole lineup gets +4 Defense."}},{"id": "10-02","name": "The Producer","team": "Hit Factory","home": "the charts","role": "COACH","pos": "Coach","type": "TRICKSTER","atk": 31,"def": 46,"sco": 33,"ability": {"key": "blitz","name": "Blitz","text": "Your whole lineup gets +4 Attack."}},{"id": "10-03","name": "The Pop Star","team": "Hit Factory","home": "the charts","role": "CAPTAIN","pos": "The Headliner","type": "WALL","atk": 75,"def": 80,"sco": 85,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "10-04","name": "The Rapper","team": "Hit Factory","home": "the charts","role": "STARTER","pos": "The Mic","type": "SNIPER","atk": 74,"def": 67,"sco": 74,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}},{"id": "10-05","name": "The Country Star","team": "Hit Factory","home": "the charts","role": "STARTER","pos": "The Road","type": "SHOWMAN","atk": 84,"def": 56,"sco": 75,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "10-06","name": "The DJ","team": "Hit Factory","home": "the charts","role": "STARTER","pos": "The Decks","type": "BRUISER","atk": 92,"def": 62,"sco": 61,"ability": {"key": "sharpshooter","name": "Sharpshooter","text": "+8 Scoring in this duel."}},{"id": "10-07","name": "The Ghostwriter","team": "Hit Factory","home": "the charts","role": "STARTER","pos": "The Credits","type": "TRICKSTER","atk": 62,"def": 76,"sco": 77,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "10-08","name": "The One-Hit Wonder","team": "Hit Factory","home": "the charts","role": "BENCH","pos": "Bench","type": "WALL","atk": 73,"def": 55,"sco": 57,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "10-09","name": "The Backup Dancer","team": "Hit Factory","home": "the charts","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 64,"def": 63,"sco": 58,"ability": {"key": "bulwark","name": "Bulwark","text": "+8 Defense in this duel."}},{"id": "10-10","name": "The Sample Clearance Guy","team": "Hit Factory","home": "the charts","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 58,"def": 59,"sco": 68,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "11-00","name": "The Commissioner","team": "Goat Farm","home": "every stadium","role": "OWNER","pos": "Owner","type": "BRUISER","atk": 40,"def": 38,"sco": 42,"ability": {"key": "empire","name": "Empire","text": "Your Starters get +4 Scoring."}},{"id": "11-01","name": "The GM","team": "Goat Farm","home": "every stadium","role": "MANAGER","pos": "Manager","type": "TRICKSTER","atk": 35,"def": 33,"sco": 42,"ability": {"key": "order","name": "Order","text": "Your whole lineup gets +3 Attack and +3 Defense."}},{"id": "11-02","name": "The Coach","team": "Goat Farm","home": "every stadium","role": "COACH","pos": "Coach","type": "WALL","atk": 30,"def": 34,"sco": 46,"ability": {"key": "scheme","name": "Scheme","text": "Your whole lineup gets +3 Scoring and +3 Defense."}},{"id": "11-03","name": "The GOAT","team": "Goat Farm","home": "every stadium","role": "CAPTAIN","pos": "The GOAT","type": "SNIPER","atk": 79,"def": 73,"sco": 88,"ability": {"key": "lockdown","name": "Lockdown","text": "Opponent loses 8 Scoring in this duel."}},{"id": "11-04","name": "The Quarterback","team": "Goat Farm","home": "every stadium","role": "STARTER","pos": "The Pocket","type": "SHOWMAN","atk": 65,"def": 71,"sco": 79,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "11-05","name": "The Striker","team": "Goat Farm","home": "every stadium","role": "STARTER","pos": "The Box","type": "BRUISER","atk": 67,"def": 74,"sco": 74,"ability": {"key": "closer","name": "Closer","text": "+10 Scoring while your team trails in this match."}},{"id": "11-06","name": "The Heavyweight","team": "Goat Farm","home": "every stadium","role": "STARTER","pos": "The Ring","type": "TRICKSTER","atk": 71,"def": 86,"sco": 58,"ability": {"key": "opener","name": "Opener","text": "+10 Attack in the first three spots."}},{"id": "11-07","name": "The Rookie","team": "Goat Farm","home": "every stadium","role": "STARTER","pos": "The Debut","type": "WALL","atk": 62,"def": 71,"sco": 82,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "11-08","name": "The Benchwarmer","team": "Goat Farm","home": "every stadium","role": "BENCH","pos": "Bench","type": "SNIPER","atk": 72,"def": 51,"sco": 62,"ability": {"key": "duelist","name": "Duelist","text": "+5 to all stats against a higher-rated opponent."}},{"id": "11-09","name": "The Mascot","team": "Goat Farm","home": "every stadium","role": "BENCH","pos": "Bench","type": "SHOWMAN","atk": 65,"def": 55,"sco": 65,"ability": {"key": "breaker","name": "Breaker","text": "+8 Attack in this duel."}},{"id": "11-10","name": "The Ref","team": "Goat Farm","home": "every stadium","role": "BENCH","pos": "Bench","type": "BRUISER","atk": 60,"def": 67,"sco": 58,"ability": {"key": "iron","name": "Iron","text": "Immune to opponent ability reductions."}}];
-</script>
-<script>
-/* Creature Construct engine: draft, duels, season. Pure logic, no DOM. */
-const CC = (() => {
-const TEAMS = ["Hollyweird","Space X","Washingtons","Dice City","Free Mastery","Arch Dio Cese","The Royales","Snack Attack","Wall Street","The Newsfeed","Hit Factory","Goat Farm"];
-const HOMES = {"Hollyweird":"Hollywood","Space X":"Boca Chica, TX","Washingtons":"Washington, DC","Dice City":"the gambling capital","Free Mastery":"the lodge","Arch Dio Cese":"the church","The Royales":"the palace","Snack Attack":"the food court","Wall Street":"the financial district","The Newsfeed":"the newsroom","Hit Factory":"the charts","Goat Farm":"every stadium"};
-const WHEEL = ["BRUISER","TRICKSTER","WALL","SNIPER","SHOWMAN"];
-const BEATS = {BRUISER:"TRICKSTER", TRICKSTER:"WALL", WALL:"SNIPER", SNIPER:"SHOWMAN", SHOWMAN:"BRUISER"};
-const SPOTS = ["OWNER","MANAGER","COACH","CAPTAIN","STARTER 1","STARTER 2","STARTER 3","STARTER 4","BENCH 1","BENCH 2","BENCH 3"];
-const QUOTA = {OWNER:1, MANAGER:1, COACH:1, CAPTAIN:1, STARTER:4, BENCH:3};
-const HOUSE = ["@Rook","@Sable","@Vegas","@Moth","@Ledger","@Pico","@June"];
-const BYID = {}; POOL.forEach(p => BYID[p.id] = p);
-const SAVE_KEY = "ccSaveV1";
-
-function hash(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0); }
-function rng(seed){ let h = hash(seed) || 1; return () => { h = Math.imul(h ^ (h>>>15), 2246822507); h = Math.imul(h ^ (h>>>13), 3266489909); return ((h ^ (h>>>16))>>>0) / 4294967296; }; }
-const card = id => BYID[id];
-const total = p => p.atk + p.def + p.sco;
-
-/* ---------- match engine ---------- */
-function staffMods(lineup){
-  const m = {atk:0, def:0, sco:0, cap:0, starterSco:0};
-  for(const p of lineup){
-    if(p.role==="OWNER" || p.role==="MANAGER" || p.role==="COACH"){
-      const k = p.ability.key, plus = p.abilityPlus ? 1 : 0;
-      if(k==="pockets") m.cap += 6 + plus;
-      else if(k==="empire") m.starterSco += 4 + plus;
-      else if(k==="wall") m.def += 4 + plus;
-      else if(k==="order"){ m.atk += 3 + plus; m.def += 3 + plus; }
-      else if(k==="blitz") m.atk += 4 + plus;
-      else if(k==="scheme"){ m.sco += 3 + plus; m.def += 3 + plus; }
+const TRI = {
+  Qian: { lines:[1,1,1], name:"Heaven", letter:"\u05D0", lname:"Aleph", lmean:"the One, the breath of beginning" },
+  Kun:  { lines:[0,0,0], name:"Earth", letter:"\u05D1", lname:"Bet", lmean:"the House, the vessel that holds and mothers" },
+  Zhen: { lines:[1,0,0], name:"Thunder", letter:"\u05E4", lname:"Pe", lmean:"the Mouth, the voice that wakes" },
+  Xun:  { lines:[0,1,1], name:"Wind", letter:"\u05D4", lname:"He", lmean:"the Breath, the gentle moving air" },
+  Kan:  { lines:[0,1,0], name:"Water", letter:"\u05DE", lname:"Mem", lmean:"the Waters, the deep" },
+  Li:   { lines:[1,0,1], name:"Fire", letter:"\u05E9", lname:"Shin", lmean:"the Flame, the fire that shows the way" },
+  Gen:  { lines:[0,0,1], name:"Mountain", letter:"\u05E1", lname:"Samekh", lmean:"the Support, the still circle that holds" },
+  Dui:  { lines:[1,1,0], name:"Lake", letter:"\u05E2", lname:"Ayin", lmean:"the Spring, the eye that sees joy" }
+};
+/* [number, pinyin, english name, lower trigram, upper trigram, judgment, hebrew verse, verse source] */
+const HEX = [
+[1,"Qian","The Creative","Qian","Qian","Pure strength, moving like heaven itself. The time is right to act, build, and lead. Persevere and the work carries.","In the beginning God created the heaven and the earth.","Genesis 1:1"],
+[2,"Kun","The Receptive","Kun","Kun","Yield, carry, and nurture. Strength here is quiet: receive what comes, support others, and do not force the lead. The mare's way wins.","As one whom his mother comforteth, so will I comfort you.","Isaiah 66:13"],
+[3,"Zhun","Difficulty at the Beginning","Zhen","Kan","A seed splitting in hard ground. The start is tangled and slow. Do not charge ahead; gather helpers and order the first steps.","Though thy beginning was small, yet thy latter end should greatly increase.","Job 8:7"],
+[4,"Meng","Youthful Folly","Kan","Gen","The student at the spring. Ask once, honestly, and then do the work. Repeated pestering gets silence; sincere learning gets taught.","The fear of the LORD is the beginning of knowledge.","Proverbs 1:7"],
+[5,"Xu","Waiting","Qian","Kan","Rain is coming but not yet. Wait with good cheer, eat and drink, keep your position. Crossing the water comes later, at the right hour.","Wait on the LORD: be of good courage, and he shall strengthen thine heart.","Psalm 27:14"],
+[6,"Song","Conflict","Kan","Qian","A dispute with real heat in it. Halfway is wiser than the end: settle, withdraw, or take it to a fair judge. Pushing to the bitter end brings misfortune.","Strive not with a man without cause, if he have done thee no harm.","Proverbs 3:30"],
+[7,"Shi","The Army","Kan","Kun","Discipline wins this. Organize, appoint a steady leader, and move only with a clear cause and the people's trust behind you.","Be strong and of a good courage; be not afraid.","Joshua 1:9"],
+[8,"Bi","Holding Together","Kun","Kan","Water meeting earth. Join, and join early; latecomers miss the bond. Ask honestly whether you are fit to be the center others gather around.","Behold, how good and how pleasant it is for brethren to dwell together in unity!","Psalm 133:1"],
+[9,"Xiao Xu","The Small Taming","Qian","Xun","Small restraints, gathering clouds, no rain yet. Tend the small things, polish manners and details, and let the big move ripen.","A little that a righteous man hath is better than the riches of many wicked.","Psalm 37:16"],
+[10,"Lu","Treading","Dui","Qian","Treading on the tiger's tail, carefully. Courtesy and nerve together: move with respect through dangerous ground and it does not bite.","Thou shalt tread upon the lion and adder: the young lion and the dragon shalt thou trample under feet.","Psalm 91:13"],
+[11,"Tai","Peace","Qian","Kun","Heaven and earth in communion; the small departs, the great arrives. Everything flows. Use the good season to build what lasts.","Mercy and truth are met together; righteousness and peace have kissed each other.","Psalm 85:10"],
+[12,"Pi","Standstill","Kun","Qian","Heaven and earth apart; nothing moves. Bad company profits, good people withdraw. Conserve, stay true, and wait out the blockage.","The way of the wicked is as darkness: they know not at what they stumble.","Proverbs 4:19"],
+[13,"Tong Ren","Fellowship","Li","Qian","People gathered in the open field. Fellowship works when it is public and principled, not a private clique. Shared purpose carries the day.","Two are better than one; because they have a good reward for their labour.","Ecclesiastes 4:9"],
+[14,"Da You","Great Possession","Qian","Li","Fire in heaven: wealth and clarity together. Much is in your hands. Stay modest, share the light, and it keeps growing.","The blessing of the LORD, it maketh rich, and he addeth no sorrow with it.","Proverbs 10:22"],
+[15,"Qian","Modesty","Gen","Kun","The mountain hidden under the earth. Real strength does not display itself. Level the highs, fill the lows, and carry things through quietly.","Before honour is humility.","Proverbs 18:12"],
+[16,"Yu","Enthusiasm","Kun","Zhen","Thunder rolling over the earth; music and momentum. Enthusiasm moves people. Give them a rhythm and a leader and they will march.","Make a joyful noise unto the LORD, all the earth.","Psalm 100:1"],
+[17,"Sui","Following","Zhen","Dui","Follow what is right and the following itself brings success. Adapt to the season; a leader who cannot follow cannot lead.","He that followeth after righteousness and mercy findeth life, righteousness, and honour.","Proverbs 21:21"],
+[18,"Gu","Work on What Has Spoiled","Xun","Gen","Repairing what neglect rotted. Stir things up, name the decay honestly, and work on it before and after the turning point.","So built we the wall; for the people had a mind to work.","Nehemiah 4:6"],
+[19,"Lin","Approach","Dui","Kun","The great draws near, and spring with it. Approach with generosity while the season lasts; fortunes turn, so use the open door.","Seek the LORD, while he may be found; call ye upon him while he is near.","Isaiah 55:6"],
+[20,"Guan","Contemplation","Kun","Xun","The tower seen from far off. Step back and look, and let yourself be looked at. A clear view, held calmly, changes conduct more than orders.","Be still, and know that I am God.","Psalm 46:10"],
+[21,"Shi He","Biting Through","Zhen","Li","Something is stuck between the teeth. Bite through it: clear, decisive judgment, fairly applied, removes the obstruction.","It is joy to the just to do judgment.","Proverbs 21:15"],
+[22,"Bi","Grace","Li","Gen","Firelight on the mountain. Beauty and form matter here, but they are the surface. Adorn the thing; do not mistake the adornment for the thing.","He hath made every thing beautiful in his time.","Ecclesiastes 3:11"],
+[23,"Bo","Splitting Apart","Kun","Gen","The house undermined, the roof giving way. Do not travel or build now. What is rotten falls; stay low and let the collapse finish.","Pride goeth before destruction, and an haughty spirit before a fall.","Proverbs 16:18"],
+[24,"Fu","Return","Zhen","Kun","The turning point: one light line comes back under the dark. Return to your own road early and gently. What was lost begins again.","Return unto me, and I will return unto you, saith the LORD.","Malachi 3:7"],
+[25,"Wu Wang","Innocence","Zhen","Qian","Act from the natural, uncalculated heart. Unexpected things happen; do not chase advantage. Innocence in step with the time succeeds.","He that walketh uprightly walketh surely.","Proverbs 10:9"],
+[26,"Da Xu","The Great Taming","Qian","Gen","Great strength held and stored, like a dam filling. Train, study the old words, eat at others' tables, and grow stronger before the release.","Commit thy works unto the LORD, and thy thoughts shall be established.","Proverbs 16:3"],
+[27,"Yi","Nourishment","Zhen","Gen","Watch the mouths: what you feed, and what feeds you. Nourish yourself and others with what is worthy, and notice where your bread really comes from.","Man shall not live by bread alone, but by every word that proceedeth out of the mouth of God.","Deuteronomy 8:3"],
+[28,"Da Guo","Preponderance of the Great","Xun","Dui","The beam sagging under too much weight. The load is extraordinary, so extraordinary measures are allowed. Move; standing still under it is the danger.","Be not righteous over much; neither make thyself over wise: why shouldest thou destroy thyself?","Ecclesiastes 7:16"],
+[29,"Kan","The Abysmal Water","Kan","Kan","Water in the gorge, danger repeated. The way through is through: stay sincere, keep moving like water, and hold your heart in the middle of it.","When thou passest through the waters, I will be with thee.","Isaiah 43:2"],
+[30,"Li","The Clinging Fire","Li","Li","Fire clings to its fuel and lights the world. Clarity twice over. Tend what your light depends on, stay bright and docile as the cow, and shine steadily.","Thou wilt light my candle: the LORD my God will enlighten my darkness.","Psalm 18:28"],
+[31,"Xian","Influence","Gen","Dui","The lake on the mountain, open and still, receiving. Courtship and influence by genuine feeling. Take your time; sincerity is the whole strategy.","As in water face answereth to face, so the heart of man to man.","Proverbs 27:19"],
+[32,"Heng","Duration","Xun","Zhen","Thunder and wind, the lasting pair. What endures is not rigid; it moves and stays itself. Stand firm in your direction and do not chase novelty.","For ever, O LORD, thy word is settled in heaven.","Psalm 119:89"],
+[33,"Dun","Retreat","Gen","Qian","The mountain rising under heaven: withdraw in good order. Retreat is not defeat. Keep distance from what is small and dark, without anger.","A prudent man foreseeth the evil, and hideth himself.","Proverbs 22:3"],
+[34,"Da Zhuang","The Power of the Great","Qian","Zhen","Thunder in heaven, power at full charge. Strength succeeds only inside the rules. Do not butt the hedge like the ram; power with restraint wins.","He giveth power to the faint; and to them that have no might he increaseth strength.","Isaiah 40:29"],
+[35,"Jin","Progress","Kun","Li","The sun climbing over the earth, bright and fast. Advance is favored and seen. Use the light to serve, and you will be advanced again.","But the path of the just is as the shining light, that shineth more and more unto the perfect day.","Proverbs 4:18"],
+[36,"Ming Yi","Darkening of the Light","Li","Kun","Brightness buried under earth. In a dark time, hide your light, bend outwardly, and keep the flame alive inside. The fool in the dark cannot be argued with.","The light of the righteous rejoiceth: but the lamp of the wicked shall be put out.","Proverbs 13:9"],
+[37,"Jia Ren","The Family","Li","Xun","Wind rising from fire: the house in order. Words must have substance and roles must be kept with love. A household run well is the root of everything else.","Except the LORD build the house, they labour in vain that build it.","Psalm 127:1"],
+[38,"Kui","Opposition","Dui","Li","Fire rising, lake sinking: two moving apart. Small things can still succeed inside a real opposition. Look for the strange point where opposites meet.","A brother offended is harder to be won than a strong city.","Proverbs 18:19"],
+[39,"Jian","Obstruction","Gen","Kan","Water on the mountain, the path blocked. Stop, turn toward help, and take the southwest road: meet the great person, do not push the cliff.","The way of the slothful man is as an hedge of thorns: but the way of the righteous is made plain.","Proverbs 15:19"],
+[40,"Xie","Deliverance","Kan","Zhen","Thunder and rain: the storm breaks and clears the air. Forgive, finish, and return to ordinary life quickly. What is done should not be dragged.","He brought me forth also into a large place; he delivered me, because he delighted in me.","Psalm 18:19"],
+[41,"Sun","Decrease","Dui","Gen","The lake drained to feed the mountain. Giving things up, sincerely and on time, is no loss. Two small bowls, offered with a true heart, are enough.","There is that scattereth, and yet increaseth; and there is that withholdeth more than is meet, but it tendeth to poverty.","Proverbs 11:24"],
+[42,"Yi","Increase","Zhen","Xun","Wind and thunder growing together. A time of increase: undertake something real, cross the great water, and let the gain flow downward to everyone.","The liberal soul shall be made fat: and he that watereth shall be watered also himself.","Proverbs 11:25"],
+[43,"Guai","Breakthrough","Qian","Dui","The lake risen to heaven must burst. Speak the truth openly in the king's court, without violence and without hiding your danger. Resolution, declared fairly.","Cry aloud, spare not, lift up thy voice like a trumpet.","Isaiah 58:1"],
+[44,"Gou","Coming to Meet","Xun","Qian","One dark line rising to meet five strong ones. A bold encounter, not to be married to. What creeps in small can take the whole house; meet it with open eyes.","Enter not into the path of the wicked, and go not in the way of evil men.","Proverbs 4:14"],
+[45,"Cui","Gathering Together","Kun","Dui","The lake gathered above the earth. Assemble, bring an offering, and see the great person. Gathering needs a center, a rite, and readiness for the unexpected.","Gather my saints together unto me; those that have made a covenant with me by sacrifice.","Psalm 50:5"],
+[46,"Sheng","Pushing Upward","Xun","Kun","Wood growing up out of the earth, step by step. Rise by small, true efforts. Go south, see the great person, and do not fear: the climb is favored.","The righteous shall flourish like the palm tree: he shall grow like a cedar in Lebanon.","Psalm 92:12"],
+[47,"Kun","Oppression","Kan","Dui","The lake drained dry. Words are not believed now; deeds are. Hold your center, accept the squeeze without surrendering, and the superior person stakes his life on his will.","Many are the afflictions of the righteous: but the LORD delivereth him out of them all.","Psalm 34:19"],
+[48,"Jing","The Well","Xun","Kan","The well does not change its place, and everyone draws from it. Tend the source: clear water, a sound rope, an unbroken jug. Character is the well of the town.","Therefore with joy shall ye draw water out of the wells of salvation.","Isaiah 12:3"],
+[49,"Ge","Revolution","Li","Dui","Fire and lake in one skin: the season turns. Change is believed only on its own day, after the need is plain to all. Molting is not rebellion; it is timing.","To every thing there is a season, and a time to every purpose under the heaven.","Ecclesiastes 3:1"],
+[50,"Ding","The Cauldron","Xun","Li","The vessel over the fire, where raw things become a meal for everyone. Culture and nourishment. Set the cauldron on firm legs and what you cook will feed the whole house.","The fining pot is for silver, and the furnace for gold: but the LORD trieth the hearts.","Proverbs 17:3"],
+[51,"Zhen","The Arousing","Zhen","Zhen","Thunder repeated, shaking everything. Fear first, then laughter. Do not drop the sacrificial cup: let the shock set your life in order, not scatter it.","The voice of the LORD is upon the waters: the God of glory thundereth.","Psalm 29:3"],
+[52,"Gen","Keeping Still","Gen","Gen","The mountain, still. Stop when it is time to stop; keep the back straight and lose the anxious self. Stillness is a deed, not an absence.","Stand in awe, and sin not: commune with your own heart upon your bed, and be still.","Psalm 4:4"],
+[53,"Jian","Development","Gen","Xun","The tree on the mountain grows slowly and cannot be hurried. The wild goose reaches the shore by stages. Gradual, proper steps make the marriage and the work.","And he shall be like a tree planted by the rivers of water, that bringeth forth his fruit in his season.","Psalm 1:3"],
+[54,"Gui Mei","The Marrying Maiden","Dui","Zhen","A union entered from the wrong position, as a secondary thing. What begins out of order stays difficult. In such arrangements, nothing furthers except humility and care.","House and riches are the inheritance of fathers: and a prudent wife is from the LORD.","Proverbs 19:14"],
+[55,"Feng","Abundance","Li","Zhen","Thunder and lightning together, fullness at noon. Abundance is real and passing, like the sun at its height. Do not grieve the decline; be the sun while it shines.","The LORD shall open unto thee his good treasure.","Deuteronomy 28:12"],
+[56,"Lu","The Wanderer","Gen","Li","Fire on the mountain burns and moves on. The stranger's portion: be clear, careful, and light of baggage. Small things succeed for the one who does not settle where he only passes.","I am a stranger in the earth: hide not thy commandments from me.","Psalm 119:19"],
+[57,"Xun","The Gentle","Xun","Xun","Wind over wind, penetrating gently. Influence that works by persistence, not force. Keep your direction, declare it plainly, and let small steady pressure do the work.","Awake, O north wind; and come, thou south; blow upon my garden.","Song of Songs 4:16"],
+[58,"Dui","The Joyous","Dui","Dui","Lakes joining, joy doubled. True joy is open and encouraging, shared in good company. Pleasure with integrity draws people and fortune alike.","A merry heart doeth good like a medicine.","Proverbs 17:22"],
+[59,"Huan","Dispersion","Kan","Xun","Wind over water, ice melting, fog lifting. What is hardened and separated dissolves. Gather again around something sacred and the dispersion itself becomes unity.","Cast thy bread upon the waters: for thou shalt find it after many days.","Ecclesiastes 11:1"],
+[60,"Jie","Limitation","Dui","Kan","Water held in the lake by banks. Limits make life possible; bitter limits make it galling. Set the measure, keep it, and discuss it openly.","He hath compassed the waters with bounds, until the day and night come to an end.","Job 26:10"],
+[61,"Zhong Fu","Inner Truth","Dui","Xun","Wind over lake, truth at the center. Sincerity reaches even pigs and fishes. An empty center, held open, is what lets your truth move others.","Keep thy heart with all diligence; for out of it are the issues of life.","Proverbs 4:23"],
+[62,"Xiao Guo","Preponderance of the Small","Gen","Zhen","The small bird flies low and its note comes down. Small things, done low and carefully, succeed. Do not soar at great things now; exceed in reverence, not in ambition.","Better it is to be of an humble spirit with the lowly, than to divide the spoil with the proud.","Proverbs 16:19"],
+[63,"Ji Ji","After Completion","Li","Kan","Water over fire, everything in its place, the crossing done. The danger is now: success rots from small disorder. Keep the order you just won.","Better is the end of a thing than the beginning thereof: and the patient in spirit is better than the proud in spirit.","Ecclesiastes 7:8"],
+[64,"Wei Ji","Before Completion","Kan","Li","Fire over water, not yet across. The fox's tail gets wet at the last step. Everything is almost in place; one careless move spoils it. Discriminate, wait, and finish cleanly.","But the vision is yet for an appointed time... though it tarry, wait for it; because it will surely come, it will not tarry.","Habakkuk 2:3"]
+];
+const $ = id => document.getElementById(id);
+const BYKEY = {};
+HEX.forEach(h => {
+  const bits = TRI[h[3]].lines.concat(TRI[h[4]].lines);
+  BYKEY[bits.join("")] = h;
+});
+function hexFromLines(vals) { /* vals: 6 line values 6..9, bottom first */
+  const bits = vals.map(v => (v === 7 || v === 9) ? 1 : 0);
+  return BYKEY[bits.join("")];
+}
+function relate(vals) { return vals.map(v => v === 6 ? 7 : v === 9 ? 8 : v); }
+let method = "coins";
+document.querySelectorAll(".method").forEach(m => m.addEventListener("click", () => {
+  document.querySelectorAll(".method").forEach(x => x.classList.remove("on"));
+  m.classList.add("on"); method = m.dataset.m;
+}));
+function castLine() {
+  if (method === "coins") {
+    let s = 0; for (let i = 0; i < 3; i++) s += Math.random() < 0.5 ? 2 : 3; return s; /* 6,7,8,9 */
+  }
+  if (method === "yarrow") {
+    const r = Math.random() * 16;
+    return r < 1 ? 6 : r < 6 ? 7 : r < 13 ? 8 : 9; /* 1/16, 5/16, 7/16, 3/16 */
+  }
+  const d = (1 + Math.floor(Math.random() * 6)) + (1 + Math.floor(Math.random() * 6));
+  return d <= 3 ? 6 : d <= 6 ? 8 : d <= 9 ? 7 : 9;
+}
+function tossText(v) {
+  if (method === "coins") return "The coins fall: " + (v === 6 ? "three tails" : v === 7 ? "two heads, a tail" : v === 8 ? "two tails, a head" : "three heads") + ".";
+  if (method === "yarrow") return "The stalks divide and settle.";
+  return "The dice roll.";
+}
+function lineHTML(v, fresh) {
+  const yang = (v === 7 || v === 9), changing = (v === 6 || v === 9);
+  const bars = yang ? '<div class="bar solid"></div>' : '<div class="bar broken"></div><div class="bar broken"></div>';
+  const mark = changing ? (v === 9 ? "&#10005;" : "&#9719;") : "";
+  return '<div class="line' + (fresh ? " fresh" : "") + '"><span class="val">' + v + '</span>' + bars + '<span class="mark">' + mark + '</span></div>';
+}
+function gateHTML(h) {
+  const lo = TRI[h[3]], up = TRI[h[4]];
+  return '<div class="gate"><div class="letters">' + lo.letter + " " + up.letter + '</div>' +
+    '<div class="gnames">' + lo.lname + " below, " + up.lname + " above</div></div>" +
+    "<p><b>The Gate:</b> " + lo.lname + " (" + lo.lmean + ") beneath " + up.lname + " (" + up.lmean + "). " +
+    "Read the house from its foundation up: " + lo.name + " is what the cast stands on, " + up.name + " is what it rises into.</p>";
+}
+function readingHTML(h, vals, showChanges) {
+  let s = '<div class="reading"><h3 style="text-align:center;border:none">Hexagram ' + h[0] + "</h3><h2>" + h[2] + '</h2><div class="cn">' + h[1] + " &middot; " + TRI[h[3]].name + " below, " + TRI[h[4]].name + " above</div>";
+  s += "<h3>The Judgment</h3><p>" + h[5] + "</p>";
+  if (showChanges && vals) {
+    const ch = [];
+    vals.forEach((v, i) => { if (v === 6 || v === 9) ch.push(i + 1); });
+    if (ch.length) {
+      s += "<h3>Changing Lines</h3><p>Line" + (ch.length > 1 ? "s" : "") + " " + ch.join(", ") + " " + (ch.length > 1 ? "are" : "is") + " moving. " +
+        (ch.length === 1 ? "One line turns: the heart of the answer sits in that line." :
+         ch.length <= 3 ? "The situation is in real motion; read the first hexagram for now, the relating one for where it lands." :
+         "Nearly everything is moving. The relating hexagram carries most of the weight.") + "</p>";
+      const rel = hexFromLines(relate(vals));
+      s += '<div class="rel"><h3 style="margin-top:0">It Becomes: ' + rel[0] + ". " + rel[2] + '</h3><p>' + rel[5] + "</p></div>";
+    } else {
+      s += "<h3>Changing Lines</h3><p>None. The cast is still and single: take the hexagram as it stands.</p>";
     }
   }
-  return m;
-}
-function chemTeams(lineup){
-  const c = {}; lineup.forEach(p => c[p.team] = (c[p.team]||0)+1);
-  const s = new Set(); Object.keys(c).forEach(t => { if(c[t] >= 4) s.add(t); });
+  s += "<h3>The Hebrew Gate</h3>" + gateHTML(h);
+  s += '<h3>A Word from the Hebrew Books</h3><p class="verse">&ldquo;' + h[6] + '&rdquo;<span class="ref">' + h[7] + "</span></p></div>";
   return s;
 }
-function effStats(p, mods, chem, franchise){
-  let {atk, def, sco} = p;
-  atk += mods.atk; def += mods.def; sco += mods.sco;
-  if(p.role==="CAPTAIN") { atk += mods.cap; def += mods.cap; sco += mods.cap; }
-  if(p.role==="STARTER") sco += mods.starterSco;
-  if(chem.has(p.team)) { atk += 2; def += 2; sco += 2; }
-  if(p.team === franchise){
-    if(atk >= def && atk >= sco) atk += 3; else if(def >= sco) def += 3; else sco += 3;
-  }
-  return {atk, def, sco};
-}
-function duel(a, b, modsA, modsB, chemA, chemB, frA, frB, spotIdx, spotsA, spotsB){
-  const ea = effStats(a, modsA, chemA, frA), eb = effStats(b, modsB, chemB, frB);
-  if(BEATS[a.type] === b.type) ea.atk += 10;
-  if(BEATS[b.type] === a.type) eb.atk += 10;
-  const ab = (p, e, opp, oe, mySpots, opSpots) => {
-    const k = p.ability.key, M = p.abilityPlus ? 2 : 0;
-    if(k==="breaker") e.atk += 8 + M;
-    else if(k==="sharpshooter") e.sco += 8 + M;
-    else if(k==="bulwark") e.def += 8 + M;
-    else if(k==="duelist" && total(opp) > total(p)) { e.atk += 5 + M; e.def += 5 + M; e.sco += 5 + M; }
-    else if(k==="opener" && spotIdx <= 2) e.atk += 10 + M;
-    else if(k==="closer" && mySpots < opSpots) e.sco += 10 + M;
+let casting = false;
+$("btnCast").addEventListener("click", () => {
+  if (casting) return; casting = true;
+  $("btnCast").disabled = true; $("reading").innerHTML = "";
+  const linesEl = $("lines"); linesEl.innerHTML = "";
+  const vals = []; let i = 0;
+  const step = () => {
+    if (i >= 6) {
+      const h = hexFromLines(vals);
+      $("toss").textContent = "The cast is complete.";
+      $("reading").innerHTML = readingHTML(h, vals, true);
+      const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
+      book.unshift({ q: $("q").value.trim(), m: method, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], t: Date.now() });
+      localStorage.setItem("iching_book", JSON.stringify(book.slice(0, 100)));
+      casting = false; $("btnCast").disabled = false;
+      return;
+    }
+    const v = castLine(); vals.push(v);
+    $("toss").textContent = "Line " + (i + 1) + " of 6, cast from the bottom up. " + tossText(v);
+    const rows = vals.map((x, j) => lineHTML(x, j === vals.length - 1)).reverse().join("");
+    linesEl.innerHTML = rows;
+    i++; setTimeout(step, 650);
   };
-  ab(a, ea, b, eb, spotsA, spotsB); ab(b, eb, a, ea, spotsB, spotsA);
-  if(a.ability.key==="lockdown" && b.ability.key!=="iron") eb.sco -= 8 + (a.abilityPlus ? 2 : 0);
-  if(b.ability.key==="lockdown" && a.ability.key!=="iron") ea.sco -= 8 + (b.abilityPlus ? 2 : 0);
-  const sa = Math.max(0, ea.sco + ea.atk - eb.def);
-  const sb = Math.max(0, eb.sco + eb.atk - ea.def);
-  return {sa, sb, w: sa > sb ? "A" : sb > sa ? "B" : "D"};
+  step();
+});
+/* tabs */
+function show(view, tab) {
+  ["viewCast", "viewRef", "viewBook"].forEach(v => $(v).style.display = "none");
+  ["tabCast", "tabRef", "tabBook"].forEach(t => $(t).classList.remove("on"));
+  $(view).style.display = "block"; $(tab).classList.add("on");
+  if (view === "viewBook") renderBook();
+}
+$("tabCast").addEventListener("click", () => show("viewCast", "tabCast"));
+$("tabRef").addEventListener("click", () => show("viewRef", "tabRef"));
+$("tabBook").addEventListener("click", () => show("viewBook", "tabBook"));
+/* reference grid */
+function miniHTML(h) {
+  const bits = TRI[h[3]].lines.concat(TRI[h[4]].lines);
+  return '<div class="mini">' + bits.map(b => b ? '<span class="row"><i class="s"></i></span>' : '<span class="row"><i class="b"></i><i class="b"></i></span>').join("") + "</div>";
+}
+$("grid").innerHTML = HEX.map(h => '<div class="cell" data-n="' + h[0] + '">' + miniHTML(h) + '<div class="n">' + h[0] + '</div><div class="nm">' + h[2] + "</div></div>").join("");
+document.querySelectorAll(".cell").forEach(c => c.addEventListener("click", () => {
+  const h = HEX[+c.dataset.n - 1];
+  $("refReading").innerHTML = '<div class="panel" style="margin-top:12px">' + readingHTML(h, null, false) + "</div>";
+  if ($("refReading").scrollIntoView) $("refReading").scrollIntoView({ behavior: "smooth" });
+}));
+function renderBook() {
+  const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
+  if (!book.length) { $("bookList").innerHTML = '<div class="empty">No casts yet. The book is waiting for its first page.</div>'; return; }
+  $("bookList").innerHTML = book.map(b => '<div class="book-item"><b>' + b.n + ". " + b.name + "</b>" +
+    (b.ch ? ' &rarr; becomes ' + b.rel : "") +
+    (b.q ? '<div class="q">&ldquo;' + b.q.replace(/</g, "&lt;") + '&rdquo;</div>' : "") +
+    '<div class="d">' + new Date(b.t).toLocaleString() + " &middot; " + b.m + (b.ch ? " &middot; " + b.ch + " changing line" + (b.ch > 1 ? "s" : "") : " &middot; no changing lines") + "</div></div>").join("");
 }
-function playMatch(lineupA, lineupB, frA, frB){
-  /* Team effects are progressive: staff bonuses and chemistry count only
-     the cards each side has actually played up to and including this spot. */
-  const spots = []; let wa = 0, wb = 0, pfA = 0, pfB = 0;
-  for(let i = 0; i < 11; i++){
-    const mA = staffMods(lineupA.slice(0, i + 1)), mB = staffMods(lineupB.slice(0, i + 1));
-    const cA = chemTeams(lineupA.slice(0, i + 1)), cB = chemTeams(lineupB.slice(0, i + 1));
-    const d = duel(lineupA[i], lineupB[i], mA, mB, cA, cB, frA, frB, i, wa, wb);
-    spots.push({a: lineupA[i].id, b: lineupB[i].id, sa: d.sa, sb: d.sb, w: d.w});
-    pfA += d.sa; pfB += d.sb;
-    if(d.w === "A") wa++; else if(d.w === "B") wb++;
-  }
-  return {spots, pfA, pfB, wa, wb, result: wa > wb ? "A" : wb > wa ? "B" : "D"};
-}
-
-/* ---------- state ---------- */
-function newState(){ return {v:1, season:1, phase:"setup", playerName:"", franchise:"", owners:[], draft:null, taken:{}, fixtures:[], week:0, lastMatch:null, lastWeekResults:[], pointsByWeek:[], spotPF:[0,0,0,0,0,0,0,0,0,0,0], faClaimWeek:-1, history:[], keeper:null, champion:null, founder:false, seatCode:"", coll:{}, shine:0, lastDrop:null, field:{}, superNums:{}, admin:false, live:null, grades:{}, prod:{}, prodPrev:{}, retired:[], lastRetirements:[], comebacks:[]}; }
-const SEAT_ALPH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-function validSeatCode(code){
-  if(!code) return false;
-  const c = String(code).trim().toUpperCase();
-  if(!c.startsWith("SEAT-") || c.length !== 11) return false;
-  const body = c.slice(5, 10), chk = c[10];
-  let sum = 0;
-  for(const ch of body){ const i = SEAT_ALPH.indexOf(ch); if(i < 0) return false; sum += i; }
-  return SEAT_ALPH[(sum * 241 + 7) % 31] === chk;
-}
-function redeemSeat(code){
-  if(S.founder) return false;
-  if(!validSeatCode(code)) return false;
-  S.founder = true; S.seatCode = String(code).trim().toUpperCase(); save(); return true;
-}
-let S = newState();
-const store = {
-  get(){ try { return localStorage.getItem(SAVE_KEY); } catch(e){ return null; } },
-  set(v){ try { localStorage.setItem(SAVE_KEY, v); } catch(e){} },
-  del(){ try { localStorage.removeItem(SAVE_KEY); } catch(e){} }
-};
-function save(){ store.set(JSON.stringify(S)); }
-function load(){ const raw = store.get(); if(raw){ try { S = JSON.parse(raw); if(S.live === undefined) S.live = null; if(S.admin === undefined) S.admin = false; if(S.grades === undefined) S.grades = {}; if(S.prod === undefined) S.prod = {}; if(S.prodPrev === undefined) S.prodPrev = {}; if(S.retired === undefined) S.retired = []; if(S.lastRetirements === undefined) S.lastRetirements = []; if(S.comebacks === undefined) S.comebacks = []; return true; } catch(e){} } return false; }
-
-function startLeague(playerName, franchise){
-  const others = TEAMS.filter(t => t !== franchise);
-  const r = rng("fr" + S.season + franchise);
-  for(let i = others.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
-  S.owners = [{name: playerName || "@You", fr: franchise, picks: [], lineup: [], reserves: []}];
-  HOUSE.forEach((n, i) => S.owners.push({name: n, fr: others[i], picks: [], lineup: [], reserves: []}));
-  S.taken = {}; S.fixtures = []; S.week = 0; S.lastMatch = null; S.lastWeekResults = []; S.lastDrop = null;
-  S.pointsByWeek = []; S.spotPF = [0,0,0,0,0,0,0,0,0,0,0]; S.faClaimWeek = -1; S.champion = null;
-  S.season = 1; S.prod = {}; S.prodPrev = {}; S.retired = []; S.lastRetirements = []; S.comebacks = []; S.live = null;
-  S.draft = {round: 1, turn: 0, log: []};
-  S.phase = "draft";
-  advanceDraft();
-}
-function draftOrder(round){ const base = [0,1,2,3,4,5,6,7]; return round % 2 === 1 ? base : base.slice().reverse(); }
-function currentPicker(){ if(!S.draft) return -1; if(S.draft.refill) return S.draft.qi < S.draft.queue.length ? S.draft.queue[S.draft.qi] : -1; const ord = draftOrder(S.draft.round); return ord[S.draft.turn]; }
-function roleCounts(owner){ const c = {OWNER:0, MANAGER:0, COACH:0, CAPTAIN:0, STARTER:0, BENCH:0}; owner.picks.forEach(id => c[card(id).role]++); return c; }
-function needsOf(owner){ const c = roleCounts(owner); const n = {}; Object.keys(QUOTA).forEach(r => n[r] = QUOTA[r] - c[r]); return n; }
-function applyPick(ownerIdx, playerId, silent){
-  const o = S.owners[ownerIdx]; o.picks.push(playerId); S.taken[playerId] = ownerIdx;
-  if(!silent) S.draft.log.unshift(`${o.name} drafted ${card(playerId).name} (${card(playerId).team})`);
-  if(S.draft.log.length > 60) S.draft.log.length = 60;
-}
-function aiChoose(ownerIdx){
-  const o = S.owners[ownerIdx]; const needs = needsOf(o);
-  const picksLeft = 13 - o.picks.length;
-  if(picksLeft <= 0) return null;
-  const needsLeft = Object.values(needs).reduce((a,b) => a + Math.max(0,b), 0);
-  const mustNeed = picksLeft <= needsLeft;
-  const haveTypes = new Set(o.picks.map(id => card(id).type));
-  /* scarcity guard: never take a spare of a role while other owners
-     still need it and the remaining supply would not cover them */
-  const availCount = {}, needyCount = {};
-  POOL.forEach(p => { if(S.taken[p.id] === undefined && !S.retired.includes(p.id)) availCount[p.role] = (availCount[p.role] || 0) + 1; });
-  S.owners.forEach(ow => { const n = needsOf(ow); Object.keys(QUOTA).forEach(r => { if(n[r] > 0) needyCount[r] = (needyCount[r] || 0) + 1; }); });
-  const choose = strict => {
-    let best = null, bestVal = -1;
-    for(const p of POOL){
-      if(S.taken[p.id] !== undefined) continue;
-      if(S.retired.includes(p.id)) continue;
-      if(strict && needs[p.role] <= 0 && (availCount[p.role] || 0) <= (needyCount[p.role] || 0)) continue;
-      if(mustNeed && needs[p.role] <= 0) continue;
-      let v = total(p);
-      if(!haveTypes.has(p.type)) v += 6;
-      if(p.team === o.fr) v += 5;
-      if(needs[p.role] > 0) v += 4;
-      v += (hash(p.id + o.name + S.season) % 7);
-      if(v > bestVal){ bestVal = v; best = p; }
-    }
-    return best;
-  };
-  const best = choose(true) || choose(false);
-  if(best) return best.id;
-  /* last resort (refill drafts): the needed roles are gone from the pool, take the best card left */
-  let any = null, anyVal = -1;
-  for(const p of POOL){
-    if(S.taken[p.id] !== undefined || S.retired.includes(p.id)) continue;
-    if(total(p) > anyVal){ anyVal = total(p); any = p; }
-  }
-  return any ? any.id : null;
-}
-function autoLineup(o){
-  const by = r => o.picks.filter(id => card(id).role === r);
-  const used = new Set();
-  const take = id => { used.add(id); return id; };
-  const lineup = [];
-  ["OWNER","MANAGER","COACH","CAPTAIN"].forEach(r => { const l = by(r); if(l.length) lineup.push(take(l[0])); });
-  by("STARTER").slice(0,4).forEach(id => lineup.push(take(id)));
-  by("BENCH").slice(0,3).forEach(id => lineup.push(take(id)));
-  o.picks.forEach(id => { if(lineup.length < 11 && !used.has(id)) lineup.push(take(id)); });
-  o.lineup = lineup; o.reserves = o.picks.filter(id => !used.has(id));
-}
-function advanceDraft(){
-  if(S.draft && S.draft.refill){
-    let guard = 0;
-    while(S.phase === "draft" && guard++ < 400){
-      if(S.draft.qi >= S.draft.queue.length){ finishRefill(); return; }
-      const picker = S.draft.queue[S.draft.qi];
-      if(S.owners[picker].picks.length >= 13){ S.draft.qi++; continue; }
-      if(picker === 0) return;
-      const id = aiChoose(picker);
-      if(id) applyPick(picker, id);
-      S.draft.qi++;
-    }
-    return;
-  }
-  let guard = 0;
-  while(S.phase === "draft" && guard++ < 400){
-    if(S.draft.round > 13 || S.owners.every(o => o.picks.length >= 13)){ finishDraft(); return; }
-    const picker = currentPicker();
-    if(S.owners[picker].picks.length >= 13){ stepTurn(); continue; }
-    if(picker === 0) return; /* player's turn: wait */
-    const id = aiChoose(picker);
-    if(id) applyPick(picker, id);
-    stepTurn();
-  }
-}
-function stepTurn(){
-  S.draft.turn++;
-  if(S.draft.turn > 7){ S.draft.turn = 0; S.draft.round++; }
-}
-function playerPick(playerId){
-  if(S.phase !== "draft" || currentPicker() !== 0) return false;
-  if(S.owners[0].picks.length >= 13) return false;
-  if(S.taken[playerId] !== undefined) return false;
-  if(S.retired.includes(playerId)) return false;
-  applyPick(0, playerId); if(S.draft.refill) S.draft.qi++; else stepTurn(); advanceDraft(); save(); return true;
-}
-function playerAutoPick(){
-  if(S.phase !== "draft" || currentPicker() !== 0) return;
-  const id = aiChoose(0); if(id){ applyPick(0, id); if(S.draft.refill) S.draft.qi++; else stepTurn(); advanceDraft(); save(); }
-}
-function finishDraft(){
-  S.owners.forEach(autoLineup);
-  S.fixtures = makeFixtures(); S.week = 1; S.phase = "season";
-  S.draft.log.unshift("The draft is complete. The season begins.");
-}
-function makeFixtures(){
-  const idx = [0,1,2,3,4,5,6,7]; const rounds = [];
-  const arr = idx.slice();
-  for(let r = 0; r < 7; r++){
-    const round = [];
-    for(let i = 0; i < 4; i++) round.push({week: r + 1, a: arr[i], b: arr[7 - i], played: false, res: null, playoff: false});
-    rounds.push(...round);
-    arr.splice(1, 0, arr.pop());
-  }
-  return rounds;
-}
-function computeTable(){
-  const t = S.owners.map((o, i) => ({i, name: o.name, fr: o.fr, w:0, d:0, l:0, pf:0, pa:0, pts:0}));
-  for(const f of S.fixtures){
-    if(!f.played || f.playoff) continue;
-    const A = t[f.a], B = t[f.b];
-    A.pf += f.res.pfA; A.pa += f.res.pfB; B.pf += f.res.pfB; B.pa += f.res.pfA;
-    if(f.res.result === "A"){ A.w++; B.l++; A.pts += 3; }
-    else if(f.res.result === "B"){ B.w++; A.l++; B.pts += 3; }
-    else { A.d++; B.d++; A.pts++; B.pts++; }
-  }
-  t.sort((x, y) => y.pts - x.pts || (y.pf - y.pa) - (x.pf - x.pa) || y.pf - x.pf);
-  return t;
-}
-function recordProd(res){
-  res.spots.forEach(s => {
-    const pa = S.prod[s.a] || (S.prod[s.a] = {pf: 0, pa: 0, apps: 0});
-    pa.pf += s.sa; pa.pa += s.sb; pa.apps++;
-    const pb = S.prod[s.b] || (S.prod[s.b] = {pf: 0, pa: 0, apps: 0});
-    pb.pf += s.sb; pb.pa += s.sa; pb.apps++;
-  });
-}
-function prodRate(id){ const r = S.prod[id]; if(!r || (r.pf + r.pa) === 0) return null; return (r.pf - r.pa) / (r.pf + r.pa); }
-function playFixture(f){
-  const A = S.owners[f.a], B = S.owners[f.b];
-  const cardsOf = o => o.lineup.map(id => o === S.owners[0] ? fieldCard(id, S.field[id]) : card(id));
-  const res = playMatch(cardsOf(A), cardsOf(B), A.fr, B.fr);
-  recordProd(res);
-  f.played = true; f.res = res;
-  if(f.a === 0 || f.b === 0){
-    S.lastMatch = {week: f.week, a: f.a, b: f.b, res, playoff: !!f.playoff};
-    res.spots.forEach((s, i) => { S.spotPF[i] += (f.a === 0 ? s.sa : s.sb); });
-    gradeSpots(f.a === 0 ? cardsOf(A) : cardsOf(B), res.spots, f.a === 0);
-  }
-  return res;
-}
-/* ---------- collecting: reflections, epics, supers, drops ---------- */
-function reflected(p){ return {atk: p.sco, def: p.def, sco: p.atk}; }
-function fieldCard(id, tier){
-  const b = card(id);
-  if(tier === "epic") return Object.assign({}, b, {atk: b.sco, sco: b.atk, tier: "EPIC"});
-  if(tier === "super") return Object.assign({}, b, {atk: b.sco, sco: b.atk, tier: "SUPER", abilityPlus: true});
-  return b;
-}
-function setField(id, tier){
-  if(tier === "base"){ delete S.field[id]; save(); return; }
-  const c = S.coll[id]; if(!c) return;
-  if(tier === "epic" && !c.epic) return;
-  if(tier === "super" && !c.super) return;
-  S.field[id] = tier; save();
-}
-function giveDrop(playerId, tier){
-  const c = S.coll[playerId] || (S.coll[playerId] = {c:0, epic:0, super:0});
-  let got = tier, num = 0, shineGain = 0;
-  if(tier === "super"){
-    const next = (S.superNums[playerId] || 0) + 1;
-    if(c.super || next > 25){ got = "shine"; shineGain = 25; }
-    else { S.superNums[playerId] = next; c.super = next; num = next; }
-  } else if(tier === "epic"){
-    if(c.epic){ got = "shine"; shineGain = 5; } else c.epic = 1;
-  } else {
-    if(c.c >= 1){ got = "shine"; shineGain = 1; } else c.c = 1;
-  }
-  S.shine += shineGain;
-  S.lastDrop = {playerId, tier: got, num, shine: shineGain};
-  return S.lastDrop;
-}
-function rollDrop(resultChar, rand){
-  rand = rand || Math.random;
-  const chance = resultChar === "W" ? 0.35 : resultChar === "D" ? 0.30 : 0.25;
-  if(rand() >= chance){ S.lastDrop = null; return null; }
-  const p = POOL[Math.floor(rand() * POOL.length)];
-  const t = rand();
-  return giveDrop(p.id, t < 0.03 ? "super" : t < 0.21 ? "epic" : "base");
-}
-function dropForWeek(){
-  const mine = S.lastWeekResults.find(x => x.f.a === 0 || x.f.b === 0);
-  if(!mine) return;
-  const r = mine.res.result;
-  rollDrop(r === "D" ? "D" : ((r === "A") === (mine.f.a === 0)) ? "W" : "L");
-}
-/* ---------- grading: cards earn value by playing (prestige only, never stats) ---------- */
-const GRADE_AT = [0, 5, 12, 22, 35, 52, 73, 98, 127, 160];
-function gradeOf(gp){ let g = 1; for(let i = 1; i < GRADE_AT.length; i++) if(gp >= GRADE_AT[i]) g = i + 1; return g; }
-function gradeRec(id, tier){ const g = S.grades[id]; if(!g) return {gp: 0, apps: 0}; return g[tier[0]] || {gp: 0, apps: 0}; }
-function addGrade(id, tier, pts){
-  if(!S.grades[id]) S.grades[id] = {};
-  const k = tier[0]; const rec = S.grades[id][k] || {gp: 0, apps: 0};
-  rec.gp += pts; rec.apps += 1; S.grades[id][k] = rec;
-}
-function tierKeyOf(cardObj){ return cardObj.tier ? cardObj.tier.toLowerCase() : "base"; }
-function gradeSpots(myCards, spots, iAmA){
-  spots.forEach((s, i) => {
-    const c = myCards[i]; if(!c) return;
-    const myPts = iAmA ? s.sa : s.sb, oppPts = iAmA ? s.sb : s.sa;
-    addGrade(c.id, tierKeyOf(c), (myPts > oppPts ? 3 : myPts === oppPts ? 1 : 0) + Math.floor(myPts / 25));
-  });
-}
-const TIER_VALUE = {base: 1, epic: 5, super: 25};
-function cardValue(id, tier){ return TIER_VALUE[tier] * gradeOf(gradeRec(id, tier).gp); }
-function collectorScore(){
-  let sc = 0; const perTeam = {};
-  for(const t of TEAMS){
-    const cards = POOL.filter(p => p.team === t); let owned = 0;
-    for(const p of cards){ const c = S.coll[p.id]; if(c && c.c){ sc += cardValue(p.id, "base"); owned++; } if(c && c.epic) sc += cardValue(p.id, "epic"); if(c && c.super) sc += cardValue(p.id, "super"); }
-    if(owned === cards.length) sc += 50;
-    perTeam[t] = {owned, total: cards.length};
-  }
-  return {score: sc, perTeam};
-}
-
-function playWeek(){
-  if(S.phase === "season"){
-    const wk = S.fixtures.filter(f => f.week === S.week && !f.playoff);
-    S.lastWeekResults = wk.map(f => ({f, res: playFixture(f)}));
-    const t = computeTable();
-    const me = t.find(x => x.i === 0), top = t[0];
-    S.pointsByWeek.push({week: S.week, me: me.pts, top: top.pts, topName: top.name});
-    if(S.week >= 7){
-      const rank = t.map(x => x.i);
-      S.fixtures.push({week: 8, a: rank[0], b: rank[3], played: false, res: null, playoff: "SF"});
-      S.fixtures.push({week: 8, a: rank[1], b: rank[2], played: false, res: null, playoff: "SF"});
-      S.week = 8; S.phase = "playoffs";
-    } else S.week++;
-    dropForWeek();
-    save(); return true;
-  }
-  if(S.phase === "playoffs"){
-    const wk = S.fixtures.filter(f => f.week === S.week && f.playoff && !f.played);
-    S.lastWeekResults = wk.map(f => ({f, res: playFixture(f)}));
-    if(S.week === 8){
-      const sf = S.fixtures.filter(f => f.playoff === "SF");
-      const w1 = sf[0].res.result === "A" ? sf[0].a : sf[0].b;
-      const w2 = sf[1].res.result === "A" ? sf[1].a : sf[1].b;
-      S.fixtures.push({week: 9, a: w1, b: w2, played: false, res: null, playoff: "F"});
-      S.week = 9;
-    } else if(S.week === 9){
-      const fin = S.fixtures.find(f => f.playoff === "F");
-      const champIdx = fin.res.result === "A" ? fin.a : fin.res.result === "B" ? fin.b : -1;
-      S.champion = champIdx >= 0 ? S.owners[champIdx].name : "Draw";
-      const t = computeTable();
-      const myRank = t.findIndex(x => x.i === 0) + 1;
-      S.history.unshift({season: S.season, champion: S.champion, myRank, myFranchise: S.owners[0].fr});
-      S.phase = "rollover"; doRollover();
-    }
-    dropForWeek();
-    save(); return true;
-  }
-  return false;
-}
-/* ---------- live placement matches ---------- */
-function startWeek(){
-  if(S.live) return "live";
-  if(S.phase === "season"){
-    const wk = S.fixtures.filter(f => f.week === S.week && !f.playoff);
-    const mine = wk.find(f => f.a === 0 || f.b === 0);
-    if(!mine){ playWeek(); return "sim"; }
-    const others = wk.filter(f => f !== mine).map(f => ({f, res: playFixture(f)}));
-    S.live = {fi: S.fixtures.indexOf(mine), a: mine.a, b: mine.b, stage: "season", placed: [], spots: [], wa: 0, wb: 0, pfA: 0, pfB: 0, others};
-    save(); return "live";
-  }
-  if(S.phase === "playoffs"){
-    const wk = S.fixtures.filter(f => f.week === S.week && f.playoff && !f.played);
-    const mine = wk.find(f => f.a === 0 || f.b === 0);
-    if(!mine){ playWeek(); return "sim"; }
-    const others = wk.filter(f => f !== mine).map(f => ({f, res: playFixture(f)}));
-    S.live = {fi: S.fixtures.indexOf(mine), a: mine.a, b: mine.b, stage: mine.playoff, placed: [], spots: [], wa: 0, wb: 0, pfA: 0, pfB: 0, others};
-    save(); return "live";
-  }
-  return false;
-}
-function liveHand(){
-  if(!S.live) return [];
-  return S.owners[0].lineup.filter(id => !S.live.placed.includes(id)).map(id => fieldCard(id, S.field[id]));
-}
-function placeLive(id){
-  const L = S.live; if(!L) return false;
-  if(L.placed.length >= 11) return false;
-  if(!S.owners[0].lineup.includes(id) || L.placed.includes(id)) return false;
-  const me = S.owners[0];
-  const A = S.owners[L.a], B = S.owners[L.b];
-  const opp = L.a === 0 ? B : A;
-  const spotIdx = L.placed.length;
-  const myCard = fieldCard(id, S.field[id]);
-  const oppCard = card(opp.lineup[spotIdx]);
-  const playedIds = L.placed.concat([id]);
-  const myPlayed = playedIds.map(x => fieldCard(x, S.field[x]));
-  const oppPlayed = opp.lineup.slice(0, spotIdx + 1).map(x => card(x));
-  const playedA = L.a === 0 ? myPlayed : oppPlayed, playedB = L.a === 0 ? oppPlayed : myPlayed;
-  const cardA = L.a === 0 ? myCard : oppCard, cardB = L.a === 0 ? oppCard : myCard;
-  const d = duel(cardA, cardB, staffMods(playedA), staffMods(playedB), chemTeams(playedA), chemTeams(playedB), A.fr, B.fr, spotIdx, L.wa, L.wb);
-  L.spots.push({a: cardA.id, b: cardB.id, sa: d.sa, sb: d.sb, w: d.w});
-  L.pfA += d.sa; L.pfB += d.sb;
-  if(d.w === "A") L.wa++; else if(d.w === "B") L.wb++;
-  L.placed.push(id);
-  if(L.placed.length >= 11) L.complete = true;
-  save();
-  return true;
-}
-function completeLive(){ if(S.live && S.live.complete) finishLive(); }
-function autoPlaceLive(){
-  const hand = S.owners[0].lineup.filter(id => !S.live.placed.includes(id));
-  if(hand.length) return placeLive(hand[0]);
-  return false;
-}
-function simLive(){ let g = 0; while(S.live && S.live.placed.length < 11 && g++ < 12) autoPlaceLive(); if(S.live && S.live.complete) finishLive(); }
-function finishLive(){
-  const L = S.live; if(!L) return;
-  const f = S.fixtures[L.fi];
-  const res = {spots: L.spots, pfA: L.pfA, pfB: L.pfB, wa: L.wa, wb: L.wb, result: L.wa > L.wb ? "A" : L.wb > L.wa ? "B" : "D"};
-  recordProd(res);
-  f.played = true; f.res = res;
-  S.lastMatch = {a: L.a, b: L.b, res};
-  res.spots.forEach((s, i) => { S.spotPF[i] += (f.a === 0 ? s.sa : s.sb); });
-  gradeSpots(L.placed.map(id => fieldCard(id, S.field[id])), res.spots, f.a === 0);
-  S.lastWeekResults = L.others.concat([{f, res}]);
-  if(L.stage === "season"){
-    const t = computeTable();
-    const meT = t.find(x => x.i === 0), top = t[0];
-    S.pointsByWeek.push({week: S.week, me: meT.pts, top: top.pts, topName: top.name});
-    if(S.week >= 7){
-      const rank = t.map(x => x.i);
-      S.fixtures.push({week: 8, a: rank[0], b: rank[3], played: false, res: null, playoff: "SF"});
-      S.fixtures.push({week: 8, a: rank[1], b: rank[2], played: false, res: null, playoff: "SF"});
-      S.week = 8; S.phase = "playoffs";
-    } else S.week++;
-  } else if(L.stage === "SF"){
-    const sf = S.fixtures.filter(x => x.playoff === "SF");
-    const w1 = sf[0].res.result === "A" ? sf[0].a : sf[0].b;
-    const w2 = sf[1].res.result === "A" ? sf[1].a : sf[1].b;
-    S.fixtures.push({week: 9, a: w1, b: w2, played: false, res: null, playoff: "F"});
-    S.week = 9;
-  } else if(L.stage === "F"){
-    const champIdx = res.result === "A" ? L.a : res.result === "B" ? L.b : -1;
-    S.champion = champIdx >= 0 ? S.owners[champIdx].name : "Draw";
-    const t = computeTable();
-    const myRank = t.findIndex(x => x.i === 0) + 1;
-    S.history.unshift({season: S.season, champion: S.champion, myRank, myFranchise: S.owners[0].fr});
-    S.phase = "rollover"; doRollover();
-  }
-  S.live = null;
-  dropForWeek();
-  save();
-}
-
-function freeAgents(){ return POOL.filter(p => S.taken[p.id] === undefined && !S.retired.includes(p.id)); }
-function claimFA(faId, dropId){
-  if(S.phase !== "season" && S.phase !== "playoffs") return false;
-  if(S.faClaimWeek === S.week) return false;
-  const me = S.owners[0];
-  if(!me.reserves.includes(dropId)) return false;
-  if(S.taken[faId] !== undefined) return false;
-  me.reserves = me.reserves.filter(id => id !== dropId);
-  me.reserves.push(faId);
-  me.picks = me.picks.filter(id => id !== dropId); me.picks.push(faId);
-  delete S.taken[dropId]; S.taken[faId] = 0;
-  S.faClaimWeek = S.week; save(); return true;
-}
-function swapLineup(i, j){
-  if(S.live) return;
-  const me = S.owners[0];
-  const a = me.lineup[i], b = me.lineup[j];
-  me.lineup[i] = b; me.lineup[j] = a; save();
-}
-function reserveToBench(resId){
-  if(S.live) return;
-  const me = S.owners[0];
-  const ri = me.reserves.indexOf(resId); if(ri < 0) return;
-  const benchId = me.lineup[10];
-  me.lineup[10] = resId; me.reserves[ri] = benchId; save();
-}
-/* ---------- dynasty ownership: rosters persist across seasons ---------- */
-function fixLineup(o){
-  const inPicks = new Set(o.picks);
-  const lineup = o.lineup.filter(id => inPicks.has(id));
-  const used = new Set(lineup);
-  const counts = {};
-  lineup.forEach(id => counts[card(id).role] = (counts[card(id).role] || 0) + 1);
-  for(const [r, n] of [["OWNER",1],["MANAGER",1],["COACH",1],["CAPTAIN",1],["STARTER",4],["BENCH",3]]){
-    while((counts[r] || 0) < n){
-      const cand = o.picks.find(id => !used.has(id) && card(id).role === r);
-      if(!cand) break;
-      lineup.push(cand); used.add(cand); counts[r] = (counts[r] || 0) + 1;
-    }
-  }
-  for(const id of o.picks){ if(lineup.length >= 11) break; if(!used.has(id)){ lineup.push(id); used.add(id); } }
-  o.lineup = lineup.slice(0, 11);
-  const inLineup = new Set(o.lineup);
-  o.reserves = o.picks.filter(id => !inLineup.has(id));
-}
-function doRollover(){
-  S.lastRetirements = []; S.comebacks = [];
-  for(const o of S.owners){
-    for(const id of [...o.picks]){
-      const cur = S.prod[id], prev = S.prodPrev[id];
-      if(cur && prev){
-        const pf = cur.pf + prev.pf, pa = cur.pa + prev.pa, apps = cur.apps + prev.apps;
-        if(apps >= 3){
-          const rate = (pf - pa) / (pf + pa || 1);
-          if(rate < 0){
-            o.picks = o.picks.filter(x => x !== id);
-            o.lineup = o.lineup.filter(x => x !== id);
-            o.reserves = o.reserves.filter(x => x !== id);
-            delete S.taken[id];
-            S.retired.push(id);
-            S.lastRetirements.push({owner: o.name, id, rate: Math.round(rate * 100), pf, pa, apps});
-          }
-        }
-      }
-    }
-  }
-  S.prodPrev = S.prod; S.prod = {};
-  const needed = S.owners.map(o => Math.max(0, 13 - o.picks.length));
-  const totalNeeded = needed.reduce((a, b) => a + b, 0);
-  let avail = POOL.filter(p => S.taken[p.id] === undefined && !S.retired.includes(p.id)).length;
-  while(avail < totalNeeded && S.retired.length){
-    const back = S.retired.shift();
-    S.comebacks.push(back); avail++;
-  }
-  const rank = computeTable().map(x => x.i);
-  let dir = rank.slice().reverse();
-  const queue = [];
-  const needLeft = needed.slice();
-  let guard = 0;
-  while(needLeft.some(n => n > 0) && guard++ < 40){
-    for(const oi of dir){ if(needLeft[oi] > 0){ queue.push(oi); needLeft[oi]--; } }
-    dir = dir.slice().reverse();
-  }
-  const log = [];
-  if(S.lastRetirements.length) log.push(`${S.lastRetirements.length} card${S.lastRetirements.length > 1 ? "s" : ""} retired on negative production.`);
-  S.comebacks.forEach(id => log.push(`${card(id).name} (${card(id).team}) came out of retirement to fill the league.`));
-  /* always pause on the rollover screen, even when no spots are open:
-     startRefill then moves straight into the new season */
-  S.draft = {refill: true, queue, qi: 0, log};
-}
-function startRefill(){
-  if(S.phase !== "rollover" || !S.draft || !S.draft.refill) return false;
-  S.phase = "draft"; advanceDraft(); save(); return true;
-}
-function finishRefill(){
-  S.season++;
-  S.owners.forEach(fixLineup);
-  S.fixtures = makeFixtures(); S.week = 1; S.phase = "season";
-  S.lastMatch = null; S.lastWeekResults = []; S.pointsByWeek = [];
-  S.spotPF = [0,0,0,0,0,0,0,0,0,0,0]; S.faClaimWeek = -1; S.champion = null;
-  S.draft = null;
-  save();
-}
-function tradeWith(oi, myId, theirId){
-  if(oi <= 0 || !S.owners[oi]) return {ok: false, msg: "Pick an owner to trade with."};
-  if(S.phase !== "season" && S.phase !== "playoffs") return {ok: false, msg: "Trades happen during the season."};
-  if(S.live) return {ok: false, msg: "Not during a live match."};
-  const me = S.owners[0], them = S.owners[oi];
-  if(!me.picks.includes(myId) || !them.picks.includes(theirId)) return {ok: false, msg: "That card is not on that roster."};
-  const mine = card(myId), theirs = card(theirId);
-  if(mine.role !== theirs.role) return {ok: false, msg: "Trades are like for like: same role only."};
-  const duelVs = (x, y) => Math.max(0, x.sco + x.atk + (BEATS[x.type] === y.type ? 10 : 0) - y.def);
-  const myScore = duelVs(mine, theirs), theirScore = duelVs(theirs, mine);
-  if(myScore < theirScore) return {ok: false, msg: `${them.name} declined: head to head, your ${mine.name} scores ${myScore} on their ${theirs.name}, who scores ${theirScore} back. They accept when your card out-duels theirs, ties included.`};
-  const swapIn = (arr, out, inn) => { const i = arr.indexOf(out); if(i >= 0) arr[i] = inn; };
-  swapIn(me.picks, myId, theirId); swapIn(me.lineup, myId, theirId); swapIn(me.reserves, myId, theirId);
-  swapIn(them.picks, theirId, myId); swapIn(them.lineup, theirId, myId); swapIn(them.reserves, theirId, myId);
-  S.taken[myId] = oi; S.taken[theirId] = 0;
-  save();
-  return {ok: true, msg: `Trade done: ${mine.name} to ${them.name}, ${theirs.name} to you.`};
-}
-function releaseCard(id){
-  if(S.phase !== "season" && S.phase !== "playoffs") return false;
-  if(S.live) return false;
-  const me = S.owners[0];
-  if(!me.picks.includes(id)) return false;
-  if(me.picks.length <= 11) return false;
-  me.picks = me.picks.filter(x => x !== id);
-  me.lineup = me.lineup.filter(x => x !== id);
-  me.reserves = me.reserves.filter(x => x !== id);
-  delete S.taken[id];
-  fixLineup(me);
-  save(); return true;
-}
-function resetAll(){
-  const keep = {founder: S.founder, seatCode: S.seatCode, coll: S.coll, shine: S.shine, superNums: S.superNums, admin: S.admin, grades: S.grades};
-  S = newState(); Object.assign(S, keep); save();
-  if(typeof render === "function") render();
-}
-
-/* ---------- owner admin ---------- */
-function validAdminCode(code){
-  if(!code) return false;
-  const c = String(code).trim().toUpperCase();
-  if(!c.startsWith("ADMIN-") || c.length !== 12) return false;
-  const body = c.slice(6, 11), chk = c[11];
-  let sum = 0;
-  for(const ch of body){ const i = SEAT_ALPH.indexOf(ch); if(i < 0) return false; sum += i; }
-  return SEAT_ALPH[(sum * 263 + 7) % 31] === chk;
-}
-function redeemAdmin(code){
-  if(S.admin) return false;
-  if(!validAdminCode(code)) return false;
-  S.admin = true; save(); return true;
-}
-function grantCard(playerId, tier){
-  const c = S.coll[playerId] || (S.coll[playerId] = {c:0, epic:0, super:0});
-  if(tier === "base"){ c.c = 1; }
-  else if(tier === "epic"){ c.c = 1; c.epic = 1; }
-  else if(tier === "super"){
-    if(c.super) return false;
-    const next = (S.superNums[playerId] || 0) + 1;
-    if(next > 25) return false;
-    S.superNums[playerId] = next; c.c = 1; c.super = next;
-  }
-  save(); return true;
-}
-function adminSimToPlayoffs(){ let g = 0; while(S.phase === "season" && g++ < 10) playWeek(); }
-function adminFinishSeason(){ const s0 = S.season; let g = 0; while((S.phase === "season" || S.phase === "playoffs") && S.season === s0 && g++ < 16) playWeek(); }
-function adminWipeCollection(){ S.coll = {}; S.shine = 0; S.field = {}; S.superNums = {}; S.lastDrop = null; S.grades = {}; save(); }
-function deleteOwner(i){
-  if(i === 0 || !S.owners[i]) return false;
-  if(S.phase === "setup" || S.phase === "draft") return false;
-  const o = S.owners[i];
-  o.picks.forEach(id => { delete S.taken[id]; });
-  const need = Object.assign({}, QUOTA);
-  const sorted = POOL.filter(p => S.taken[p.id] === undefined && !S.retired.includes(p.id)).slice().sort((x, y) => total(x) - total(y));
-  const picks = [];
-  for(const p of sorted){ if(picks.length >= 13) break; if(need[p.role] > 0){ need[p.role]--; picks.push(p.id); S.taken[p.id] = i; } }
-  for(const p of sorted){ if(picks.length >= 13) break; if(S.taken[p.id] === undefined){ picks.push(p.id); S.taken[p.id] = i; } }
-  o.picks = picks; o.name = "@Walk-On" + (i > 1 ? " " + i : "");
-  autoLineup(o);
-  save(); return true;
-}
-
-return {POOL, TEAMS, HOMES, WHEEL, BEATS, SPOTS, QUOTA, BYID, card, total, playMatch, staffMods, chemTeams, effStats, duel,
-  get S(){ return S; }, set S(v){ S = v; }, newState, save, load, startLeague, currentPicker, needsOf, roleCounts,
-  playerPick, playerAutoPick, aiChoose, playWeek, computeTable, freeAgents, claimFA, swapLineup, reserveToBench,
-  startWeek, placeLive, autoPlaceLive, simLive, liveHand, completeLive,
-  resetAll, draftOrder, validSeatCode, redeemSeat, reflected, fieldCard, setField, giveDrop, rollDrop, collectorScore,
-  prodRate, doRollover, startRefill, tradeWith, releaseCard,
-  gradeOf, gradeRec, cardValue, GRADE_AT,
-  validAdminCode, redeemAdmin, grantCard, adminSimToPlayoffs, adminFinishSeason, adminWipeCollection, deleteOwner};
-})();
-(typeof window !== "undefined" ? window : globalThis).CC = CC;
-
-/* Creature Construct UI */
-const SEAT_LINK = "https://buy.stripe.com/28E14o5ZS8gh2hsf7nbQY0j";
-let TAB = "start";
-let draftFilter = "ALL";
-const $ = id => document.getElementById(id);
-const S = () => CC.S;
-const teamIdx = t => CC.TEAMS.indexOf(t);
-const chip = t => `<img class="tchip" src="img/team-${String(teamIdx(t)).padStart(2,"0")}.png" alt="">`;
-const typeTag = p => `<span class="type t-${p.type}">${p.type}</span>`;
-const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
-
-/* ---------- playing-card component (match view) ---------- */
-function cardFaceHTML(p, mine){
-  const tierCls = p.tier === "SUPER" ? " super" : p.tier === "EPIC" ? " epic" : "";
-  const tierTag = p.tier ? ` <span style="color:${p.tier === "SUPER" ? "var(--gold)" : "#c792ea"};font-weight:bold">${p.tier}</span>` : "";
-  let gr = "";
-  if(mine){ const grr = CC.gradeRec(p.id, S().field[p.id] || "base"); if(grr.apps) gr = `<div class="gr">GRADE ${CC.gradeOf(grr.gp)}/10 &middot; ${grr.gp} PTS</div>`; }
-  return `<div class="pcard${tierCls} face front"><div class="tm">${chip(p.team)}${esc(p.team)}</div>
-  <div class="nm">${esc(p.name)}${tierTag}</div>
-  <div class="rl">${p.role} &middot; ${esc(p.pos)}</div>
-  <div style="margin-top:4px">${typeTag(p)}</div>
-  <div class="stats"><div>ATK<b>${p.atk}</b></div><div>DEF<b>${p.def}</b></div><div>SCO<b>${p.sco}</b></div></div>
-  <div class="ab2"><b>${esc(p.ability.name)}</b>${p.abilityPlus ? " (Ability+)" : ""}: ${esc(p.ability.text)}</div>${gr}</div>`;
-}
-function flipCardHTML(p, mine){
-  return `<div class="flipwrap"><div class="flipinner">${cardFaceHTML(p, mine)}<div class="pcard face back cardback"><img src="img/cc-back.png" alt=""><div class="cbt">CREATURE<br>CONSTRUCT</div></div></div></div>`;
-}
-
-function myRecord(){
-  if(!S().owners.length) return "";
-  const t = CC.computeTable(); const me = t.find(x => x.i === 0);
-  if(!me || (me.w + me.d + me.l) === 0) return "";
-  return ` &middot; Record <b>${me.w}W ${me.d}D ${me.l}L</b>`;
-}
-function render(){
-  const s = S();
-  const phaseName = {setup:"Sign up", draft:"The Draft", season:"Season", playoffs:"Playoffs", rollover:"Season over"}[s.phase] || s.phase;
-  $("statusBar").innerHTML =
-    `<span class="chip">Season <b>${s.season}</b></span>` +
-    `<span class="chip">${phaseName}${s.phase==="season" ? " &middot; Week <b>" + s.week + "</b>" : ""}${s.phase==="playoffs" ? " &middot; Week <b>" + s.week + "</b>" : ""}</span>` +
-    (s.owners.length ? `<span class="chip">${esc(s.owners[0].name)} &middot; <b>${esc(s.owners[0].fr)}</b>${myRecord()}</span>` : "") +
-    (s.founder ? `<span class="chip">FOUNDER SEAT <b>HELD</b></span>` : "") +
-    (s.champion ? `<span class="chip">Champion: <b>${esc(s.champion)}</b></span>` : "");
-  const tabs = [];
-  if(s.phase === "setup") tabs.push(["start","START"]);
-  if(s.phase === "draft") tabs.push(["draft","THE DRAFT"]);
-  if(s.live) tabs.push(["match","THE MATCH"]);
-  if(s.owners.length && s.phase !== "setup") tabs.push(["roster","MY ROSTER"],["gallery","GALLERY"],["table","THE TABLE"],["graphs","GRAPHS"]);
-  if(s.admin) tabs.push(["admin","ADMIN"]);
-  tabs.push(["league","THE LEAGUE"],["how","HOW TO PLAY"]);
-  if(!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
-  $("tabBar").innerHTML = tabs.map(t => `<button class="${TAB===t[0]?"on":""}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join("");
-  const views = {start: viewSetup, draft: viewDraft, roster: viewRoster, gallery: viewGallery, table: viewTable, graphs: viewGraphs, league: viewLeague, how: viewHow, admin: viewAdmin, match: viewMatch};
-  $("main").innerHTML = (views[TAB] || viewHow)().replace(/<table>/g, '<div class="slidebox"><table>').replace(/<\/table>/g, "</table></div>");
-  if(TAB === "graphs") drawGraphs();
-}
-function setTab(t){ TAB = t; render(); window.scrollTo(0,0); }
-
-/* ---------- seat ---------- */
-let seatMsg = "", adminMsg = "";
-function adminRow(){
-  const s = S();
-  if(s.admin) return `<p class="small" style="margin-top:10px">Owner admin is unlocked on this device. See the ADMIN tab.</p>`;
-  return `<p class="small" style="margin-top:10px">Owner admin:</p>
-  <div style="display:flex;gap:8px"><input type="text" id="adminCode" placeholder="ADMIN-XXXXXX" style="flex:1"><button class="btn alt" onclick="doRedeemAdmin()">UNLOCK ADMIN</button></div>
-  ${adminMsg ? `<p class="small" style="color:var(--gold)">${esc(adminMsg)}</p>` : ""}`;
-}
-function doRedeemAdmin(){
-  const v = ($("adminCode") || {}).value || "";
-  if(CC.redeemAdmin(v)){ adminMsg = "Admin unlocked. The ADMIN tab is yours."; }
-  else adminMsg = "That admin code does not check out.";
-  render();
-}
-function seatCard(){
-  const s = S();
-  if(s.founder) return `<div class="card"><h2>Founder Seat</h2><p class="small">You hold a Founder Seat (${esc(s.seatCode)}). Your seat is your place in the league: when public pods open, this code is your ticket in.</p>${adminRow()}</div>`;
-  return `<div class="card"><h2>Founder Seat: $5</h2>
-  <p class="small">Your seat is the only product: one place in a draft pod, your drafted roster of eleven, the full season and the playoff bracket on the public table. Founder price, $5 one time. Buy it, and your seat code arrives by email.</p>
-  <div class="btnrow"><a class="btn og" href="${SEAT_LINK}" target="_blank" rel="noopener" style="text-decoration:none">BUY YOUR SEAT: $5</a></div>
-  <p class="small">Already bought? Enter your seat code:</p>
-  <div style="display:flex;gap:8px"><input type="text" id="seatCode" placeholder="SEAT-XXXXXX" style="flex:1"><button class="btn" onclick="doRedeemSeat()">REDEEM</button></div>
-  ${seatMsg ? `<p class="small" style="color:var(--gold)">${esc(seatMsg)}</p>` : ""}
-  <p class="small">Founder testing: the draft below is open while public pods form.</p>${adminRow()}</div>`;
-}
-function doRedeemSeat(){
-  const v = ($("seatCode") || {}).value || "";
-  if(CC.redeemSeat(v)){ seatMsg = "Seat redeemed. Welcome, founder."; }
-  else seatMsg = S().founder ? "This device already holds a founder seat." : "That code does not check out. Codes look like SEAT-XXXXXX.";
-  render();
-}
-
-/* ---------- setup ---------- */
-let setupName = "", setupFr = "";
-function viewSetup(){
-  return seatCard() + `<div class="card"><h2>Pick your franchise</h2>
-  <p class="small">One league, open to everyone. Your seat buys your roster: you draft eleven players from the shared pool, and your season plays out on one public table. Pure stats, no luck: the same two lineups always produce the same result.</p>
-  <h3>Your @name</h3>
-  <input type="text" id="pname" placeholder="@YourName" value="${esc(setupName)}" oninput="setupName=this.value">
-  <h3>Your franchise</h3>
-  <div class="grid">${CC.TEAMS.map(t => `<div class="fr ${setupFr===t?"sel":""}" onclick="pickFr('${t}')"><img src="img/team-${String(teamIdx(t)).padStart(2,"0")}.png" alt=""><div class="fn">${t}</div><div class="fh">${CC.HOMES[t]}</div></div>`).join("")}</div>
-  <div class="btnrow"><button class="btn og" ${setupFr ? "" : "disabled"} onclick="beginDraft()">ENTER THE DRAFT</button></div>
-  <p class="small">Your franchise is your banner and colors. Your roster is what is yours.</p></div>`;
-}
-function pickFr(t){ setupFr = t; render(); }
-function beginDraft(){
-  if(!setupFr) return;
-  let name = (setupName || "").trim(); if(!name) name = "@You"; if(name[0] !== "@") name = "@" + name;
-  CC.startLeague(name, setupFr, null); CC.save(); TAB = "draft"; render();
-}
-
-/* ---------- draft ---------- */
-function viewDraft(){
-  const s = S(); if(!s.draft) return `<div class="card"><h2>The draft is complete</h2></div>`;
-  const picker = CC.currentPicker();
-  const myTurn = picker === 0 && s.phase === "draft";
-  const needs = CC.needsOf(s.owners[0]);
-  const needTxt = Object.keys(CC.QUOTA).filter(r => needs[r] > 0).map(r => `${r} x${needs[r]}`).join(" &middot; ") || "Lineup full: drafting reserves";
-  const avail = CC.POOL.filter(p => s.taken[p.id] === undefined && !(s.retired || []).includes(p.id))
-    .filter(p => draftFilter === "ALL" || p.role === draftFilter)
-    .sort((a,b) => CC.total(b) - CC.total(a)).slice(0, 40);
-  const myPicks = s.owners[0].picks.map(CC.card);
-  const refill = !!s.draft.refill;
-  const spotsLeft = 13 - s.owners[0].picks.length;
-  const head = refill
-    ? `<h2>Refill Draft: Season ${s.season + 1}</h2>
-  <p>${s.phase === "draft" ? (myTurn ? `<span class="win">YOUR PICK. You have ${spotsLeft} open spot${spotsLeft === 1 ? "" : "s"}.</span>` : `${esc(s.owners[picker].name)} is picking.`) : "Draft complete."}
-  <br><span class="small">Your roster carried over. This draft only fills open spots, worst record first, snake order. You still need: ${needTxt}.</span></p>`
-    : `<h2>The Draft: Season ${s.season}</h2>
-  <p>${s.phase === "draft" ? (myTurn ? `<span class="win">Round ${s.draft.round} of 13: YOUR PICK.</span>` : `Round ${s.draft.round} of 13: ${esc(s.owners[picker].name)} is picking.`) : "Draft complete."}
-  <br><span class="small">You still need: ${needTxt}. Snake order: the pod drafts in turns, then reverses.</span></p>`;
-  return `<div class="card">${head}
-  <div class="btnrow"><button class="btn" ${myTurn ? "" : "disabled"} onclick="autoPick()">AUTO PICK</button>
-  <button class="btn alt" ${s.phase === "draft" ? "" : "disabled"} onclick="autoRest()">AUTO DRAFT THE REST</button></div>
-  <div class="filters">${["ALL","OWNER","MANAGER","COACH","CAPTAIN","STARTER","BENCH"].map(f => `<button class="${draftFilter===f?"on":""}" onclick="draftFilter='${f}';render()">${f}</button>`).join("")}</div>
-  <table><tr><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>
-  ${avail.map(p => `<tr><td>${chip(p.team)}<b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${esc(p.pos)}</span></td><td>${p.team}</td><td>${typeTag(p)}</td><td class="num">${p.atk}</td><td class="num">${p.def}</td><td class="num">${p.sco}</td><td class="num"><b>${CC.total(p)}</b></td><td class="ab"><b>${p.ability.name}</b>: ${p.ability.text}</td><td>${myTurn ? `<button class="btn" style="padding:5px 10px" onclick="doPick('${p.id}')">DRAFT</button>` : ""}</td></tr>`).join("")}
-  </table></div>
-  <div class="card"><h3>Your picks (${myPicks.length} of 13)</h3>
-  <p class="small">${myPicks.map(p => `${esc(p.name)} (${p.role})`).join(" &middot; ") || "None yet."}</p>
-  <h3>Draft feed</h3><div class="feed">${s.draft.log.map(esc).map(x => `<div>${x}</div>`).join("") || "<div>No picks yet.</div>"}</div></div>`;
-}
-function doPick(id){ if(CC.playerPick(id)){ if(S().phase !== "draft") TAB = "table"; render(); } }
-function autoPick(){ CC.playerAutoPick(); if(S().phase !== "draft") TAB = "table"; render(); }
-function autoRest(){ let n = 0; while(S().phase === "draft" && n++ < 20){ CC.playerAutoPick(); } if(S().phase !== "draft") TAB = "table"; render(); }
-
-/* ---------- roster ---------- */
-function playerRow(p, spot, controls){
-  const tierTag = p.tier === "EPIC" ? ' <span style="color:#c792ea;font-weight:bold">EPIC</span>' : p.tier === "SUPER" ? ' <span style="color:var(--gold);font-weight:bold">SUPER</span>' : "";
-  return `<tr><td><span class="spotlbl">${spot}</span></td><td>${chip(p.team)}<b>${esc(p.name)}</b>${tierTag}<br><span class="role">${p.role} &middot; ${esc(p.pos)}</span></td><td>${p.team}</td><td>${typeTag(p)}</td><td class="num">${p.atk}</td><td class="num">${p.def}</td><td class="num">${p.sco}</td><td class="num"><b>${CC.total(p)}</b></td><td class="ab"><b>${p.ability.name}</b>${p.abilityPlus ? " (Ability+)" : ""}: ${p.ability.text}</td><td>${controls || ""}</td></tr>`;
-}
-function viewRoster(){
-  const s = S(); const me = s.owners[0]; if(!me || !me.lineup.length) return `<div class="card"><h2>No roster yet</h2><p class="small">Your roster appears here after the draft.</p></div>`;
-  const lineup = me.lineup.map(CC.card);
-  const mods = CC.staffMods(lineup);
-  const modBits = [];
-  if(mods.atk) modBits.push(`+${mods.atk} Attack to everyone`);
-  if(mods.def) modBits.push(`+${mods.def} Defense to everyone`);
-  if(mods.sco) modBits.push(`+${mods.sco} Scoring to everyone`);
-  if(mods.cap) modBits.push(`+${mods.cap} to all Captain stats`);
-  if(mods.starterSco) modBits.push(`+${mods.starterSco} Scoring to Starters`);
-  const rows = lineup.map((p, i) => {
-    let ctl = "";
-    if(i >= 4 && i <= 7){ if(i > 4) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 7) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
-    if(i >= 8){ if(i > 8) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i-1});render()">&#8593;</button> `; if(i < 10) ctl += `<button class="btn alt" style="padding:2px 8px" onclick="CC.swapLineup(${i},${i+1});render()">&#8595;</button>`; }
-    ctl += tierCtl(p);
-    const grF = CC.gradeRec(p.id, s.field[p.id] || "base");
-    if(grF.apps) ctl += `<div class="small" style="margin-top:2px">Fielded version: Grade ${CC.gradeOf(grF.gp)}/10 &middot; ${grF.gp} grade pts &middot; ${grF.apps} matches</div>`;
-    ctl += releaseBtn(p.id);
-    return playerRow(CC.fieldCard(p.id, s.field[p.id]), CC.SPOTS[i], ctl);
-  }).join("");
-  const res = me.reserves.map(CC.card);
-  const fas = (s.phase === "season" || s.phase === "playoffs") ? CC.freeAgents().sort((a,b) => CC.total(b) - CC.total(a)).slice(0, 12) : [];
-  return seatCard() + `<div class="card"><h2>My Roster: ${esc(me.fr)}</h2>
-  <p class="small">Spot order is strategy: duels run top to bottom, Owner to Bench 3. Move Starters and Bench pieces with the arrows to hunt matchups. Staff bonuses: ${modBits.join(" &middot; ") || "none"}. Four or more players from one team in your eleven earn chemistry: +2 to every stat. Your own franchise's players get +3 to their best stat.</p>
-  <table><tr><th>Spot</th><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>${rows}</table>
-  <h3>Reserves</h3>
-  <table>${res.map(p => playerRow(p, "RES", `<button class="btn alt" style="padding:4px 10px" onclick="CC.reserveToBench('${p.id}');render()">TO BENCH</button>` + tierCtl(p) + releaseBtn(p.id))).join("") || '<tr><td class="small">No reserves.</td></tr>'}</table></div>
-  ${fas.length ? `<div class="card"><h2>Free Agents</h2><p class="small">One claim per week. A claim swaps the free agent in for your first reserve (use TO BENCH to move him up). ${s.faClaimWeek === s.week ? "You have claimed this week." : ""}</p>
-  <table><tr><th>Player</th><th>Team</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th class="num">TOT</th><th>Ability</th><th></th></tr>
-  ${fas.map(p => playerRow(p, p.role, (s.faClaimWeek !== s.week && res.length) ? `<button class="btn" style="padding:4px 10px" onclick="doClaim('${p.id}')">CLAIM</button>` : "")).join("")}</table></div>` : ""}` + tradeCardHTML();
-}
-let relArm = "";
-function releaseBtn(id){
-  const ph = S().phase;
-  if(ph !== "season" && ph !== "playoffs") return "";
-  return relArm === id
-    ? `<div style="margin-top:4px"><button class="btn" style="padding:2px 8px;font-size:11px" onclick="doRelease('${id}')">RELEASE: SURE?</button></div>`
-    : `<div style="margin-top:4px"><button class="btn alt" style="padding:2px 8px;font-size:11px" onclick="relArm='${id}';render()">RELEASE</button></div>`;
-}
-function doRelease(id){ relArm = ""; CC.releaseCard(id); render(); }
-let tradeOi = 1, tradeMsg = "";
-function doTrade(){ const r = CC.tradeWith(tradeOi, $("tradeMine").value, $("tradeTheirs").value); tradeMsg = r.msg; render(); }
-function tradeCardHTML(){
-  const s = S(); if(s.phase !== "season" && s.phase !== "playoffs") return "";
-  const me = s.owners[0]; if(!me || !me.picks.length) return "";
-  if(tradeOi < 1 || tradeOi >= s.owners.length) tradeOi = 1;
-  const opt = p => `<option value="${p.id}">${esc(p.name)} (${p.role}, total ${CC.total(p)})</option>`;
-  return `<div class="card"><h2>Trades</h2>
-  <p class="small">Your cards are yours until you trade, release, or they retire. Trades are like for like, same role only, and the other owner accepts when your card out-duels theirs head to head: Scoring + Attack (type advantage counts) against their Defense, both ways, ties accepted. No luck in it.</p>
-  <p>Your card<br><select id="tradeMine" style="width:100%;padding:8px;margin:4px 0">${me.picks.map(CC.card).map(opt).join("")}</select></p>
-  <p>Trade with<br><select id="tradeOwner" style="width:100%;padding:8px;margin:4px 0" onchange="tradeOi=Number(this.value);render()">${s.owners.slice(1).map((o, i) => `<option value="${i + 1}" ${tradeOi === i + 1 ? "selected" : ""}>${esc(o.name)} (${esc(o.fr)})</option>`).join("")}</select></p>
-  <p>Their card<br><select id="tradeTheirs" style="width:100%;padding:8px;margin:4px 0">${s.owners[tradeOi].picks.map(CC.card).map(opt).join("")}</select></p>
-  <div class="btnrow"><button class="btn" onclick="doTrade()">PROPOSE TRADE</button></div>
-  ${tradeMsg ? `<p>${esc(tradeMsg)}</p>` : ""}</div>`;
-}
-function doClaim(faId){ const me = S().owners[0]; if(me.reserves.length && CC.claimFA(faId, me.reserves[0])) render(); }
-
-/* ---------- gallery ---------- */
-function dropHTML(){
-  const s = S(); const d = s.lastDrop; if(!d) return "";
-  const p = CC.card(d.playerId);
-  if(d.tier === "shine") return `<div class="card"><h3>Collection drop</h3><p>A duplicate: <b>${esc(p.name)}</b> (${p.team}) melted down into <b style="color:var(--gold)">+${d.shine} Shine</b>. Your Shine: ${s.shine}.</p></div>`;
-  if(d.tier === "super" || d.tier === "epic"){
-    const r = CC.reflected(p);
-    const isSuper = d.tier === "super";
-    const me = s.owners[0];
-    const inLineup = me && me.lineup.includes(p.id), inRes = me && me.reserves.includes(p.id);
-    const isFA = s.taken[p.id] === undefined;
-    let guide;
-    if(inLineup) guide = "He is in your eleven right now. Tap the button and his reflection plays in his place, or switch versions any time from MY ROSTER (the BASE / EPIC / SUPER buttons on his row).";
-    else if(inRes) guide = "He is in your reserves. Tap the button to set his reflection, then bring him into the eleven from MY ROSTER with TO LINEUP.";
-    else if(isFA) guide = "He is a free agent, not on your roster yet. Claim him from the free agent list in MY ROSTER (one claim a week) and his reflection comes with him. Until then he waits in your GALLERY.";
-    else guide = "Another owner holds him this season, so his reflection waits in your GALLERY. The day he is on your roster, you can field it from MY ROSTER.";
-    const btn = (inLineup || inRes) ? `<div class="btnrow"><button class="btn ${isSuper ? "og" : ""}" onclick="CC.setField('${p.id}','${d.tier}');render()">FIELD THE ${d.tier.toUpperCase()} NOW</button></div>` : "";
-    return `<div class="card" style="border-color:${isSuper ? "var(--gold)" : "#c792ea"}"><h3 style="color:${isSuper ? "var(--gold)" : "#c792ea"}">${isSuper ? "SUPER" : "EPIC"} REFLECTION DROP</h3><p><b>${esc(p.name)}</b> (${p.team}, ${p.role})${isSuper ? ` &middot; <b style="color:var(--gold)">No. ${d.num} of 25</b>` : ""}<br><span class="small">Reflected stats: ATK ${r.atk} &middot; DEF ${r.def} &middot; SCO ${r.sco}${isSuper ? ", with Ability+" : ""}. ${guide}</span></p>${btn}</div>`;
-  }
-  return `<div class="card"><h3>Collection drop</h3><p><b>${esc(p.name)}</b> (${p.team}, ${p.role}) joins your collection. See the GALLERY.</p></div>`;
-}
-function tierCtl(p){
-  const s = S(); const coll = s.coll[p.id];
-  if(!coll || (!coll.epic && !coll.super)) return "";
-  const cur = s.field[p.id] || "base";
-  const opts = [["base","BASE"],["epic","EPIC"],["super","SUPER"]].filter(([k]) => k === "base" || (k === "epic" ? coll.epic : coll.super));
-  return `<div style="margin-top:4px"><span class="small">Version: </span>${opts.map(([k, lb]) => `<button class="btn ${cur === k ? "" : "alt"}" style="padding:2px 8px;font-size:11px" onclick="CC.setField('${p.id}','${k}');render()">${lb}</button>`).join(" ")}</div>`;
-}
-function viewGallery(){
-  const s = S();
-  const cs = CC.collectorScore();
-  const counts = {base:0, epic:0, super:0};
-  Object.values(s.coll).forEach(c => { if(c.c) counts.base++; if(c.epic) counts.epic++; if(c.super) counts.super++; });
-  const teams = CC.TEAMS.map(t => {
-    const info = cs.perTeam[t];
-    const pct = Math.round(100 * info.owned / info.total);
-    const rows = CC.POOL.filter(p => p.team === t).map(p => {
-      const c = s.coll[p.id];
-      const owned = c && c.c;
-      const gTag = (tier, label, color, extra) => { const gr = CC.gradeRec(p.id, tier); return ` <span class="type" style="background:${color}">${label}${extra || ""} &middot; G${CC.gradeOf(gr.gp)} &middot; ${CC.cardValue(p.id, tier)} pts</span>`; };
-      const tags = [owned ? gTag("base", "BASE", "#9aa5b1") : "",
-        c && c.epic ? gTag("epic", "EPIC", "#c792ea") : "",
-        c && c.super ? gTag("super", "SUPER", "var(--gold)", ` No. ${c.super}/25`) : ""].join("");
-      return `<tr style="${owned ? "" : "opacity:.45"}"><td><b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${esc(p.pos)}</span></td><td>${typeTag(p)}</td><td class="num">${p.atk}</td><td class="num">${p.def}</td><td class="num">${p.sco}</td><td>${tags || '<span class="small">not collected</span>'}</td></tr>`;
-    }).join("");
-    return `<h3>${chip(t)}${t}: ${info.owned} of ${info.total}</h3>
-    <div style="background:var(--panel2);border-radius:6px;height:12px;overflow:hidden"><div style="background:var(--gold);height:12px;width:${pct}%"></div></div>
-    <table><tr><th>Player</th><th>Type</th><th class="num">ATK</th><th class="num">DEF</th><th class="num">SCO</th><th>Editions</th></tr>${rows}</table>`;
-  }).join("");
-  const mv = [];
-  CC.POOL.forEach(p => { const c = s.coll[p.id]; if(!c) return; for(const t of ["base", "epic", "super"]) if((t === "base" && c.c) || (t === "epic" && c.epic) || (t === "super" && c.super)) mv.push({p, t, v: CC.cardValue(p.id, t), g: CC.gradeOf(CC.gradeRec(p.id, t).gp), apps: CC.gradeRec(p.id, t).apps}); });
-  mv.sort((a, b) => b.v - a.v);
-  const mvHTML = mv.length ? `<h3>Most Valuable Cards</h3><p class="small">${mv.slice(0, 5).map(x => `<b>${esc(x.p.name)}</b> (${x.t.toUpperCase()}${x.t === "super" ? " No. " + s.coll[x.p.id].super + "/25" : ""}) &middot; Grade ${x.g}/10 &middot; <b style="color:var(--gold)">${x.v} pts</b> &middot; ${x.apps} matches played`).join("<br>")}</p>` : "";
-  return `<div class="card"><h2>The Gallery</h2>
-  <p class="small">Playing earns cards. After every match you play, a drop can land: a base copy, an <b style="color:#c792ea">EPIC REFLECTION</b> (the same player with his Attack and Scoring mirrored, same total), or a <b style="color:var(--gold)">SUPER REFLECTION</b> (mirrored, Ability+, numbered to 25). Duplicates melt into Shine. Field your reflections from MY ROSTER: same budgets, new shapes.</p>
-  <p class="small">Cards also earn <b>GRADES</b> by playing: every match a fielded card plays, it gains grade points from its spot (win +3, draw +1, plus +1 per 25 duel points). Grades run 1 (Raw) to 10 (Gem) and a card's value is its tier value times its grade: Base 1, Epic 5, Super 25. Grades are prestige only: they never change stats, so the draft stays fair.</p>
-  <p>Collector score: <b style="color:var(--gold)">${cs.score}</b> &middot; Base ${counts.base} of 132 &middot; Epics ${counts.epic} &middot; Supers ${counts.super} &middot; Shine ${s.shine}</p>
-  ${mvHTML}
-  ${teams}</div>`;
-}
-
-/* ---------- live match ---------- */
-function viewMatch(){
-  const s = S();
-  if(!s.live) return `<div class="card"><h2>No live match</h2><p class="small">Your next match plays here, card by card, when the week starts from THE TABLE.</p>${matchDetailHTML()}${dropHTML()}</div>`;
-  const L = s.live, me = s.owners[0];
-  const A = s.owners[L.a], B = s.owners[L.b];
-  const opp = L.a === 0 ? B : A;
-  const iAmA = L.a === 0;
-  const myPF = iAmA ? L.pfA : L.pfB, opPF = iAmA ? L.pfB : L.pfA;
-  const myW = iAmA ? L.wa : L.wb, opW = iAmA ? L.wb : L.wa;
-  const idx = L.placed.length;
-  const stageName = L.stage === "season" ? "WEEK " + s.week : L.stage === "SF" ? "SEMIFINAL" : "THE FINAL";
-  const pairs = L.spots.map((sp, i) => {
-    const myId = iAmA ? sp.a : sp.b, opId = iAmA ? sp.b : sp.a;
-    const myScore = iAmA ? sp.sa : sp.sb, opScore = iAmA ? sp.sb : sp.sa;
-    const won = sp.w === "D" ? "TIED" : ((sp.w === "A") === iAmA ? "WON" : "LOST");
-    const myCardObj = CC.fieldCard(myId, s.field[myId]);
-    const flip = i === L.spots.length - 1;
-    return `<div class="spotlbl" style="text-align:center">${CC.SPOTS[i]}</div>
-    <div class="pair">${cardFaceHTML(CC.card(opId), false)}<div class="vs">VS</div>${flip ? flipCardHTML(myCardObj, true) : cardFaceHTML(myCardObj, true)}</div>
-    <div class="spotres">You <b>${myScore}</b> — <b>${opScore}</b> Them &middot; <b style="color:${won === "WON" ? "var(--gold)" : "var(--dim)"}">${won}</b></div>`;
-  }).join("");
-  let playArea = "";
-  if(L.complete){
-    playArea = `<p style="text-align:center"><b>Final: You ${myPF} — ${opPF} ${esc(opp.name)}</b> &middot; Spots: you ${myW}, them ${opW}</p>
-    <div class="btnrow" style="justify-content:center"><button class="btn" onclick="CC.completeLive();TAB='table';render()">SEE THE RESULT</button></div>`;
-  } else {
-    const oppCard = CC.card(opp.lineup[idx]);
-    const hand = CC.liveHand();
-    playArea = `<h3 style="text-align:center">Spot ${idx + 1} of 11: ${CC.SPOTS[idx]}</h3>
-    <p class="small" style="text-align:center">Their card is on the table. Tap one of your cards to place it: it flips over and the duel resolves. Team abilities switch on as their cards are played.</p>
-    <div class="pair">${cardFaceHTML(oppCard, false)}</div>
-    <div class="hand">${hand.map(p => `<div onclick="CC.placeLive('${p.id}');render()">${cardFaceHTML(p, true)}</div>`).join("")}</div>
-    <div class="btnrow" style="justify-content:center"><button class="btn" onclick="CC.autoPlaceLive();render()">AUTO-PLACE NEXT (roster order)</button><button class="btn alt" onclick="CC.simLive();render()">SIM THE REST</button></div>`;
-  }
-  return `<div class="card"><h2>${stageName}: ${esc(me.name)} vs ${esc(opp.name)}</h2>
-  <p>Match points: <b style="color:var(--gold)">You ${myPF} — ${opPF} ${esc(opp.name)}</b> &middot; Spots won: you ${myW}, them ${opW}</p>
-  ${pairs}
-  ${playArea}
-  </div>`;
-}
-
-/* ---------- table ---------- */
-function matchDetailHTML(){
-  const s = S(); const lm = s.lastMatch; if(!lm) return "";
-  const A = s.owners[lm.a], B = s.owners[lm.b];
-  const rows = lm.res.spots.map((sp, i) => {
-    const pa = CC.card(sp.a), pb = CC.card(sp.b);
-    const mine = lm.a === 0 ? sp.w === "A" : sp.w === "B";
-    const cls = sp.w === "D" ? "draw" : mine ? "win" : "loss";
-    return `<tr><td><span class="spotlbl">${CC.SPOTS[i]}</span></td><td>${esc(pa.name)} <span class="role">(${pa.team})</span></td><td class="num">${sp.sa}</td><td class="num">${sp.sb}</td><td>${esc(pb.name)} <span class="role">(${pb.team})</span></td><td class="${cls}">${sp.w === "D" ? "DRAW" : mine ? "WON" : "LOST"}</td></tr>`;
-  }).join("");
-  return `<div class="card"><h3>Your match, Week ${lm.week}: ${esc(A.name)} (${A.fr}) ${lm.res.pfA} - ${lm.res.pfB} ${esc(B.name)} (${B.fr})</h3>
-  <p class="small">Spots won: ${lm.res.wa} to ${lm.res.wb}. Duel score at each spot: Scoring + Attack - opponent Defense, with type advantage worth +10 Attack.</p>
-  <table><tr><th>Spot</th><th>${esc(A.name)}</th><th class="num">Pts</th><th class="num">Pts</th><th>${esc(B.name)}</th><th>Spot</th></tr>${rows}</table></div>`;
-}
-function viewTable(){
-  const s = S();
-  if(s.phase === "rollover"){
-    const rets = s.lastRetirements || [];
-    const myRets = rets.filter(r => r.owner === s.owners[0].name);
-    const retRows = rets.map(r => { const p = CC.card(r.id); return `<tr><td>${esc(r.owner)}</td><td><b>${esc(p.name)}</b><br><span class="role">${p.role} &middot; ${p.team}</span></td><td class="num">${r.pf}</td><td class="num">${r.pa}</td><td class="num">${r.apps}</td><td class="num"><b>${r.rate}%</b></td></tr>`; }).join("");
-    return `<div class="card"><h2>Season ${s.season} is over</h2>
-    <p>Champion: <b>${esc(s.champion || "")}</b>. Your roster is yours: every card you hold carries into next season. The only cards that left are the retirements below: a card is judged over its last two seasons, and only if it produced in both, played at least 3 matches across them, and finished with a negative combined production rate (points scored minus points conceded at its spots) does it hang it up. One bad season never retires anyone.</p>
-    ${rets.length ? `<h3>Retirements</h3><table><tr><th>Owner</th><th>Card</th><th class="num">Scored</th><th class="num">Conceded</th><th class="num">Matches</th><th class="num">Rate</th></tr>${retRows}</table><p class="small">Scored, conceded and matches are the card's last two seasons combined.</p>${myRets.length ? `<p class="small">You lost ${myRets.length} card${myRets.length > 1 ? "s" : ""} to retirement. Your Gallery copies stay yours as collectibles.</p>` : ""}` : `<p>No retirements this season: nobody's two season production rate finished below zero.</p>`}
-    ${(s.comebacks || []).length ? `<p class="small">Coming out of retirement to fill the league: ${s.comebacks.map(id => esc(CC.card(id).name)).join(", ")}.</p>` : ""}
-    <p>Next: the refill draft. Owners draft only their open spots, worst record first, snake order, until every roster is back to 13.</p>
-    <div class="btnrow"><button class="btn" onclick="doStartRefill()">START THE REFILL DRAFT</button></div></div>` + historyHTML();
-  }
-  const t = CC.computeTable();
-  const canPlay = s.phase === "season" || s.phase === "playoffs";
-  const playLabel = s.live ? "YOUR MATCH IS LIVE: PLAY IT CARD BY CARD" : s.phase === "playoffs" ? (s.week === 8 ? "PLAY THE SEMIFINALS" : "PLAY THE FINAL") : `PLAY WEEK ${s.week}: CARD BY CARD`;
-  const byWeek = {};
-  s.fixtures.forEach(f => { (byWeek[f.week] = byWeek[f.week] || []).push(f); });
-  const fx = Object.keys(byWeek).sort((a,b) => a - b).map(w => `<h3>${Number(w) <= 7 ? "Week " + w : Number(w) === 8 ? "Semifinals" : "The Final"}</h3>` +
-    byWeek[w].map(f => {
-      const A = s.owners[f.a], B = s.owners[f.b];
-      const mine = f.a === 0 || f.b === 0;
-      const res = f.played ? `${f.res.pfA} - ${f.res.pfB} (spots ${f.res.wa}-${f.res.wb})` : "not played";
-      return `<div class="${mine ? "" : "small"}" style="padding:3px 0;border-bottom:1px solid var(--line)">${esc(A.name)} (${A.fr}) vs ${esc(B.name)} (${B.fr}) &middot; ${res}</div>`;
-    }).join("")).join("");
-  return `<div class="card"><h2>The Public Table: Season ${s.season}</h2>
-  <p class="small">One league, one table, open to everyone. Points: 3 for a match win, 1 each for a draw. Tiebreaks: spot points difference, then points for.</p>
-  <table><tr><th>#</th><th>Owner</th><th>Franchise</th><th class="num">W</th><th class="num">D</th><th class="num">L</th><th class="num">PF</th><th class="num">PA</th><th class="num">Pts</th></tr>
-  ${t.map((x, i) => `<tr class="${x.i === 0 ? "me" : ""}"><td>${i + 1}</td><td>${chip(x.fr)}${esc(x.name)}</td><td>${x.fr}</td><td class="num">${x.w}</td><td class="num">${x.d}</td><td class="num">${x.l}</td><td class="num">${x.pf}</td><td class="num">${x.pa}</td><td class="num"><b>${x.pts}</b></td></tr>`).join("")}</table>
-  ${canPlay ? `<div class="btnrow"><button class="btn og" onclick="doPlayWeek()">${playLabel}</button></div>` : ""}
-  </div>
-  ${matchDetailHTML()}
-  ${dropHTML()}
-  <div class="card"><h2>Fixtures and Results</h2>${fx || '<p class="small">Fixtures appear after the draft.</p>'}</div>
-  ${historyHTML()}`;
-}
-function historyHTML(){
-  const s = S(); if(!s.history.length) return "";
-  return `<div class="card"><h2>Past Seasons</h2><table><tr><th>Season</th><th>Champion</th><th>Your finish</th><th>Your franchise</th></tr>
-  ${s.history.map(h => `<tr><td>${h.season}</td><td>${esc(h.champion)}</td><td>${h.myRank} of 8</td><td>${h.myFranchise}</td></tr>`).join("")}</table></div>`;
-}
-function doPlayWeek(){ const r = CC.startWeek(); if(r === "live"){ TAB = "match"; } render(); }
-function doStartRefill(){ if(CC.startRefill()){ TAB = "draft"; } render(); }
-
-/* ---------- graphs ---------- */
-function viewGraphs(){
-  return `<div class="card"><h2>The Points Race</h2><p class="small">League points by week: you against the table leader.</p><canvas id="g1" width="720" height="240"></canvas></div>
-  <div class="card"><h2>Roster Power</h2><p class="small">Your lineup's average Attack, Defense and Scoring against the pod average (base stats, before bonuses).</p><canvas id="g2" width="720" height="240"></canvas></div>
-  <div class="card"><h2>Points by Spot</h2><p class="small">Your total duel points at each spot this season. This is where your matches are won and lost.</p><canvas id="g3" width="720" height="240"></canvas></div>`;
-}
-function axes(cv, maxY){
-  const c = cv.getContext("2d"), W = cv.width, H = cv.height, pad = 34;
-  c.clearRect(0, 0, W, H); c.strokeStyle = "#39415a"; c.fillStyle = "#9aa5b1"; c.font = "11px Verdana"; c.lineWidth = 1;
-  for(let i = 0; i <= 4; i++){ const y = H - pad - (H - 2 * pad) * i / 4; c.beginPath(); c.moveTo(pad, y); c.lineTo(W - 8, y); c.stroke(); c.fillText(Math.round(maxY * i / 4), 4, y + 4); }
-  return {c, W, H, pad};
-}
-function drawGraphs(){
-  const s = S();
-  const g1 = $("g1");
-  if(g1){
-    const data = s.pointsByWeek;
-    const maxY = Math.max(9, ...data.map(d => d.top));
-    const {c, W, H, pad} = axes(g1, maxY);
-    const X = i => pad + (W - pad - 14) * (data.length <= 1 ? 0 : i / (Math.max(6, data.length - 1)));
-    const Y = v => H - pad - (H - 2 * pad) * v / maxY;
-    const line = (key, color) => { c.strokeStyle = color; c.lineWidth = 2.5; c.beginPath(); data.forEach((d, i) => { const x = pad + (W - pad - 14) * (Math.max(6, 7) <= 1 ? 0 : i / 6), y = Y(d[key]); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); c.fillStyle = color; data.forEach((d, i) => { const x = pad + (W - pad - 14) * i / 6; c.beginPath(); c.arc(x, Y(d[key]), 3.5, 0, 7); c.fill(); }); };
-    if(data.length){ line("top", "#ff7a1a"); line("me", "#f2c14e"); }
-    c.fillStyle = "#f2c14e"; c.fillText("You", pad + 6, 16); c.fillStyle = "#ff7a1a"; c.fillText("Leader", pad + 50, 16);
-    c.fillStyle = "#9aa5b1"; if(!data.length) c.fillText("Play a week to start the race.", pad + 6, 34);
-  }
-  const g2 = $("g2");
-  if(g2 && s.owners.length){
-    const avg = lu => { const a = [0,0,0]; lu.forEach(p => { a[0] += p.atk; a[1] += p.def; a[2] += p.sco; }); return a.map(v => v / lu.length); };
-    const mine = avg(s.owners[0].lineup.map(CC.card));
-    const all = []; s.owners.forEach(o => all.push(...o.lineup.map(CC.card)));
-    const pod = avg(all);
-    const maxY = Math.ceil(Math.max(...mine, ...pod) * 1.2);
-    const {c, W, H, pad} = axes(g2, maxY);
-    const labels = ["ATTACK","DEFENSE","SCORING"];
-    labels.forEach((lb, i) => {
-      const gx = pad + 30 + i * ((W - pad - 60) / 3), bw = 44;
-      const bh = v => (H - 2 * pad) * v / maxY;
-      c.fillStyle = "#f2c14e"; c.fillRect(gx, H - pad - bh(mine[i]), bw, bh(mine[i]));
-      c.fillStyle = "#ff7a1a"; c.fillRect(gx + bw + 8, H - pad - bh(pod[i]), bw, bh(pod[i]));
-      c.fillStyle = "#e9edf3"; c.fillText(lb, gx, H - pad + 16);
-      c.fillText(Math.round(mine[i]), gx + 8, H - pad - bh(mine[i]) - 5);
-      c.fillText(Math.round(pod[i]), gx + bw + 16, H - pad - bh(pod[i]) - 5);
-    });
-    c.fillStyle = "#f2c14e"; c.fillText("You", pad + 6, 16); c.fillStyle = "#ff7a1a"; c.fillText("Pod average", pad + 50, 16);
-  }
-  const g3 = $("g3");
-  if(g3){
-    const vals = s.spotPF, maxY = Math.max(50, ...vals);
-    const {c, W, H, pad} = axes(g3, maxY);
-    const bw = (W - pad - 20) / 11;
-    vals.forEach((v, i) => {
-      const bh = (H - 2 * pad) * v / maxY;
-      c.fillStyle = "#f2c14e"; c.fillRect(pad + 6 + i * bw, H - pad - bh, bw - 8, bh);
-      c.fillStyle = "#e9edf3"; c.fillText(String(v), pad + 8 + i * bw, H - pad - bh - 5);
-      c.fillStyle = "#9aa5b1"; c.fillText(["OWN","MGR","COA","CAP","S1","S2","S3","S4","B1","B2","B3"][i], pad + 6 + i * bw, H - pad + 16);
-    });
-  }
-}
-
-/* ---------- admin ---------- */
-let admMsg = "", admArmReset = false, admArmWipe = false, admArmDelete = -1;
-function doAdminGrant(){
-  const id = ($("admPlayer") || {}).value, tier = ($("admTier") || {}).value;
-  const p = CC.card(id);
-  admMsg = CC.grantCard(id, tier) ? `Granted: ${p.name} (${tier.toUpperCase()}).` : `Could not grant ${p.name} (${tier.toUpperCase()}): already owned or edition full.`;
-  render();
-}
-function doAdminRandom(tier){
-  for(let i = 0; i < 30; i++){
-    const p = CC.POOL[Math.floor(Math.random() * CC.POOL.length)];
-    const c = S().coll[p.id];
-    if(tier === "super" && c && c.super) continue;
-    if(tier === "epic" && c && c.epic) continue;
-    if(CC.grantCard(p.id, tier)){ admMsg = `Granted a random ${tier.toUpperCase()}: ${p.name} (${p.team}).`; render(); return; }
-  }
-  admMsg = "No grantable card found in 30 tries.";
-  render();
-}
-function viewAdmin(){
-  const s = S();
-  const counts = {base:0, epic:0, super:0};
-  Object.values(s.coll).forEach(c => { if(c.c) counts.base++; if(c.epic) counts.epic++; if(c.super) counts.super++; });
-  const opts = CC.POOL.map(p => `<option value="${p.id}">${esc(p.name)}: ${p.team} ${p.role}</option>`).join("");
-  return `<div class="card"><h2>Owner Admin</h2>
-  <p class="small">Your testing controls. Save summary: Season ${s.season} &middot; phase ${esc(s.phase)} &middot; week ${s.week} &middot; collection base ${counts.base}, epics ${counts.epic}, supers ${counts.super} &middot; Shine ${s.shine} &middot; founder ${s.founder ? "yes" : "no"}.</p>
-  ${admMsg ? `<p class="small" style="color:var(--gold)">${esc(admMsg)}</p>` : ""}
-  <h3>Reset</h3>
-  <p class="small">Reset the league back to the franchise pick. Your collection, founder seat and admin stay.</p>
-  <div class="btnrow">${admArmReset
-    ? `<button class="btn og" onclick="CC.resetAll()">TAP AGAIN TO CONFIRM RESET</button><button class="btn alt" onclick="admArmReset=false;render()">Cancel</button>`
-    : `<button class="btn" onclick="admArmReset=true;render()">RESET MY LEAGUE</button>`}</div>
-  <h3>Grant a card (testing)</h3>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="admPlayer" style="flex:2;min-width:160px">${opts}</select>
-  <select id="admTier" style="flex:1;min-width:90px"><option value="base">Base</option><option value="epic">Epic</option><option value="super">Super</option></select>
-  <button class="btn" onclick="doAdminGrant()">GRANT</button></div>
-  <div class="btnrow"><button class="btn alt" onclick="doAdminRandom('epic')">GRANT RANDOM EPIC</button><button class="btn alt" onclick="doAdminRandom('super')">GRANT RANDOM SUPER</button></div>
-  <h3>Season tools</h3>
-  <div class="btnrow"><button class="btn alt" onclick="CC.adminSimToPlayoffs();TAB='table';render()">SIM TO PLAYOFFS</button><button class="btn alt" onclick="CC.adminFinishSeason();TAB='table';render()">FINISH SEASON</button></div>
-  <h3>Pod owners</h3>
-  <p class="small">The other accounts in this pod are house owners. Deleting one replaces them with a walk-on owner built from the weakest free agents, and their old roster returns to the free agent pool. When real player accounts arrive with the public table, deleting real member accounts ships in this same tab.</p>
-  ${s.owners.map((o, i) => i === 0 ? "" : `<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)"><span style="flex:1"><b>${esc(o.name)}</b> <span class="small">${esc(o.fr)}</span></span>${admArmDelete === i
-    ? `<button class="btn og" style="padding:4px 10px;font-size:12px" onclick="CC.deleteOwner(${i});admArmDelete=-1;admMsg='Owner deleted and replaced with a walk-on.';render()">CONFIRM DELETE</button><button class="btn alt" style="padding:4px 10px;font-size:12px" onclick="admArmDelete=-1;render()">Cancel</button>`
-    : `<button class="btn alt" style="padding:4px 10px;font-size:12px" onclick="admArmDelete=${i};render()">DELETE</button>`}</div>`).join("")}
-  <h3>Grading and value</h3>
-  <p>Cards you own earn grades by being played. Field a card in a match and it gains grade points from its own spot: +3 for winning the spot, +1 for a draw, plus +1 for every 25 duel points it scores. Grades climb from Grade 1 (Raw) to Grade 10 (Gem). A card's value in the Gallery is its tier value times its grade: a base card is worth 1 times its grade, an Epic 5 times, a Super 25 times, so a Gem Super is worth 250 collector points. Grades never change a card's stats: they are value and bragging rights only, and they stay with your collection across seasons.</p>
-  <h3>Collection</h3>
-  <p class="small">Wipe the collection, Shine and fielded reflections for a clean collecting test. The league and your seat stay.</p>
-  <div class="btnrow">${admArmWipe
-    ? `<button class="btn og" onclick="CC.adminWipeCollection();admArmWipe=false;admMsg='Collection wiped.';render()">TAP AGAIN TO CONFIRM WIPE</button><button class="btn alt" onclick="admArmWipe=false;render()">Cancel</button>`
-    : `<button class="btn" onclick="admArmWipe=true;render()">WIPE COLLECTION</button>`}</div>
-  </div>`;
-}
-
-/* ---------- league & how ---------- */
-function viewLeague(){
-  const s = S();
-  const inPod = {}; s.owners.forEach(o => inPod[o.fr] = o.name);
-  return `<div class="card"><h2>The League: 12 of 33 franchises</h2>
-  <p class="small">The league grows in waves to a cap of 33 franchises. Wave 1 is these twelve. The other 21 slots open in future waves. A franchise is a banner: your roster is what is yours.</p>
-  <div class="grid">${CC.TEAMS.map(t => `<div class="fr" style="cursor:default"><img src="img/team-${String(teamIdx(t)).padStart(2,"0")}.png" alt=""><div class="fn">${t}</div><div class="fh">${CC.HOMES[t]}${inPod[t] ? "<br>" + esc(inPod[t]) : ""}</div></div>`).join("")}</div>
-  <p class="small">Franchise slots 13 to 33: unopened. New waves bring new teams and new players into the draft pool.</p></div>`;
-}
-function viewHow(){
-  return `<div class="card"><h2>How To Play</h2>
-  <h3>1. Buy your roster</h3><p class="small">Your seat is the only product: <a href="${SEAT_LINK}" target="_blank" rel="noopener">a founder seat is $5</a>. It puts you in a draft pod with seven other owners. No card shop, no packs, no extras.</p>
-  <h3>2. The draft</h3><p class="small">Thirteen rounds, snake order, one shared pool of 132 players: every franchise's Owner, Manager, Coach, Captain, four Starters and three Bench. A player drafted in your pod is gone from that pod. You draft eleven for your lineup plus two reserves.</p>
-  <h3>3. The duel</h3><p class="small">Your match plays card by card. At each spot, Owner down to Bench 3, their card shows first, then you place one of your remaining cards against it. A player scores: <b>Scoring + Attack - the opponent's Defense</b> (never below zero). Higher score takes the spot. Most spots takes the match. Placement is the strategy: hold your type counters for the spots where they bite. Pure stats: no dice, no luck, the same placements always give the same result. Auto-place and sim are there when you want the week played for you.</p>
-  <h3>4. Types</h3><p class="small">Five types in a wheel: BRUISER beats TRICKSTER beats WALL beats SNIPER beats SHOWMAN beats BRUISER. Beating your opposite number's type is worth +10 Attack in that duel.</p>
-  <h3>5. Fair by design</h3><p class="small">Every card at the same spot is built on the same stat budget: Captains 240, Starters 215, Bench 185, staff lower with team-wide abilities instead. Money buys options, never power. Staff cards bend the whole team: a Coach can add Attack to everyone, an Owner can supercharge the Captain. Four or more players from one franchise in your eleven earn chemistry, +2 to every stat, and your own franchise's players get +3 to their best stat. Team effects switch on as cards are played: a staff bonus counts only from the spot where that staff card is placed, and chemistry needs four same-team cards actually played, so in a placement match, when you play your staff is a real decision.</p>
-  <h3>6. The season</h3><p class="small">Seven weeks, everyone plays everyone in the pod, then semifinals and a final for the top four. One free agent claim a week. Your record lands on the one public table with every other owner.</p>
-  <h3>7. Dynasty: your cards are yours</h3><p class="small">There is no redraft. The roster you build stays yours across seasons. A card leaves only three ways. Trade: like for like, same role, from MY ROSTER; the other owner accepts when your card out-duels theirs head to head, ties included. Release: cut a card from MY ROSTER any time in the season to open a spot. Retirement: every card carries a production rate, its points scored minus points conceded at its spots, judged over its last two seasons. It has to produce in both seasons, play at least 3 matches across them, and finish below 0% over that window; then it retires at rollover, its spot opens, and it leaves the pod pool (your Gallery copy stays yours as a collectible). One bad season never retires anyone. At rollover the league holds a short refill draft, worst record first, snake order, and owners draft only their open spots back to 13. If the pool ever runs thin, retired cards can come out of retirement to fill the league.</p>
-  <h3>7. Collecting: reflections, epics and supers</h3><p class="small">Every match you play can drop a card into your Gallery: wins drop 35% of the time, draws 30%, losses 25%. Most drops are base copies. About one in five drops is an EPIC REFLECTION: the same player with his Attack and Scoring mirrored, the same stat total in a new shape. About one in thirty is a SUPER REFLECTION: mirrored, with a stronger ability (Ability+), numbered from an edition of 25. Duplicates melt into Shine. Reflections are earned by playing, never sold: money buys your seat, never power. To play one, open MY ROSTER and use the Version buttons (BASE / EPIC / SUPER) on his row, in the eleven or in the reserves; the drop card itself also carries a FIELD button when he is on your roster. A reflection only plays for a player who is on your roster: if another owner holds him, or he is a free agent you have not claimed, the reflection waits in your Gallery. Completing all eleven base cards of a team pays +50 collector points.</p></div>`;
-}
-
-/* ---------- boot ---------- */
-if(typeof document !== "undefined"){
-  CC.load();
-  const s0 = S();
-  TAB = s0.phase === "setup" ? "start" : s0.phase === "draft" ? "draft" : "table";
-  render();
-}
-
 </script>
 </body>
 </html>
