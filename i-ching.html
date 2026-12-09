@@ -60,6 +60,7 @@
   .empty { text-align: center; color: #7d838c; font-style: italic; padding: 18px 0; }
   .note { font-size: 13px; color: #7d838c; line-height: 1.5; margin-top: 12px; }
   .rel { background: #1d2025; border: 1px solid #3c4148; border-radius: 10px; padding: 12px; margin-top: 10px; }
+  .micon { width: 46px; height: 46px; border-radius: 10px; display: block; margin: 0 auto 6px; }
   .masthead { width: 100%; border-radius: 12px; border: 1px solid #3c4148; display: block; margin-bottom: 10px; }
 </style>
 </head>
@@ -86,9 +87,9 @@
       <input type="text" id="q" placeholder="What should I know about...">
       <label>Casting method</label>
       <div class="methods">
-        <div class="method on" data-m="coins"><b>Three Coins</b><span>the classic cast</span></div>
-        <div class="method" data-m="yarrow"><b>Yarrow Stalks</b><span>the old odds</span></div>
-        <div class="method" data-m="dice"><b>Quick Dice</b><span>two dice a line</span></div>
+        <div class="method on" data-m="coins"><img class="micon" src="icon-coins.webp" alt=""><b>Three Coins</b><span>the classic cast</span></div>
+        <div class="method" data-m="yarrow"><img class="micon" src="icon-yarrow.webp" alt=""><b>Yarrow Stalks</b><span>the old odds</span></div>
+        <div class="method" data-m="dice"><img class="micon" src="icon-dice.webp" alt=""><b>Quick Dice</b><span>two dice a line</span></div>
       </div>
       <button class="go" id="btnCast">CAST THE LINES</button>
       <div class="caststage">
@@ -352,6 +353,36 @@ function readingHTML(h, vals, showChanges) {
   s += '<h3>A Word from the Hebrew Books</h3><p class="verse">&ldquo;' + h[6] + '&rdquo;<span class="ref">' + h[7] + "</span></p></div>";
   return s;
 }
+
+/* ---- the Sun's House: real astronomy (Sun longitude, sidereal time, Ascendant, Equal Houses) ---- */
+const SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+const HOUSES = [
+  ["The Self","body, appearance, how you meet the world"], ["Money","possessions, earnings, what you value"],
+  ["The Mind","communication, siblings, short journeys"], ["The Home","family, roots, the private life"],
+  ["Pleasure","creativity, children, romance, games of chance"], ["Work and Health","daily labor, service, the body kept"],
+  ["The Partner","marriage, contracts, open rivals"], ["The Depths","shared money, debt, death, hidden things"],
+  ["The Far Country","travel, philosophy, faith, higher learning"], ["The Standing","career, reputation, public honor"],
+  ["The Company","friends, groups, hopes and wishes"], ["The Hidden","dreams, isolation, what works unseen"]];
+let skyLoc = { lat: 44.94, lon: -123.04, label: "the Salem, Oregon sky" };
+if (navigator.permissions && navigator.geolocation) {
+  navigator.permissions.query({ name: "geolocation" }).then(st => {
+    if (st.state === "granted") navigator.geolocation.getCurrentPosition(p => { skyLoc = { lat: p.coords.latitude, lon: p.coords.longitude, label: "your sky" }; }, () => {}, { timeout: 4000 });
+  }).catch(() => {});
+}
+const norm360 = d => ((d % 360) + 360) % 360;
+function sunStamp(when) {
+  const jd = when.getTime() / 86400000 + 2440587.5, n = jd - 2451545.0;
+  const L = norm360(280.460 + 0.9856474 * n), g = norm360(357.528 + 0.9856003 * n) * Math.PI / 180;
+  const lam = norm360(L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g));
+  let gmst = (18.697374558 + 24.06570982441908 * n) % 24; if (gmst < 0) gmst += 24;
+  const lst = norm360((gmst + skyLoc.lon / 15) * 15), eps = 23.439 * Math.PI / 180, ramc = lst * Math.PI / 180, phi = skyLoc.lat * Math.PI / 180;
+  const asc = norm360(Math.atan2(Math.cos(ramc), -(Math.sin(ramc) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps))) * 180 / Math.PI);
+  const house = Math.floor(norm360(lam - asc) / 30) + 1;
+  const sign = SIGNS[Math.floor(lam / 30)], deg = Math.floor(lam % 30);
+  const ord = ["1st","2nd","3rd","4th","5th","6th","7th","8th","9th","10th","11th","12th"][house - 1];
+  return { house: house, short: ord + " House \u00b7 " + sign + " " + deg + "\u00b0",
+    html: '<div class="rel"><h3 style="margin-top:0">The Sun\u2019s House at This Cast</h3><p>&#9728; <b>' + ord + " House, " + HOUSES[house - 1][0] + "</b>: " + HOUSES[house - 1][1] + ". The Sun stands in " + sign + " at " + deg + " degrees. Equal Houses counted from the Ascendant, for " + skyLoc.label + ".</p></div>" };
+}
 let casting = false;
 $("btnCast").addEventListener("click", () => {
   if (casting) return; casting = true;
@@ -362,11 +393,12 @@ $("btnCast").addEventListener("click", () => {
     if (i >= 6) {
       const h = hexFromLines(vals);
       $("toss").textContent = "The cast is complete.";
-      $("reading").innerHTML = readingHTML(h, vals, true);
+      const stamp = sunStamp(new Date());
+      $("reading").innerHTML = readingHTML(h, vals, true) + stamp.html;
       const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
-      book.unshift({ q: $("q").value.trim(), m: method, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], t: Date.now() });
+      book.unshift({ q: $("q").value.trim(), m: method, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], sun: stamp.short, t: Date.now() });
       localStorage.setItem("iching_book", JSON.stringify(book.slice(0, 100)));
-      lastCast = { method: method, lines: vals.join(""), hex: h[0], rel: hexFromLines(relate(vals))[0], path: Math.ceil(h[0] / 2) };
+      lastCast = { method: method, lines: vals.join(""), hex: h[0], rel: hexFromLines(relate(vals))[0], path: Math.ceil(h[0] / 2), sun: stamp.short };
       if (BRAIN) { $("postPanel").style.display = "block"; $("postStatus").textContent = ""; }
       casting = false; $("btnCast").disabled = false;
       return;
@@ -418,7 +450,7 @@ $("btnPost").addEventListener("click", () => {
   if (!lastCast) return;
   localStorage.setItem("iching_name", name);
   $("btnPost").disabled = true; $("postStatus").textContent = "Posting to the Ledger...";
-  brainPost({ action: "cast", name: name, method: lastCast.method, lines: lastCast.lines, hex: lastCast.hex, rel: lastCast.rel, path: lastCast.path, question: $("q").value.trim(), shareQ: $("shareQ").checked })
+  brainPost({ action: "cast", name: name, method: lastCast.method, lines: lastCast.lines, hex: lastCast.hex, rel: lastCast.rel, path: lastCast.path, sun: lastCast.sun || "", question: $("q").value.trim(), shareQ: $("shareQ").checked })
     .then(res => {
       if (!res.ok) throw new Error(res.error || "post failed");
       const ft = $("ftext").value.trim();
@@ -464,7 +496,7 @@ function renderWall(name) {
     s += w.casts.map(c => {
       const f = fByCast[c.id];
       let h = '<div class="book-item"><b>' + c.hex + ". " + esc(hexName(c.hex)) + "</b>" + (c.rel && c.rel !== c.hex ? " &rarr; becomes " + c.rel + ". " + esc(hexName(c.rel)) : "") +
-        '<div class="d">' + esc(String(c.time).slice(0, 10)) + " &middot; " + esc(c.method) + " &middot; Path " + c.path + "</div>" +
+        '<div class="d">' + esc(String(c.time).slice(0, 10)) + " &middot; " + esc(c.method) + " &middot; Path " + c.path + (c.sun ? " &middot; &#9728; " + esc(c.sun) : "") + "</div>" +
         (c.question && c.question !== "PRIVATE" ? '<div class="q">&ldquo;' + esc(c.question) + '&rdquo;</div>' : "");
       if (f) {
         h += '<div style="margin-top:4px">&ldquo;' + esc(f.text) + '&rdquo; <span class="d">due ' + esc(f.due) + " &middot; confidence " + f.conf + " &middot; <b>" + STATUS_TXT[f.status] + "</b></span>";
@@ -504,7 +536,7 @@ function renderBook() {
   $("bookList").innerHTML = book.map(b => '<div class="book-item"><b>' + b.n + ". " + b.name + "</b>" +
     (b.ch ? ' &rarr; becomes ' + b.rel : "") +
     (b.q ? '<div class="q">&ldquo;' + b.q.replace(/</g, "&lt;") + '&rdquo;</div>' : "") +
-    '<div class="d">' + new Date(b.t).toLocaleString() + " &middot; " + b.m + (b.ch ? " &middot; " + b.ch + " changing line" + (b.ch > 1 ? "s" : "") : " &middot; no changing lines") + "</div></div>").join("");
+    '<div class="d">' + new Date(b.t).toLocaleString() + " &middot; " + b.m + (b.sun ? " &middot; &#9728; Sun in the " + b.sun : "") + (b.ch ? " &middot; " + b.ch + " changing line" + (b.ch > 1 ? "s" : "") : " &middot; no changing lines") + "</div></div>").join("");
 }
 </script>
 </body>
