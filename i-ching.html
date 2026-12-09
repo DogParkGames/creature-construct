@@ -57,6 +57,16 @@
   .book-item b { color: #f2f3f5; }
   .book-item .q { font-style: italic; color: #9aa1a9; font-size: 14px; }
   .book-item .d { font-size: 12.5px; color: #7d838c; }
+.feats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+.featchip { border: 1px solid #3c4148; border-radius: 10px; padding: 8px 10px; background: #17191d; }
+.featchip b { font-size: 14.5px; }
+.featchip .fm { color: #c9a44a; font-size: 12.5px; }
+.featchip .fd { font-size: 12.5px; color: #7d838c; margin-top: 2px; }
+.featchip.won { border-color: #c9a44a; }
+.featchip.won b { color: #c9a44a; }
+.featchip.won .fd { color: #9aa1a9; }
+.featpop { border: 1px solid #c9a44a; border-radius: 10px; padding: 10px 12px; margin-top: 12px; text-align: center; background: #1d2025; }
+.wchip { display: inline-block; border: 1px solid #c9a44a; color: #c9a44a; border-radius: 999px; padding: 2px 9px; font-size: 12.5px; margin: 2px; }
   .empty { text-align: center; color: #7d838c; font-style: italic; padding: 18px 0; }
   .note { font-size: 13px; color: #7d838c; line-height: 1.5; margin-top: 12px; }
   .rel { background: #1d2025; border: 1px solid #3c4148; border-radius: 10px; padding: 12px; margin-top: 10px; }
@@ -151,6 +161,7 @@
 
   <div id="viewBook" style="display:none">
     <div class="panel">
+      <div id="featPanel"></div>
       <div id="bookList"></div>
       <p class="note">The Book of Casts lives on this device. Every cast is written down with its question, its method, and what it became.</p>
       <div style="text-align:center;margin-top:12px"><button class="tab" id="btnBookReset">Reset the Book of Casts</button>
@@ -457,8 +468,15 @@ $("btnCast").addEventListener("click", () => {
       $("reading").innerHTML = readingHTML(h, vals, true) +
         (openCast ? '<div class="panel" style="margin-top:12px"><h3>Open Cast</h3><p>No question was asked. This reading is for the moment itself, and its Sun stamp is its name.</p></div>' : "") + stamp.html;
       const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
+      const featsBefore = earnedFeatIds(book);
       book.unshift({ q: $("q").value.trim(), m: method, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], sun: stamp.short, t: Date.now() });
       localStorage.setItem("iching_book", JSON.stringify(book.slice(0, 100)));
+      const newFeats = earnedFeatIds(book).filter(id => !featsBefore.includes(id));
+      if (newFeats.length) {
+        $("reading").innerHTML += '<div class="featpop"><b>New feat' + (newFeats.length > 1 ? "s" : "") + ' earned:</b> ' +
+          newFeats.map(id => { const f = FEATS.find(x => x.id === id); return f.name + " (+" + f.marks + " Marks)"; }).join(" &middot; ") +
+          '<div style="font-size:12.5px;color:#9aa1a9;margin-top:2px">Your feats and Marks are kept in the Book of Casts.</div></div>';
+      }
       lastCast = { method: method, lines: vals.join(""), hex: h[0], rel: hexFromLines(relate(vals))[0], path: Math.ceil(h[0] / 2), sun: stamp.short, open: openCast };
       if (BRAIN) { $("postPanel").style.display = "block"; $("postStatus").textContent = ""; }
       casting = false; $("btnCast").disabled = false;
@@ -577,7 +595,7 @@ function renderWalls() {
     if (!res.ok || !res.standings.length) { $("wallsList").innerHTML = '<div class="empty">No casters yet. Post the first cast and the first wall is yours.</div>'; return; }
     $("wallsList").innerHTML = res.standings.map(s => '<div class="book-item" style="cursor:pointer" data-wall="' + esc(s.name) + '"><b>' + esc(s.name) + "</b> &middot; " + esc(s.rank) +
       (s.measure != null ? " &middot; Measure " + s.measure : " &middot; " + s.resolved + " of 5 resolved") +
-      '<div class="d">' + s.casts + " casts &middot; " + s.resolved + " forecasts resolved</div></div>").join("");
+      '<div class="d">' + s.casts + " casts &middot; " + s.resolved + " forecasts resolved" + (s.marks ? " &middot; " + s.marks + " Marks" : "") + "</div></div>").join("");
     document.querySelectorAll("[data-wall]").forEach(el => el.addEventListener("click", () => renderWall(el.dataset.wall)));
   }).catch(() => { $("wallsList").innerHTML = '<div class="empty">The Ledger did not answer. Try again in a moment.</div>'; });
 }
@@ -591,7 +609,8 @@ function renderWall(name) {
       '<p style="text-align:center;color:#9aa1a9">' + esc(w.rank) + (w.measure != null ? " &middot; Seer's Measure " + w.measure : " &middot; Unproven (" + w.resolved + " of 5 resolved)") + "</p>" +
       '<p style="text-align:center;font-size:14px;color:#9aa1a9">' + w.casts.length + " casts &middot; " + w.resolved + " resolved &middot; " + w.pathsWalked + " paths walked" +
       (w.topHex ? " &middot; most-cast: " + w.topHex + ". " + esc(hexName(w.topHex)) : "") + "</p>" +
-      '<p style="text-align:center;font-size:13.5px;color:#7d838c">By method: ' + ["coins", "yarrow", "dice"].map(m => m + " " + (w.byMethod[m].measure != null ? w.byMethod[m].measure : "(" + w.byMethod[m].resolved + " resolved)")).join(" &middot; ") + "</p>";
+      '<p style="text-align:center;font-size:13.5px;color:#7d838c">By method: ' + ["coins", "yarrow", "dice"].map(m => m + " " + (w.byMethod[m].measure != null ? w.byMethod[m].measure : "(" + w.byMethod[m].resolved + " resolved)")).join(" &middot; ") + "</p>" +
+      (w.feats && w.feats.length ? '<p style="text-align:center">' + w.feats.map(id => { const f = FEATS.find(x => x.id === id); return f ? '<span class="wchip">' + f.name + " +" + f.marks + "</span>" : ""; }).join("") + "</p>" : "");
     if (mine) {
       s += '<div style="text-align:center;margin:10px 0"><button class="tab" id="btnReset">Testing: reset my wall</button>' +
         '<div class="d" style="font-size:12.5px;color:#7d838c;margin-top:4px">Testing only. Draws a line on your wall: casts before it stop counting, the ledger keeps them, and the reset itself is recorded. Only your casts are touched. It also clears the Book of Casts on this device.</div></div>';
@@ -635,8 +654,61 @@ function renderWall(name) {
     if ($("wallView").scrollIntoView) $("wallView").scrollIntoView({ behavior: "smooth" });
   }).catch(() => { $("wallView").innerHTML = '<div class="empty">The Ledger did not answer.</div>'; });
 }
+/* ---- Feats: the challenges, and Marks, the rewards ---- */
+const FEATS = [
+  { id: "first", name: "First Page", marks: 5, desc: "Make your first cast", scope: "cast" },
+  { id: "roads", name: "Three Roads", marks: 10, desc: "Cast with coins, yarrow, and dice", scope: "cast" },
+  { id: "open", name: "Open Hand", marks: 5, desc: "Make an open cast, no question asked", scope: "cast" },
+  { id: "sun4", name: "Sun Walker", marks: 10, desc: "Casts stamped in 4 different Sun houses", scope: "cast" },
+  { id: "sun12", name: "Twelve Houses", marks: 30, desc: "Casts stamped in all 12 Sun houses", scope: "cast" },
+  { id: "stir", name: "Stirring", marks: 10, desc: "A cast with 3 or more moving lines", scope: "cast" },
+  { id: "great", name: "The Great Change", marks: 25, desc: "All six lines moving in one cast", scope: "cast" },
+  { id: "pure", name: "Heaven and Earth", marks: 15, desc: "Cast Qian (1) or Kun (2)", scope: "cast" },
+  { id: "book10", name: "The Long Book", marks: 10, desc: "10 casts in the Book", scope: "cast" },
+  { id: "book25", name: "The Full Shelf", marks: 20, desc: "25 casts in the Book", scope: "cast" },
+  { id: "book50", name: "The Archivist", marks: 30, desc: "50 casts in the Book", scope: "cast" },
+  { id: "faces32", name: "Many Faces", marks: 25, desc: "Cast 32 different hexagrams", scope: "cast" },
+  { id: "faces64", name: "Every Face", marks: 50, desc: "Cast all 64 hexagrams", scope: "cast" },
+  { id: "streak3", name: "Three Mornings", marks: 10, desc: "Cast 3 days running", scope: "cast" },
+  { id: "streak7", name: "Seven Mornings", marks: 25, desc: "Cast 7 days running", scope: "cast" },
+  { id: "fc", name: "Forecaster", marks: 10, desc: "Post a forecast on a cast", scope: "ledger" },
+  { id: "rec", name: "On the Record", marks: 10, desc: "Resolve a forecast when its day comes", scope: "ledger" },
+  { id: "called", name: "Called It", marks: 20, desc: "A forecast comes true in full", scope: "ledger" }
+];
+function dayStr(t) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function longestStreak(days) {
+  const u = [...new Set(days)].sort(); let best = 0, run = 0, prev = null;
+  u.forEach(dy => { run = (prev && (new Date(dy) - new Date(prev)) === 86400000) ? run + 1 : 1; if (run > best) best = run; prev = dy; });
+  return best;
+}
+function featProgress(book) {
+  const E = book.map(b => ({ m: b.m, n: b.n, ch: b.ch, open: !b.q, house: parseInt((String(b.sun || "").match(/^(\d+)/) || [])[1] || "0", 10), day: dayStr(b.t) }));
+  const methods = new Set(E.map(e => e.m)), houses = new Set(E.map(e => e.house).filter(x => x > 0)), faces = new Set(E.map(e => e.n));
+  return {
+    first: { n: E.length, goal: 1 }, roads: { n: methods.size, goal: 3 }, open: { n: E.filter(e => e.open).length, goal: 1 },
+    sun4: { n: houses.size, goal: 4 }, sun12: { n: houses.size, goal: 12 },
+    stir: { n: E.filter(e => e.ch >= 3).length, goal: 1 }, great: { n: E.filter(e => e.ch === 6).length, goal: 1 },
+    pure: { n: E.filter(e => e.n === 1 || e.n === 2).length, goal: 1 },
+    book10: { n: E.length, goal: 10 }, book25: { n: E.length, goal: 25 }, book50: { n: E.length, goal: 50 },
+    faces32: { n: faces.size, goal: 32 }, faces64: { n: faces.size, goal: 64 },
+    streak3: { n: longestStreak(E.map(e => e.day)), goal: 3 }, streak7: { n: longestStreak(E.map(e => e.day)), goal: 7 }
+  };
+}
+function earnedFeatIds(book) { const P = featProgress(book); return FEATS.filter(f => f.scope === "cast" && P[f.id] && P[f.id].n >= P[f.id].goal).map(f => f.id); }
+function renderFeats(book) {
+  const P = featProgress(book);
+  const earned = earnedFeatIds(book);
+  const marks = FEATS.filter(f => earned.includes(f.id)).reduce((a, f) => a + f.marks, 0);
+  $("featPanel").innerHTML = "<h3 style='margin-top:2px'>Your Feats</h3>" +
+    "<p style='color:#9aa1a9;font-size:14px;margin:2px 0 0'>Challenges for casters, and Marks for meeting them. <b style='color:#c9a44a'>" + marks + " Marks</b> earned on this device. Forecast feats (Forecaster, On the Record, Called It) are kept on your wall in the Ledger.</p>" +
+    '<div class="feats">' + FEATS.filter(f => f.scope === "cast").map(f => {
+      const p = P[f.id], done = p.n >= p.goal;
+      return '<div class="featchip' + (done ? " won" : "") + '"><b>' + f.name + '</b> <span class="fm">+' + f.marks + '</span><div class="fd">' + (done ? "Earned." : f.desc + " (" + p.n + " of " + p.goal + ")") + "</div></div>";
+    }).join("") + "</div>";
+}
 function renderBook() {
   const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
+  renderFeats(book);
   if (!book.length) { $("bookList").innerHTML = '<div class="empty">No casts yet. The book is waiting for its first page.</div>'; return; }
   $("bookList").innerHTML = book.map(b => '<div class="book-item"><b>' + b.n + ". " + b.name + "</b>" +
     (b.ch ? ' &rarr; becomes ' + b.rel : "") +
