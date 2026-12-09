@@ -81,10 +81,18 @@
 
   <div id="viewCast">
     <div class="panel">
-      <label for="cname">Your @name (required for the Ledger; your wall carries it)</label>
-      <input type="text" id="cname" placeholder="@YourName">
-      <label for="cemail">Your email (required for the Ledger; binds the @name to you and is never shown on walls)</label>
-      <input type="email" id="cemail" placeholder="you@example.com">
+      <div id="regBlock">
+        <label for="cname">Register your @name (one time; your wall carries it)</label>
+        <input type="text" id="cname" placeholder="@YourName">
+        <label for="cemail">Your email (one time only, to register the @name; never shown on walls, never asked again)</label>
+        <input type="email" id="cemail" placeholder="you@example.com">
+        <button class="go" id="btnRegister" style="margin-top:10px">REGISTER @NAME</button>
+        <div class="toss" id="regStatus"></div>
+      </div>
+      <div id="regDone" style="display:none">
+        <p style="font-size:15px;margin:2px 0 8px">Casting as <b id="regName"></b> <span style="color:#7d838c;font-size:13px">(registered on this device)</span></p>
+        <button class="tab" id="btnUnreg">Use a different @name</button>
+      </div>
       <label for="q">Your question (kept with the cast)</label>
       <input type="text" id="q" placeholder="What should I know about...">
       <label>Casting method</label>
@@ -442,35 +450,58 @@ document.querySelectorAll(".cell").forEach(c => c.addEventListener("click", () =
 const BRAIN = "https://script.google.com/macros/s/AKfycbxrBygLt-fQBSTT3DGFGJYbolGZbRM6sL1AZR8GC9iJPp-KnRdfYs-YieG9o9DtkCDIeg/exec";
 let lastCast = null;
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-function casterId() {
+function formName() {
   let n = ($("cname").value || "").trim().replace(/\s+/g, "");
   if (n && n[0] !== "@") n = "@" + n;
-  return { name: n, email: ($("cemail").value || "").trim().toLowerCase() };
+  return n;
+}
+function casterId() {
+  return { name: localStorage.getItem("iching_name") || "", token: localStorage.getItem("iching_token") || "" };
+}
+function paintReg() {
+  const id = casterId(), reg = !!(id.name && id.token);
+  $("regBlock").style.display = reg ? "none" : "block";
+  $("regDone").style.display = reg ? "block" : "none";
+  if (reg) $("regName").textContent = id.name;
 }
 $("cname").value = localStorage.getItem("iching_name") || "";
-$("cemail").value = localStorage.getItem("iching_email") || "";
-$("cname").addEventListener("change", () => { const id = casterId(); $("cname").value = id.name; localStorage.setItem("iching_name", id.name); });
-$("cemail").addEventListener("change", () => localStorage.setItem("iching_email", casterId().email));
+$("btnRegister").addEventListener("click", () => {
+  const name = formName(), email = ($("cemail").value || "").trim().toLowerCase();
+  if (!/^@.{2,30}$/.test(name)) { $("regStatus").textContent = "Pick a @name of at least 3 characters."; return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $("regStatus").textContent = "The registration needs a valid email, this one time."; return; }
+  $("btnRegister").disabled = true; $("regStatus").textContent = "Registering...";
+  brainPost({ action: "register", name: name, email: email }).then(res => {
+    $("btnRegister").disabled = false;
+    if (!res.ok || !res.token) { $("regStatus").textContent = "The Ledger refused: " + (res.error || "unknown"); return; }
+    localStorage.setItem("iching_name", name);
+    localStorage.setItem("iching_token", res.token);
+    localStorage.removeItem("iching_email");
+    $("cemail").value = "";
+    paintReg();
+  }).catch(() => { $("btnRegister").disabled = false; $("regStatus").textContent = "The Ledger did not answer. Try again in a moment."; });
+});
+$("btnUnreg").addEventListener("click", () => {
+  localStorage.removeItem("iching_name"); localStorage.removeItem("iching_token");
+  $("cname").value = ""; paintReg();
+});
+paintReg();
 (function () { const d = new Date(Date.now() + 86400000); $("fdue").min = d.toISOString().slice(0, 10); })();
 function brainPost(obj) {
   return fetch(BRAIN, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(obj) }).then(r => r.json());
 }
 $("btnPost").addEventListener("click", () => {
   const id = casterId();
-  if (!/^@.{2,30}$/.test(id.name)) { $("postStatus").textContent = "The Ledger needs your @name first (at least 3 characters, starting with @)."; return; }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(id.email)) { $("postStatus").textContent = "The Ledger needs your email first. It binds the @name to you and is never shown on walls."; return; }
+  if (!id.name || !id.token) { $("postStatus").textContent = "Register your @name first (one time, at the top). Then this cast can be posted."; return; }
   if (!lastCast) return;
-  $("cname").value = id.name;
-  localStorage.setItem("iching_name", id.name); localStorage.setItem("iching_email", id.email);
-  const name = id.name, email = id.email;
+  const name = id.name, token = id.token;
   $("btnPost").disabled = true; $("postStatus").textContent = "Posting to the Ledger...";
-  brainPost({ action: "cast", name: name, email: email, method: lastCast.method, lines: lastCast.lines, hex: lastCast.hex, rel: lastCast.rel, path: lastCast.path, sun: lastCast.sun || "", question: lastCast.open ? "OPEN CAST" : $("q").value.trim(), shareQ: lastCast.open ? true : $("shareQ").checked })
+  brainPost({ action: "cast", name: name, token: token, method: lastCast.method, lines: lastCast.lines, hex: lastCast.hex, rel: lastCast.rel, path: lastCast.path, sun: lastCast.sun || "", question: lastCast.open ? "OPEN CAST" : $("q").value.trim(), shareQ: lastCast.open ? true : $("shareQ").checked })
     .then(res => {
       if (!res.ok) { $("postStatus").textContent = "The Ledger refused the cast: " + (res.error || "unknown"); $("btnPost").disabled = false; return null; }
       const ft = $("ftext").value.trim();
       if (!ft) { $("postStatus").textContent = "Cast posted to your wall."; $("btnPost").disabled = false; return null; }
       if (!$("fdue").value) { $("postStatus").textContent = "Cast posted. The forecast needs a due date, so it was not locked."; $("btnPost").disabled = false; return null; }
-      return brainPost({ action: "forecast", name: name, email: email, castId: res.id, text: ft, due: $("fdue").value, conf: Number($("fconf").value) })
+      return brainPost({ action: "forecast", name: name, token: token, castId: res.id, text: ft, due: $("fdue").value, conf: Number($("fconf").value) })
         .then(r2 => {
           $("postStatus").textContent = r2.ok ? "Cast posted and forecast locked. It is on your wall now, unchangeable." : "Cast posted. Forecast refused: " + (r2.error || "unknown");
           $("btnPost").disabled = false;
@@ -527,7 +558,7 @@ function renderWall(name) {
     if (rb) rb.addEventListener("click", () => {
       if (rb.dataset.armed) {
         rb.textContent = "Resetting...";
-        brainPost({ action: "reset", name: w.name, email: casterId().email }).then(r => { if (r && !r.ok) throw new Error(r.error || ""); }).then(() => {
+        brainPost({ action: "reset", name: w.name, token: casterId().token }).then(r => { if (r && !r.ok) throw new Error(r.error || ""); }).then(() => {
           localStorage.removeItem("iching_book");
           renderWalls();
         }).catch(() => { rb.textContent = "The Ledger did not answer."; });
@@ -538,7 +569,7 @@ function renderWall(name) {
     });
     document.querySelectorAll("[data-resolve]").forEach(b => b.addEventListener("click", () => {
       b.textContent = "...";
-      brainPost({ action: "resolve", name: w.name, email: casterId().email, forecastId: b.dataset.resolve, outcome: b.dataset.outcome })
+      brainPost({ action: "resolve", name: w.name, token: casterId().token, forecastId: b.dataset.resolve, outcome: b.dataset.outcome })
         .then(() => renderWall(w.name)).catch(() => renderWall(w.name));
     }));
     if ($("wallView").scrollIntoView) $("wallView").scrollIntoView({ behavior: "smooth" });
