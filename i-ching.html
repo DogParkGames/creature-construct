@@ -363,12 +363,36 @@ function readingHTML(h, vals, showChanges) {
     " (" + (h[0] % 2 === 1 ? h[2] + " and " + mate[2] : mate[2] + " and " + h[2]) + ") stand as one pair in the King Wen order, two faces of one situation. " +
     "This game's key sets pair " + pair + " on <b>Path " + pair + ": " + path[0] + "</b>, " + path[1] + ".</p>";
   if (vals) {
-    const tree = vals.map((v, i) => SEF6[i] + ((v === 7 || v === 9) ? " lit" : " in shadow") + ((v === 6 || v === 9) ? " and moving" : "")).join("; ");
-    s += "<p><b>Your lines on the Tree</b>, rising from the foundation: " + tree + ".</p>";
+    s += "<p><b>Your lines on the Tree</b>, rising from the foundation:</p>" + treeSVG(vals);
   }
   s += "<h3>The Hebrew Gate</h3>" + gateHTML(h);
   s += '<h3>A Word from the Hebrew Books</h3><p class="verse">&ldquo;' + h[6] + '&rdquo;<span class="ref">' + h[7] + "</span></p></div>";
   return s;
+}
+
+
+/* The Tree of Life as a graph: the six cast lines on the six sefirot of the Small Face. */
+function treeSVG(vals) {
+  const P = { Keter: [200, 34], Chokhmah: [318, 92], Binah: [82, 92], Chesed: [318, 196], Gevurah: [82, 196], Tiferet: [200, 248], Netzach: [318, 338], Hod: [82, 338], Yesod: [200, 392], Malkhut: [200, 452] };
+  const PATHS = [["Keter","Chokhmah"],["Keter","Binah"],["Keter","Tiferet"],["Chokhmah","Binah"],["Chokhmah","Tiferet"],["Chokhmah","Chesed"],["Binah","Tiferet"],["Binah","Gevurah"],["Chesed","Gevurah"],["Chesed","Tiferet"],["Chesed","Netzach"],["Gevurah","Tiferet"],["Gevurah","Hod"],["Tiferet","Netzach"],["Tiferet","Hod"],["Tiferet","Yesod"],["Netzach","Hod"],["Netzach","Yesod"],["Netzach","Malkhut"],["Hod","Yesod"],["Hod","Malkhut"],["Yesod","Malkhut"]];
+  const sixNames = { Yesod: 1, Hod: 2, Netzach: 3, Tiferet: 4, Gevurah: 5, Chesed: 6 };
+  let g = '<svg viewBox="0 0 400 486" style="width:100%;max-width:330px;display:block;margin:8px auto" role="img" aria-label="Tree of Life graph of the cast lines">';
+  PATHS.forEach(p => { const a = P[p[0]], b = P[p[1]]; g += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#3c4148" stroke-width="1.5"/>'; });
+  Object.keys(P).forEach(k => {
+    if (sixNames[k]) return;
+    const pt = P[k];
+    g += '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="15" fill="#101215" stroke="#3c4148"/><text x="' + pt[0] + '" y="' + (pt[1] + 3) + '" text-anchor="middle" font-size="8" fill="#7d838c">' + k + '</text>';
+  });
+  Object.keys(sixNames).forEach(k => {
+    const i = sixNames[k] - 1, pt = P[k], v = vals[i], lit = (v === 7 || v === 9), moving = (v === 6 || v === 9);
+    if (moving) g += '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="26" fill="none" stroke="#d4694f" stroke-width="1.6" stroke-dasharray="4 3"/>';
+    g += '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="20" fill="' + (lit ? '#c9a44a' : '#17191d') + '" stroke="' + (lit ? '#c9a44a' : '#9aa1a9') + '" stroke-width="1.6"/>';
+    g += '<text x="' + pt[0] + '" y="' + (pt[1] + 3) + '" text-anchor="middle" font-size="8.5" font-weight="bold" fill="' + (lit ? '#17191d' : '#e6e8ea') + '">' + k + '</text>';
+    g += '<text x="' + pt[0] + '" y="' + (pt[1] + 35) + '" text-anchor="middle" font-size="8" fill="#7d838c">line ' + (i + 1) + '</text>';
+  });
+  g += '</svg>';
+  g += '<p style="text-align:center;font-size:12.5px;color:#9aa1a9;margin:2px 0 0">Gold: yang, lit. Dark: yin, in shadow. Red dashed ring: the line is moving.</p>';
+  return g;
 }
 
 /* ---- the Sun's House: real astronomy (Sun longitude, sidereal time, Ascendant, Equal Houses) ---- */
