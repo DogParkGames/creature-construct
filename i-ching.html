@@ -153,6 +153,8 @@
     <div class="panel">
       <div id="bookList"></div>
       <p class="note">The Book of Casts lives on this device. Every cast is written down with its question, its method, and what it became.</p>
+      <div style="text-align:center;margin-top:12px"><button class="tab" id="btnBookReset">Reset the Book of Casts</button>
+      <div style="font-size:12.5px;color:#7d838c;margin-top:4px">Clears every cast saved on this device. It does not touch the Ledger: casts already posted to your wall stay posted.</div></div>
     </div>
   </div>
 
@@ -482,6 +484,17 @@ $("tabCast").addEventListener("click", () => show("viewCast", "tabCast"));
 $("tabRef").addEventListener("click", () => show("viewRef", "tabRef"));
 $("tabBook").addEventListener("click", () => show("viewBook", "tabBook"));
 $("tabWalls").addEventListener("click", () => show("viewWalls", "tabWalls"));
+$("btnBookReset").addEventListener("click", () => {
+  const b = $("btnBookReset");
+  if (b.dataset.armed) {
+    localStorage.removeItem("iching_book");
+    b.dataset.armed = ""; b.textContent = "Reset the Book of Casts";
+    renderBook();
+  } else {
+    b.dataset.armed = "1"; b.textContent = "Tap again to clear this device's Book";
+    setTimeout(() => { b.dataset.armed = ""; b.textContent = "Reset the Book of Casts"; }, 4000);
+  }
+});
 /* reference grid */
 function miniHTML(h) {
   const bits = TRI[h[3]].lines.concat(TRI[h[4]].lines);
