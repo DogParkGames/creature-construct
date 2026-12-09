@@ -6,61 +6,61 @@
 <title>The Book Ledger · An I Ching Game</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #14100c; color: #e8dcc3; font-family: Georgia, 'Times New Roman', serif; min-height: 100vh; }
+  body { background: #0f1013; color: #e6e8ea; font-family: Georgia, 'Times New Roman', serif; min-height: 100vh; }
   .wrap { max-width: 640px; margin: 0 auto; padding: 18px 14px 60px; }
   header { text-align: center; padding: 14px 0 6px; }
   header .seal { font-size: 34px; color: #c9a44a; letter-spacing: 6px; }
-  h1 { font-size: 27px; letter-spacing: 2px; color: #f0e6cc; margin-top: 4px; }
-  .sub { color: #b39b5e; font-style: italic; font-size: 14.5px; margin-top: 3px; }
+  h1 { font-size: 27px; letter-spacing: 2px; color: #f2f3f5; margin-top: 4px; }
+  .sub { color: #c9a44a; font-style: italic; font-size: 14.5px; margin-top: 3px; }
   .tabs { display: flex; gap: 8px; justify-content: center; margin: 16px 0 6px; flex-wrap: wrap; }
-  .tab { background: #241b11; color: #d8c892; border: 1px solid #4a3a20; border-radius: 20px; padding: 8px 16px; font-family: inherit; font-size: 14.5px; cursor: pointer; }
-  .tab.on { background: #c9a44a; color: #171208; border-color: #c9a44a; font-weight: bold; }
-  .panel { background: #1d160e; border: 1px solid #3d2f1a; border-radius: 12px; padding: 16px; margin-top: 12px; }
-  label { display: block; font-size: 13px; letter-spacing: 1.5px; color: #b39b5e; margin: 10px 0 5px; text-transform: uppercase; }
-  input[type=text] { width: 100%; background: #120d08; border: 1px solid #4a3a20; border-radius: 8px; color: #f0e6cc; padding: 11px; font-family: inherit; font-size: 16px; }
+  .tab { background: #1d2025; color: #cfd3d8; border: 1px solid #3c4148; border-radius: 20px; padding: 8px 16px; font-family: inherit; font-size: 14.5px; cursor: pointer; }
+  .tab.on { background: #c9a44a; color: #141518; border-color: #c9a44a; font-weight: bold; }
+  .panel { background: #17191d; border: 1px solid #3c4148; border-radius: 12px; padding: 16px; margin-top: 12px; }
+  label { display: block; font-size: 13px; letter-spacing: 1.5px; color: #9aa1a9; margin: 10px 0 5px; text-transform: uppercase; }
+  input[type=text] { width: 100%; background: #101215; border: 1px solid #3c4148; border-radius: 8px; color: #f2f3f5; padding: 11px; font-family: inherit; font-size: 16px; }
   .methods { display: flex; gap: 8px; flex-wrap: wrap; }
-  .method { flex: 1; min-width: 130px; background: #120d08; border: 1px solid #4a3a20; border-radius: 10px; padding: 10px; cursor: pointer; text-align: center; }
-  .method.on { border-color: #c9a44a; background: #2a2010; }
-  .method b { display: block; font-size: 15.5px; color: #f0e6cc; }
-  .method span { font-size: 12.5px; color: #a68d55; }
-  button.go { width: 100%; margin-top: 16px; background: #c9a44a; color: #171208; border: none; border-radius: 10px; padding: 14px; font-family: inherit; font-size: 17px; font-weight: bold; letter-spacing: 1px; cursor: pointer; }
+  .method { flex: 1; min-width: 130px; background: #101215; border: 1px solid #3c4148; border-radius: 10px; padding: 10px; cursor: pointer; text-align: center; }
+  .method.on { border-color: #c9a44a; background: #23262c; }
+  .method b { display: block; font-size: 15.5px; color: #f2f3f5; }
+  .method span { font-size: 12.5px; color: #9aa1a9; }
+  button.go { width: 100%; margin-top: 16px; background: #c9a44a; color: #141518; border: none; border-radius: 10px; padding: 14px; font-family: inherit; font-size: 17px; font-weight: bold; letter-spacing: 1px; cursor: pointer; }
   button.go:disabled { opacity: .45; }
   .caststage { text-align: center; padding: 8px 0 2px; }
-  .toss { font-size: 15px; color: #b39b5e; min-height: 22px; font-style: italic; }
+  .toss { font-size: 15px; color: #9aa1a9; min-height: 22px; font-style: italic; }
   .lines { display: inline-block; margin: 10px auto 4px; }
   .line { height: 17px; margin: 6px 0; display: flex; align-items: center; gap: 10px; justify-content: center; }
-  .bar { height: 11px; border-radius: 3px; background: #e8dcc3; }
+  .bar { height: 11px; border-radius: 3px; background: #e6e8ea; }
   .bar.solid { width: 168px; }
   .bar.broken { width: 74px; }
   .line .mark { width: 22px; font-size: 15px; color: #d4694f; font-weight: bold; }
-  .line .val { width: 22px; font-size: 13px; color: #8a744a; }
+  .line .val { width: 22px; font-size: 13px; color: #7d838c; }
   .line.fresh .bar { background: #c9a44a; }
-  .reading h2 { font-size: 22px; color: #f0e6cc; text-align: center; }
-  .reading .cn { text-align: center; color: #b39b5e; font-size: 15px; margin-top: 2px; }
-  .reading h3 { font-size: 13px; letter-spacing: 2px; color: #b39b5e; text-transform: uppercase; margin: 16px 0 5px; border-bottom: 1px solid #3d2f1a; padding-bottom: 4px; }
+  .reading h2 { font-size: 22px; color: #f2f3f5; text-align: center; }
+  .reading .cn { text-align: center; color: #9aa1a9; font-size: 15px; margin-top: 2px; }
+  .reading h3 { font-size: 13px; letter-spacing: 2px; color: #c9a44a; text-transform: uppercase; margin: 16px 0 5px; border-bottom: 1px solid #3c4148; padding-bottom: 4px; }
   .reading p { font-size: 16px; line-height: 1.5; }
-  .verse { font-style: italic; color: #dcc998; }
-  .verse .ref { display: block; font-style: normal; font-size: 13px; color: #8a744a; margin-top: 3px; }
+  .verse { font-style: italic; color: #d7dade; }
+  .verse .ref { display: block; font-style: normal; font-size: 13px; color: #7d838c; margin-top: 3px; }
   .gate { text-align: center; padding: 10px 0 2px; }
   .gate .letters { font-size: 46px; color: #c9a44a; letter-spacing: 10px; line-height: 1.1; }
-  .gate .gnames { font-size: 14.5px; color: #d8c892; margin-top: 4px; }
+  .gate .gnames { font-size: 14.5px; color: #cfd3d8; margin-top: 4px; }
   .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
-  .cell { background: #120d08; border: 1px solid #3d2f1a; border-radius: 9px; padding: 8px 4px; text-align: center; cursor: pointer; }
+  .cell { background: #101215; border: 1px solid #3c4148; border-radius: 9px; padding: 8px 4px; text-align: center; cursor: pointer; }
   .cell:hover { border-color: #c9a44a; }
-  .cell .n { font-size: 11.5px; color: #8a744a; }
-  .cell .nm { font-size: 12.5px; color: #e8dcc3; line-height: 1.25; min-height: 30px; }
+  .cell .n { font-size: 11.5px; color: #7d838c; }
+  .cell .nm { font-size: 12.5px; color: #e6e8ea; line-height: 1.25; min-height: 30px; }
   .mini { display: flex; flex-direction: column-reverse; gap: 2.5px; align-items: center; margin-bottom: 5px; }
-  .mini i { display: block; height: 3.5px; background: #a68d55; border-radius: 2px; }
+  .mini i { display: block; height: 3.5px; background: #9aa1a9; border-radius: 2px; }
   .mini i.s { width: 34px; } .mini i.b { width: 15px; }
   .mini .row { display: flex; gap: 4px; }
-  .book-item { border-bottom: 1px solid #2c2113; padding: 10px 2px; }
-  .book-item b { color: #f0e6cc; }
-  .book-item .q { font-style: italic; color: #b39b5e; font-size: 14px; }
-  .book-item .d { font-size: 12.5px; color: #8a744a; }
-  .empty { text-align: center; color: #8a744a; font-style: italic; padding: 18px 0; }
-  .note { font-size: 13px; color: #8a744a; line-height: 1.5; margin-top: 12px; }
-  .rel { background: #241a0e; border: 1px solid #4a3a20; border-radius: 10px; padding: 12px; margin-top: 10px; }
-  .masthead { width: 100%; border-radius: 12px; border: 1px solid #3d2f1a; display: block; margin-bottom: 10px; }
+  .book-item { border-bottom: 1px solid #26292f; padding: 10px 2px; }
+  .book-item b { color: #f2f3f5; }
+  .book-item .q { font-style: italic; color: #9aa1a9; font-size: 14px; }
+  .book-item .d { font-size: 12.5px; color: #7d838c; }
+  .empty { text-align: center; color: #7d838c; font-style: italic; padding: 18px 0; }
+  .note { font-size: 13px; color: #7d838c; line-height: 1.5; margin-top: 12px; }
+  .rel { background: #1d2025; border: 1px solid #3c4148; border-radius: 10px; padding: 12px; margin-top: 10px; }
+  .masthead { width: 100%; border-radius: 12px; border: 1px solid #3c4148; display: block; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -97,14 +97,14 @@
       </div>
       <div id="reading"></div>
       <div id="postPanel" style="display:none">
-        <h3 style="font-size:13px;letter-spacing:2px;color:#b39b5e;text-transform:uppercase;margin:18px 0 5px;border-bottom:1px solid #3d2f1a;padding-bottom:4px">Post this cast to the Ledger</h3>
-        <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14.5px;color:#e8dcc3"><input type="checkbox" id="shareQ"> Share my question on my wall (off = the question stays private)</label>
+        <h3 style="font-size:13px;letter-spacing:2px;color:#9aa1a9;text-transform:uppercase;margin:18px 0 5px;border-bottom:1px solid #3c4148;padding-bottom:4px">Post this cast to the Ledger</h3>
+        <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14.5px;color:#e6e8ea"><input type="checkbox" id="shareQ"> Share my question on my wall (off = the question stays private)</label>
         <label for="ftext">Lock a forecast to this cast (optional, always public)</label>
         <input type="text" id="ftext" placeholder="What you expect to happen, in your own words">
         <label for="fdue">It comes due</label>
-        <input type="date" id="fdue" style="width:100%;background:#120d08;border:1px solid #4a3a20;border-radius:8px;color:#f0e6cc;padding:11px;font-family:inherit;font-size:16px">
+        <input type="date" id="fdue" style="width:100%;background:#101215;border:1px solid #3c4148;border-radius:8px;color:#f2f3f5;padding:11px;font-family:inherit;font-size:16px">
         <label for="fconf">Confidence</label>
-        <select id="fconf" style="width:100%;background:#120d08;border:1px solid #4a3a20;border-radius:8px;color:#f0e6cc;padding:11px;font-family:inherit;font-size:16px">
+        <select id="fconf" style="width:100%;background:#101215;border:1px solid #3c4148;border-radius:8px;color:#f2f3f5;padding:11px;font-family:inherit;font-size:16px">
           <option value="1">Hunch (counts 1)</option>
           <option value="2" selected>Reading (counts 2)</option>
           <option value="3">Certainty (counts 3)</option>
@@ -311,7 +311,7 @@ function readingHTML(h, vals, showChanges) {
     const lineBlock = (hnum, pos, governs) => {
       const t = lt(hnum, pos);
       return '<div class="rel"><b>Line ' + pos + " of " + hnum + (governs ? " (governs)" : "") + ":</b> " +
-        (t ? "&ldquo;" + t + "&rdquo; <span style='color:#8a744a'>(Legge)</span>" : "its text is being set into the book.") + "</div>";
+        (t ? "&ldquo;" + t + "&rdquo; <span style='color:#7d838c'>(Legge)</span>" : "its text is being set into the book.") + "</div>";
     };
     s += "<h3>How to Read This Cast</h3>";
     if (!ch.length) {
@@ -451,13 +451,13 @@ function renderWall(name) {
     const w = res.wall, mine = (localStorage.getItem("iching_name") || "") === w.name;
     const hexName = n => HEX[n - 1] ? HEX[n - 1][2] : "";
     let s = '<div class="panel" style="margin-top:12px"><h2 style="text-align:center;font-size:22px">' + esc(w.name) + '</h2>' +
-      '<p style="text-align:center;color:#b39b5e">' + esc(w.rank) + (w.measure != null ? " &middot; Seer's Measure " + w.measure : " &middot; Unproven (" + w.resolved + " of 5 resolved)") + "</p>" +
-      '<p style="text-align:center;font-size:14px;color:#a68d55">' + w.casts.length + " casts &middot; " + w.resolved + " resolved &middot; " + w.pathsWalked + " paths walked" +
+      '<p style="text-align:center;color:#9aa1a9">' + esc(w.rank) + (w.measure != null ? " &middot; Seer's Measure " + w.measure : " &middot; Unproven (" + w.resolved + " of 5 resolved)") + "</p>" +
+      '<p style="text-align:center;font-size:14px;color:#9aa1a9">' + w.casts.length + " casts &middot; " + w.resolved + " resolved &middot; " + w.pathsWalked + " paths walked" +
       (w.topHex ? " &middot; most-cast: " + w.topHex + ". " + esc(hexName(w.topHex)) : "") + "</p>" +
-      '<p style="text-align:center;font-size:13.5px;color:#8a744a">By method: ' + ["coins", "yarrow", "dice"].map(m => m + " " + (w.byMethod[m].measure != null ? w.byMethod[m].measure : "(" + w.byMethod[m].resolved + " resolved)")).join(" &middot; ") + "</p>";
+      '<p style="text-align:center;font-size:13.5px;color:#7d838c">By method: ' + ["coins", "yarrow", "dice"].map(m => m + " " + (w.byMethod[m].measure != null ? w.byMethod[m].measure : "(" + w.byMethod[m].resolved + " resolved)")).join(" &middot; ") + "</p>";
     if (mine) {
       s += '<div style="text-align:center;margin:10px 0"><button class="tab" id="btnReset">Testing: reset my wall</button>' +
-        '<div class="d" style="font-size:12.5px;color:#8a744a;margin-top:4px">Testing only. Draws a line on your wall: casts before it stop counting, the ledger keeps them, and the reset itself is recorded. Only your casts are touched. It also clears the Book of Casts on this device.</div></div>';
+        '<div class="d" style="font-size:12.5px;color:#7d838c;margin-top:4px">Testing only. Draws a line on your wall: casts before it stop counting, the ledger keeps them, and the reset itself is recorded. Only your casts are touched. It also clears the Book of Casts on this device.</div></div>';
     }
     const fByCast = {};
     w.forecasts.forEach(f => fByCast[f.castId] = f);
