@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The I Ching Game: Mothering Change</title>
+<title>The Book Ledger · An I Ching Game</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #14100c; color: #e8dcc3; font-family: Georgia, 'Times New Roman', serif; min-height: 100vh; }
@@ -60,23 +60,28 @@
   .empty { text-align: center; color: #8a744a; font-style: italic; padding: 18px 0; }
   .note { font-size: 13px; color: #8a744a; line-height: 1.5; margin-top: 12px; }
   .rel { background: #241a0e; border: 1px solid #4a3a20; border-radius: 10px; padding: 12px; margin-top: 10px; }
+  .masthead { width: 100%; border-radius: 12px; border: 1px solid #3d2f1a; display: block; margin-bottom: 10px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="seal">&#9776; &#9777; &#9778;</div>
-    <h1>THE I CHING GAME</h1>
-    <div class="sub">Mothering Change &middot; a visionary lookup tool</div>
+    <img class="masthead" src="ledger-banner.webp" alt="The Book Ledger: coins, yarrow, a glowing hexagram, and the open book">
+    <h1>THE BOOK LEDGER</h1>
+    <div class="sub">An I Ching casting game &middot; Mothering Change &middot; a visionary lookup tool</div>
   </header>
   <div class="tabs">
     <button class="tab on" id="tabCast">Cast</button>
     <button class="tab" id="tabRef">Reference: the 64</button>
     <button class="tab" id="tabBook">Book of Casts</button>
+    <button class="tab" id="tabWalls">Walls</button>
   </div>
 
   <div id="viewCast">
     <div class="panel">
+      <label for="cname">Your caster name (your wall on the Ledger)</label>
+      <input type="text" id="cname" placeholder="The name your wall carries">
       <label for="q">Your question (kept with the cast)</label>
       <input type="text" id="q" placeholder="What should I know about...">
       <label>Casting method</label>
@@ -91,6 +96,22 @@
         <div class="lines" id="lines"></div>
       </div>
       <div id="reading"></div>
+      <div id="postPanel" style="display:none">
+        <h3 style="font-size:13px;letter-spacing:2px;color:#b39b5e;text-transform:uppercase;margin:18px 0 5px;border-bottom:1px solid #3d2f1a;padding-bottom:4px">Post this cast to the Ledger</h3>
+        <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14.5px;color:#e8dcc3"><input type="checkbox" id="shareQ"> Share my question on my wall (off = the question stays private)</label>
+        <label for="ftext">Lock a forecast to this cast (optional, always public)</label>
+        <input type="text" id="ftext" placeholder="What you expect to happen, in your own words">
+        <label for="fdue">It comes due</label>
+        <input type="date" id="fdue" style="width:100%;background:#120d08;border:1px solid #4a3a20;border-radius:8px;color:#f0e6cc;padding:11px;font-family:inherit;font-size:16px">
+        <label for="fconf">Confidence</label>
+        <select id="fconf" style="width:100%;background:#120d08;border:1px solid #4a3a20;border-radius:8px;color:#f0e6cc;padding:11px;font-family:inherit;font-size:16px">
+          <option value="1">Hunch (counts 1)</option>
+          <option value="2" selected>Reading (counts 2)</option>
+          <option value="3">Certainty (counts 3)</option>
+        </select>
+        <button class="go" id="btnPost">POST TO THE LEDGER</button>
+        <div class="toss" id="postStatus"></div>
+      </div>
     </div>
   </div>
 
@@ -99,6 +120,14 @@
       <p style="font-size:15px;line-height:1.5">The whole book, in the King Wen order. Tap any hexagram to read it, with its Hebrew gate and verse.</p>
       <div class="grid" id="grid"></div>
       <div id="refReading"></div>
+    </div>
+  </div>
+
+  <div id="viewWalls" style="display:none">
+    <div class="panel">
+      <div id="wallsList"></div>
+      <div id="wallView"></div>
+      <p class="note">Walls are public and the ledger is append-only: a forecast is stamped by the Ledger when it locks and cannot be edited after. A forecast left unanswered 7 days past its due date scores as a miss.</p>
     </div>
   </div>
 
@@ -326,7 +355,7 @@ function readingHTML(h, vals, showChanges) {
 let casting = false;
 $("btnCast").addEventListener("click", () => {
   if (casting) return; casting = true;
-  $("btnCast").disabled = true; $("reading").innerHTML = "";
+  $("btnCast").disabled = true; $("reading").innerHTML = ""; $("postPanel").style.display = "none";
   const linesEl = $("lines"); linesEl.innerHTML = "";
   const vals = []; let i = 0;
   const step = () => {
@@ -337,6 +366,8 @@ $("btnCast").addEventListener("click", () => {
       const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
       book.unshift({ q: $("q").value.trim(), m: method, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], t: Date.now() });
       localStorage.setItem("iching_book", JSON.stringify(book.slice(0, 100)));
+      lastCast = { method: method, lines: vals.join(""), hex: h[0], rel: hexFromLines(relate(vals))[0], path: Math.ceil(h[0] / 2) };
+      if (BRAIN) { $("postPanel").style.display = "block"; $("postStatus").textContent = ""; }
       casting = false; $("btnCast").disabled = false;
       return;
     }
@@ -350,14 +381,16 @@ $("btnCast").addEventListener("click", () => {
 });
 /* tabs */
 function show(view, tab) {
-  ["viewCast", "viewRef", "viewBook"].forEach(v => $(v).style.display = "none");
-  ["tabCast", "tabRef", "tabBook"].forEach(t => $(t).classList.remove("on"));
+  ["viewCast", "viewRef", "viewBook", "viewWalls"].forEach(v => $(v).style.display = "none");
+  ["tabCast", "tabRef", "tabBook", "tabWalls"].forEach(t => $(t).classList.remove("on"));
   $(view).style.display = "block"; $(tab).classList.add("on");
   if (view === "viewBook") renderBook();
+  if (view === "viewWalls") renderWalls();
 }
 $("tabCast").addEventListener("click", () => show("viewCast", "tabCast"));
 $("tabRef").addEventListener("click", () => show("viewRef", "tabRef"));
 $("tabBook").addEventListener("click", () => show("viewBook", "tabBook"));
+$("tabWalls").addEventListener("click", () => show("viewWalls", "tabWalls"));
 /* reference grid */
 function miniHTML(h) {
   const bits = TRI[h[3]].lines.concat(TRI[h[4]].lines);
@@ -369,6 +402,102 @@ document.querySelectorAll(".cell").forEach(c => c.addEventListener("click", () =
   $("refReading").innerHTML = '<div class="panel" style="margin-top:12px">' + readingHTML(h, null, false) + "</div>";
   if ($("refReading").scrollIntoView) $("refReading").scrollIntoView({ behavior: "smooth" });
 }));
+/* ---- the Brain: shared walls and the Seer's Measure ---- */
+const BRAIN = "https://script.google.com/macros/s/AKfycbxrBygLt-fQBSTT3DGFGJYbolGZbRM6sL1AZR8GC9iJPp-KnRdfYs-YieG9o9DtkCDIeg/exec";
+let lastCast = null;
+const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+$("cname").value = localStorage.getItem("iching_name") || "";
+$("cname").addEventListener("change", () => localStorage.setItem("iching_name", $("cname").value.trim()));
+(function () { const d = new Date(Date.now() + 86400000); $("fdue").min = d.toISOString().slice(0, 10); })();
+function brainPost(obj) {
+  return fetch(BRAIN, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(obj) }).then(r => r.json());
+}
+$("btnPost").addEventListener("click", () => {
+  const name = $("cname").value.trim();
+  if (!name) { $("postStatus").textContent = "Give your wall a caster name first."; return; }
+  if (!lastCast) return;
+  localStorage.setItem("iching_name", name);
+  $("btnPost").disabled = true; $("postStatus").textContent = "Posting to the Ledger...";
+  brainPost({ action: "cast", name: name, method: lastCast.method, lines: lastCast.lines, hex: lastCast.hex, rel: lastCast.rel, path: lastCast.path, question: $("q").value.trim(), shareQ: $("shareQ").checked })
+    .then(res => {
+      if (!res.ok) throw new Error(res.error || "post failed");
+      const ft = $("ftext").value.trim();
+      if (!ft) { $("postStatus").textContent = "Cast posted to your wall."; $("btnPost").disabled = false; return null; }
+      if (!$("fdue").value) { $("postStatus").textContent = "Cast posted. The forecast needs a due date, so it was not locked."; $("btnPost").disabled = false; return null; }
+      return brainPost({ action: "forecast", name: name, castId: res.id, text: ft, due: $("fdue").value, conf: Number($("fconf").value) })
+        .then(r2 => {
+          $("postStatus").textContent = r2.ok ? "Cast posted and forecast locked. It is on your wall now, unchangeable." : "Cast posted. Forecast refused: " + (r2.error || "unknown");
+          $("btnPost").disabled = false;
+        });
+    })
+    .catch(() => { $("postStatus").textContent = "The Ledger did not answer. The cast is still in your Book of Casts on this device."; $("btnPost").disabled = false; });
+});
+const STATUS_TXT = { open: "Open", due: "Due now", "true": "Came True", partly: "Partly", missed: "Missed", unanswered: "Unanswered (scores as a miss)" };
+function renderWalls() {
+  if (!BRAIN) { $("wallsList").innerHTML = '<div class="empty">The Ledger is being set up. Walls open soon.</div>'; return; }
+  $("wallsList").innerHTML = '<div class="empty">Reading the Ledger...</div>'; $("wallView").innerHTML = "";
+  fetch(BRAIN + "?walls=1").then(r => r.json()).then(res => {
+    if (!res.ok || !res.standings.length) { $("wallsList").innerHTML = '<div class="empty">No casters yet. Post the first cast and the first wall is yours.</div>'; return; }
+    $("wallsList").innerHTML = res.standings.map(s => '<div class="book-item" style="cursor:pointer" data-wall="' + esc(s.name) + '"><b>' + esc(s.name) + "</b> &middot; " + esc(s.rank) +
+      (s.measure != null ? " &middot; Measure " + s.measure : " &middot; " + s.resolved + " of 5 resolved") +
+      '<div class="d">' + s.casts + " casts &middot; " + s.resolved + " forecasts resolved</div></div>").join("");
+    document.querySelectorAll("[data-wall]").forEach(el => el.addEventListener("click", () => renderWall(el.dataset.wall)));
+  }).catch(() => { $("wallsList").innerHTML = '<div class="empty">The Ledger did not answer. Try again in a moment.</div>'; });
+}
+function renderWall(name) {
+  $("wallView").innerHTML = '<div class="empty">Opening the wall...</div>';
+  fetch(BRAIN + "?wall=" + encodeURIComponent(name)).then(r => r.json()).then(res => {
+    if (!res.ok) { $("wallView").innerHTML = '<div class="empty">That wall did not open.</div>'; return; }
+    const w = res.wall, mine = (localStorage.getItem("iching_name") || "") === w.name;
+    const hexName = n => HEX[n - 1] ? HEX[n - 1][2] : "";
+    let s = '<div class="panel" style="margin-top:12px"><h2 style="text-align:center;font-size:22px">' + esc(w.name) + '</h2>' +
+      '<p style="text-align:center;color:#b39b5e">' + esc(w.rank) + (w.measure != null ? " &middot; Seer's Measure " + w.measure : " &middot; Unproven (" + w.resolved + " of 5 resolved)") + "</p>" +
+      '<p style="text-align:center;font-size:14px;color:#a68d55">' + w.casts.length + " casts &middot; " + w.resolved + " resolved &middot; " + w.pathsWalked + " paths walked" +
+      (w.topHex ? " &middot; most-cast: " + w.topHex + ". " + esc(hexName(w.topHex)) : "") + "</p>" +
+      '<p style="text-align:center;font-size:13.5px;color:#8a744a">By method: ' + ["coins", "yarrow", "dice"].map(m => m + " " + (w.byMethod[m].measure != null ? w.byMethod[m].measure : "(" + w.byMethod[m].resolved + " resolved)")).join(" &middot; ") + "</p>";
+    if (mine) {
+      s += '<div style="text-align:center;margin:10px 0"><button class="tab" id="btnReset">Testing: reset my wall</button>' +
+        '<div class="d" style="font-size:12.5px;color:#8a744a;margin-top:4px">Testing only. Draws a line on your wall: casts before it stop counting, the ledger keeps them, and the reset itself is recorded. Only your casts are touched. It also clears the Book of Casts on this device.</div></div>';
+    }
+    const fByCast = {};
+    w.forecasts.forEach(f => fByCast[f.castId] = f);
+    s += w.casts.map(c => {
+      const f = fByCast[c.id];
+      let h = '<div class="book-item"><b>' + c.hex + ". " + esc(hexName(c.hex)) + "</b>" + (c.rel && c.rel !== c.hex ? " &rarr; becomes " + c.rel + ". " + esc(hexName(c.rel)) : "") +
+        '<div class="d">' + esc(String(c.time).slice(0, 10)) + " &middot; " + esc(c.method) + " &middot; Path " + c.path + "</div>" +
+        (c.question && c.question !== "PRIVATE" ? '<div class="q">&ldquo;' + esc(c.question) + '&rdquo;</div>' : "");
+      if (f) {
+        h += '<div style="margin-top:4px">&ldquo;' + esc(f.text) + '&rdquo; <span class="d">due ' + esc(f.due) + " &middot; confidence " + f.conf + " &middot; <b>" + STATUS_TXT[f.status] + "</b></span>";
+        if (mine && (f.status === "open" || f.status === "due")) {
+          h += '<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">' +
+            ["true", "partly", "missed"].map(o => '<button class="tab" data-resolve="' + f.id + '" data-outcome="' + o + '">' + STATUS_TXT[o] + "</button>").join("") + "</div>";
+        }
+        h += "</div>";
+      }
+      return h + "</div>";
+    }).join("");
+    $("wallView").innerHTML = s + "</div>";
+    const rb = $("btnReset");
+    if (rb) rb.addEventListener("click", () => {
+      if (rb.dataset.armed) {
+        rb.textContent = "Resetting...";
+        brainPost({ action: "reset", name: w.name }).then(() => {
+          localStorage.removeItem("iching_book");
+          renderWalls();
+        }).catch(() => { rb.textContent = "The Ledger did not answer."; });
+      } else {
+        rb.dataset.armed = "1"; rb.textContent = "Tap again to reset your wall";
+        setTimeout(() => { rb.dataset.armed = ""; rb.textContent = "Testing: reset my wall"; }, 4000);
+      }
+    });
+    document.querySelectorAll("[data-resolve]").forEach(b => b.addEventListener("click", () => {
+      b.textContent = "...";
+      brainPost({ action: "resolve", name: w.name, forecastId: b.dataset.resolve, outcome: b.dataset.outcome })
+        .then(() => renderWall(w.name)).catch(() => renderWall(w.name));
+    }));
+    if ($("wallView").scrollIntoView) $("wallView").scrollIntoView({ behavior: "smooth" });
+  }).catch(() => { $("wallView").innerHTML = '<div class="empty">The Ledger did not answer.</div>'; });
+}
 function renderBook() {
   const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
   if (!book.length) { $("bookList").innerHTML = '<div class="empty">No casts yet. The book is waiting for its first page.</div>'; return; }
