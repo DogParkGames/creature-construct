@@ -173,7 +173,7 @@
     </div>
   </div>
 
-  <p class="note" style="text-align:center">How it works: an old engine of 64 outcomes reads your question, weighted the way it has been weighted for centuries, and turns when the ground shifts. What it says is given in plain words; the machinery stays under the hood. A call means nothing until it is sealed: seal it in the Ledger with a due date, and when the day comes the Ledger scores it: came true, partly, or missed. Your Seer's Measure is that score, kept honestly, misses and all.</p>
+  <p class="note" style="text-align:center">How it works: a cipher engine reads your question in the four English ciphers of the Scottish Rite gematria tradition (Ordinal, Full Reduction, Reverse Ordinal, Reverse Full Reduction), reduces each sum to a root, and builds a six-bit key over 64 outcomes. Where the four ciphers agree the ground is steady; where they split, the ground moves. Pi digits break the ties, and the golden ratio stirs the tie-break. The same question always draws the same call. A call means nothing until it is sealed: seal it in the Ledger with a due date, and when the day comes the Ledger scores it: came true, partly, or missed. Your Seer's Measure is that score, kept honestly, misses and all.</p>
 </div>
 <script>
 "use strict";
@@ -332,7 +332,7 @@ function gateHTML(h) {
     "Read the house from its foundation up: " + lo.name + " is what the cast stands on, " + up.name + " is what it rises into.</p>";
 }
 
-function predictHTML(h, vals) {
+function predictHTML(h, vals, keyStr) {
   const ch = vals.filter(v => v === 6 || v === 9).length;
   const rel = hexFromLines(relate(vals));
   const ground = ["Nothing underneath is moving. The call stands exactly as drawn.",
@@ -346,6 +346,7 @@ function predictHTML(h, vals) {
   let s = '<div class="reading"><h3 style="text-align:center;border:none">The Ledger\'s Call</h3>' +
     '<p style="font-size:19px;line-height:1.5;text-align:center;margin:10px 0">' + h[5] + "</p>" +
     '<p style="text-align:center;color:#9aa1a9;font-size:14px">Signal: <b style="color:#c9a44a">' + sig + "</b></p>" +
+    (keyStr ? '<p style="text-align:center;color:#7d838c;font-size:12.5px">Key: ' + keyStr + "</p>" : "") +
     "<h3>The Ground Under It</h3><p>" + ground + "</p>";
   if (ch) s += '<div class="rel"><h3 style="margin-top:0">Where It Lands</h3><p>' + rel[5] + "</p></div>";
   s += '<p style="color:#9aa1a9;font-size:14px">Seal it below with a due date, and the Ledger will score it when the day comes.</p></div>';
@@ -477,11 +478,48 @@ function sunStamp(when) {
   return { house: house, short: ord + " House \u00b7 " + sign + " " + deg + "\u00b0",
     html: '<div class="rel"><h3 style="margin-top:0">The Sun\u2019s House at This Cast</h3><p>&#9728; <b>' + ord + " House, " + HOUSES[house - 1][0] + "</b>: " + HOUSES[house - 1][1] + ". The Sun stands in " + sign + " at " + deg + " degrees. Equal Houses counted from the Ascendant, for " + skyLoc.label + ".</p></div>" };
 }
+
+/* ---- the cipher engine: the four Scottish Rite ciphers, pi, and the golden ratio ----
+   The question is the input. Each cipher sums the letters and reduces to a root.
+   Each cipher sum's binary expansion votes on the six lines: a line stands
+   by majority, and only an even 2-2 split moves, the split being the one
+   place the ciphers cannot settle between themselves.
+   Pi digits break the 2-2 ties; the golden ratio stirs the tie-break by the
+   question's own Ordinal sum. The same question draws the same call, always. */
+const PI_DIGITS = "141592653589793238462643383279502884197169399375105820974944592307816406286208998628034825342117067982148086513282306647";
+function cipherVals(rawQ) {
+  let text = String(rawQ || "").toUpperCase();
+  if (!/[A-Z]/.test(text)) text = new Date().toLocaleString("en-US").toUpperCase();
+  const letters = text.replace(/[^A-Z]/g, "").split("").map(c => c.charCodeAt(0) - 64);
+  const sum = f => letters.reduce((a, p) => a + f(p), 0);
+  const sums = { ord: sum(p => p), red: sum(p => (p - 1) % 9 + 1), rord: sum(p => 27 - p), rred: sum(p => (26 - p) % 9 + 1) };
+  const root = n => { while (n > 9 && n !== 11 && n !== 22 && n !== 33) n = String(n).split("").reduce((a, d) => a + +d, 0); return n; };
+  const roots = { ord: root(sums.ord), red: root(sums.red), rord: root(sums.rord), rred: root(sums.rred) };
+  const PHI = 1.618033988749895;
+  const piAt = k => +PI_DIGITS[k % PI_DIGITS.length];
+  const vals = [];
+  for (let i = 0; i < 6; i++) {
+    const votes = [sums.ord, sums.red, sums.rord, sums.rred].map(s2 => (s2 >> i) & 1);
+    const ones = votes.reduce((a, b) => a + b, 0);
+    let bit, moving;
+    if (ones === 2) {
+      const stir = piAt(sums.red + i * 7) + Math.floor(((sums.ord + i + 1) * PHI % 1) * 10);
+      bit = stir % 2; moving = true;
+    } else {
+      bit = ones > 2 ? 1 : 0; moving = false;
+    }
+    vals.push(bit ? (moving ? 9 : 7) : (moving ? 6 : 8));
+  }
+  const keyBits = vals.map(v => (v === 7 || v === 9) ? 1 : 0).join("");
+  const key = "ORD " + sums.ord + ">" + roots.ord + " \u00b7 RED " + sums.red + ">" + roots.red + " \u00b7 RORD " + sums.rord + ">" + roots.rord + " \u00b7 RRED " + sums.rred + ">" + roots.rred + " \u00b7 KEY " + keyBits;
+  return { vals: vals, key: key, sums: sums, roots: roots };
+}
 let casting = false;
 $("btnCast").addEventListener("click", () => {
   if (casting) return; casting = true;
   $("btnCast").disabled = true; $("reading").innerHTML = ""; $("postPanel").style.display = "none";
   const linesEl = $("lines"); linesEl.innerHTML = "";
+  const eng = cipherVals($("q").value);
   const vals = []; let i = 0;
   const step = () => {
     if (i >= 6) {
@@ -489,11 +527,11 @@ $("btnCast").addEventListener("click", () => {
       $("toss").textContent = "The call is in.";
       const stamp = sunStamp(new Date());
       const openCast = !$("q").value.trim();
-      $("reading").innerHTML = predictHTML(h, vals) +
+      $("reading").innerHTML = predictHTML(h, vals, eng.key) +
         (openCast ? '<div class="panel" style="margin-top:12px"><h3>Open Call</h3><p>No question was asked. This call is for the moment itself.</p></div>' : "");
       const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
       const featsBefore = earnedFeatIds(book);
-      book.unshift({ q: $("q").value.trim(), m: method, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], sun: stamp.short, t: Date.now() });
+      book.unshift({ q: $("q").value.trim(), m: "cipher", key: eng.key, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], sun: stamp.short, t: Date.now() });
       localStorage.setItem("iching_book", JSON.stringify(book.slice(0, 100)));
       const newFeats = earnedFeatIds(book).filter(id => !featsBefore.includes(id));
       if (newFeats.length) {
@@ -501,13 +539,13 @@ $("btnCast").addEventListener("click", () => {
           newFeats.map(id => { const f = FEATS.find(x => x.id === id); return f.name + " (+" + f.marks + " Marks)"; }).join(" &middot; ") +
           '<div style="font-size:12.5px;color:#9aa1a9;margin-top:2px">Your feats and Marks are kept with your predictions.</div></div>';
       }
-      lastCast = { method: method, lines: vals.join(""), hex: h[0], rel: hexFromLines(relate(vals))[0], path: Math.ceil(h[0] / 2), sun: stamp.short, open: openCast };
+      lastCast = { method: "cipher", lines: vals.join(""), hex: h[0], rel: hexFromLines(relate(vals))[0], path: Math.ceil(h[0] / 2), sun: stamp.short, open: openCast };
       if (BRAIN) { $("postPanel").style.display = "block"; $("postStatus").textContent = ""; $("ftext").value = h[5]; }
       casting = false; $("btnCast").disabled = false;
       return;
     }
-    const v = castLine(); vals.push(v);
-    $("toss").textContent = "Reading the signs, " + (i + 1) + " of 6...";
+    const v = eng.vals[i]; vals.push(v);
+    $("toss").textContent = "Reading the ciphers, " + (i + 1) + " of 6...";
     const rows = vals.map((x, j) => lineHTML(x, j === vals.length - 1)).reverse().join("");
     linesEl.innerHTML = rows;
     i++; setTimeout(step, 650);
@@ -736,7 +774,7 @@ function renderBook() {
     (b.q ? '<div class="book-item"><div class="q">&ldquo;' + b.q.replace(/</g, "&lt;") + '&rdquo;</div>' : '<div class="book-item"><div class="q">Open call, no question asked</div>') +
     '<div style="margin-top:3px"><b>The call:</b> ' + plainOf(b.n) + "</div>" +
     (b.ch ? '<div style="margin-top:2px"><b>Where it lands:</b> ' + plainOf(b.rel) + "</div>" : "") +
-    '<div class="d">' + new Date(b.t).toLocaleString() + "</div></div>").join("");
+    '<div class="d">' + new Date(b.t).toLocaleString() + "</div>" + (b.key ? '<div class="d">Key: ' + b.key + "</div>" : "") + "</div>").join("");
 }
 </script>
 </body>
