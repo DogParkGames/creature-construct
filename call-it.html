@@ -77,6 +77,7 @@
     <div id="quickBody"><span class="note">Loading the round...</span></div>
   </div>
 
+  <p class="note" id="deskLink" style="display:none;text-align:center"><a href="call-it-admin.html" style="color:var(--gold)">You run this board. Open the desk.</a></p>
   <div class="tabs">
     <button class="tab on" id="tabBoard">The Board</button>
     <button class="tab" id="tabMine">My Takes</button>
@@ -144,6 +145,7 @@ function render() {
     $("regCard").style.display = "block";
     $("credCard").style.display = "none";
   }
+  $("deskLink").style.display = (me && me.name === "@DogPark") ? "block" : "none";
   const qs = BOARD.questions || [];
   if (!qs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
   $("viewBoard").innerHTML = qs.map(x => {
