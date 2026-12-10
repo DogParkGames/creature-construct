@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CALL IT Desk (admin)</title>
+<style>
+  :root { --gold:#c9a44a; --ink:#e8e4da; --dim:#9aa1a9; --bg:#14161a; --panel:#1d2026; --line:#33373f; --red:#c0554a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:Georgia,serif; }
+  .wrap { max-width:680px; margin:0 auto; padding:18px 14px 60px; }
+  h1 { font-size:24px; letter-spacing:3px; color:var(--gold); margin:10px 0 4px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:0 0 14px; }
+  .note { color:var(--dim); font-size:13.5px; line-height:1.55; }
+  input { width:100%; background:#101216; border:1px solid var(--line); border-radius:6px; color:var(--ink); padding:9px; font-size:14px; font-family:inherit; margin:0 0 8px; }
+  button { background:#262a31; color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:9px 14px; cursor:pointer; font-family:inherit; font-size:14px; margin:0 6px 6px 0; }
+  button.gold { background:var(--gold); color:#14161a; font-weight:bold; border:none; }
+  button.danger { border-color:var(--red); color:var(--red); }
+  .q { padding:10px 0; border-bottom:1px solid var(--line); font-size:14.5px; }
+  .q:last-child { border-bottom:none; }
+  .msg { min-height:18px; font-size:13.5px; color:var(--gold); margin-top:6px; }
+  h2 { font-size:15px; letter-spacing:2px; color:var(--gold); text-transform:uppercase; margin:6px 0 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CALL IT DESK</h1>
+  <p class="note">Admin only. This page is not linked from the game. The desk key stays on this device; it is never in the page source.</p>
+
+  <div class="card" id="keyCard">
+    <h2>Desk key</h2>
+    <input type="password" id="deskKey" placeholder="Desk key">
+    <button class="gold" id="btnKey">SAVE KEY</button>
+    <div class="msg" id="keyMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Board</h2>
+    <button id="btnLoad">LOAD BOARD</button>
+    <div id="boardList"><span class="note">Not loaded.</span></div>
+    <div class="msg" id="boardMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Add a question</h2>
+    <input id="aqId" placeholder="id (e.g. nfl-snf)">
+    <input id="aqCat" placeholder="Category (Sports, Money, World)">
+    <input id="aqQ" placeholder="Question text">
+    <input id="aqOuts" placeholder="Outcomes, separated by | (e.g. Vikings|Patriots)">
+    <input id="aqSeed" placeholder="Seed pools, separated by | (e.g. 620|380)">
+    <input id="aqISO" placeholder="Settle time ISO (e.g. 2026-12-14T05:00:00Z)">
+    <input id="aqLabel" placeholder="Settle label (e.g. Sun Dec 13, after the game)">
+    <input id="aqSrcLabel" placeholder="Source label (e.g. NFL.com scores, the league)">
+    <input id="aqSrcURL" placeholder="Source URL">
+    <button class="gold" id="btnAdd">ADD QUESTION</button>
+    <div class="msg" id="addMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Reset, for testing only</h2>
+    <p class="note">Reset players and takes wipes every player, every take, and reopens every question. Word and records start over. Reset everything also deletes all questions. Neither can be undone.</p>
+    <button class="danger" id="btnResetPT">RESET PLAYERS AND TAKES</button>
+    <button class="danger" id="btnResetAll">RESET EVERYTHING</button>
+    <div class="msg" id="resetMsg"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const BRAIN = "https://script.google.com/macros/s/AKfycbzhMlqVkiLDUwfEyGGv-IH0Oaqze5V59eYPs_IN5V7PYmxr7Mj5jQPfEvGg162LDWjb/exec";
+const $ = id => document.getElementById(id);
+let KEY = localStorage.getItem("callit_desk") || "";
+if (KEY) $("deskKey").value = KEY;
+
+async function api(params) {
+  const u = BRAIN + "?" + new URLSearchParams(params).toString();
+  const r = await fetch(u);
+  return r.json();
+}
+$("btnKey").addEventListener("click", () => {
+  KEY = $("deskKey").value.trim();
+  localStorage.setItem("callit_desk", KEY);
+  $("keyMsg").textContent = KEY ? "Key saved on this device." : "Key cleared.";
+});
+
+async function loadBoard() {
+  $("boardMsg").textContent = "";
+  try {
+    const r = await api({ action: "board" });
+    if (!r.ok) { $("boardMsg").textContent = "Board unreachable."; return; }
+    if (!r.questions.length) { $("boardList").innerHTML = '<span class="note">No questions.</span>'; return; }
+    $("boardList").innerHTML = r.questions.map(x => {
+      const total = x.pool.reduce((a, b) => a + b, 0);
+      const btns = x.status === "open" ? x.outs.map((o, i) => '<button data-settle="' + x.id + '" data-i="' + i + '">Settle: ' + o + '</button>').join("") : '<span class="note">Settled: ' + x.outs[x.outcome] + '</span>';
+      return '<div class="q"><b>' + x.id + '</b> &middot; ' + x.status + ' &middot; pool ' + x.pool.join("/") + ' (total ' + total + ')<br>' + x.q + '<br>' + btns + '</div>';
+    }).join("");
+    document.querySelectorAll("[data-settle]").forEach(b => b.addEventListener("click", async () => {
+      const rr = await api({ action: "settle", key: KEY, qid: b.dataset.settle, outcome: b.dataset.i });
+      $("boardMsg").textContent = rr.ok ? "Settled " + rr.settled + ": " + rr.outcome : (rr.error || "Settle failed.");
+      loadBoard();
+    }));
+  } catch (e) { $("boardMsg").textContent = "Board unreachable."; }
+}
+$("btnLoad").addEventListener("click", loadBoard);
+
+$("btnAdd").addEventListener("click", async () => {
+  const r = await api({ action: "addQuestion", key: KEY, id: $("aqId").value.trim(), cat: $("aqCat").value.trim(), q: $("aqQ").value.trim(),
+    outs: $("aqOuts").value.trim(), seed: $("aqSeed").value.trim(), settleISO: $("aqISO").value.trim(), settleLabel: $("aqLabel").value.trim(),
+    sourceLabel: $("aqSrcLabel").value.trim(), sourceURL: $("aqSrcURL").value.trim() });
+  $("addMsg").textContent = r.ok ? "Added " + r.added + "." : (r.error || "Add failed. Check the desk key.");
+  if (r.ok) loadBoard();
+});
+
+async function doReset(wipeQ, el) {
+  if (!KEY) { $(el).textContent = "Save the desk key first."; return; }
+  const r = await api({ action: "resetAll", key: KEY, wipeQuestions: wipeQ ? "1" : "0" });
+  $(el).textContent = r.ok ? "Reset done." : (r.error || "Reset failed. Check the desk key.");
+  if (r.ok) loadBoard();
+}
+$("btnResetPT").addEventListener("click", () => doReset(false, "resetMsg"));
+$("btnResetAll").addEventListener("click", () => doReset(true, "resetMsg"));
+window.__ADMIN__ = { api: api };
+</script>
+</body>
+</html>
