@@ -173,7 +173,7 @@
     </div>
   </div>
 
-  <p class="note" style="text-align:center">How it works: a cipher engine reads your question in the four English ciphers of the Scottish Rite gematria tradition (Ordinal, Full Reduction, Reverse Ordinal, Reverse Full Reduction), reduces each sum to a root, and builds a six-bit key over 64 outcomes. Where the four ciphers agree the ground is steady; where they split, the ground moves. Pi digits break the ties, and the golden ratio stirs the tie-break. The same question always draws the same call. A call means nothing until it is sealed: seal it in the Ledger with a due date, and when the day comes the Ledger scores it: came true, partly, or missed. Your Seer's Measure is that score, kept honestly, misses and all.</p>
+  <p class="note" style="text-align:center">How it works: a cipher engine reads your question in the four English ciphers of the Scottish Rite gematria tradition (Ordinal, Full Reduction, Reverse Ordinal, Reverse Full Reduction), reduces each sum to a root, and builds a six-bit key over 64 outcomes. Where the four ciphers agree the ground is steady; where they split, the ground moves. Pi digits break the ties, and the golden ratio stirs the tie-break. The same question always draws the same call. Every call is also run past the lie detector: the four ciphers are the four channels, and the detector scores how cleanly they agree, from Rock Steady down to Contradiction. A call means nothing until it is sealed: seal it in the Ledger with a due date, and when the day comes the Ledger scores it: came true, partly, or missed. Your Seer's Measure is that score, kept honestly, misses and all.</p>
 </div>
 <script>
 "use strict";
@@ -332,7 +332,7 @@ function gateHTML(h) {
     "Read the house from its foundation up: " + lo.name + " is what the cast stands on, " + up.name + " is what it rises into.</p>";
 }
 
-function predictHTML(h, vals, keyStr) {
+function predictHTML(h, vals, keyStr, det) {
   const ch = vals.filter(v => v === 6 || v === 9).length;
   const rel = hexFromLines(relate(vals));
   const ground = ["Nothing underneath is moving. The call stands exactly as drawn.",
@@ -347,6 +347,7 @@ function predictHTML(h, vals, keyStr) {
     '<p style="font-size:19px;line-height:1.5;text-align:center;margin:10px 0">' + h[5] + "</p>" +
     '<p style="text-align:center;color:#9aa1a9;font-size:14px">Signal: <b style="color:#c9a44a">' + sig + "</b></p>" +
     (keyStr ? '<p style="text-align:center;color:#7d838c;font-size:12.5px">Key: ' + keyStr + "</p>" : "") +
+    (det ? '<p style="text-align:center;color:#9aa1a9;font-size:13px">Lie Detector: <b style="color:#c9a44a">' + det.score + ", " + det.verdict + "</b> &middot; channels clean on " + det.clean + " of 6 lines</p>" : "") +
     "<h3>The Ground Under It</h3><p>" + ground + "</p>";
   if (ch) s += '<div class="rel"><h3 style="margin-top:0">Where It Lands</h3><p>' + rel[5] + "</p></div>";
   s += '<p style="color:#9aa1a9;font-size:14px">Seal it below with a due date, and the Ledger will score it when the day comes.</p></div>';
@@ -510,9 +511,18 @@ function cipherVals(rawQ) {
     }
     vals.push(bit ? (moving ? 9 : 7) : (moving ? 6 : 8));
   }
+  let agreeSum = 0, clean = 0;
+  for (let i = 0; i < 6; i++) {
+    const o = [sums.ord, sums.red, sums.rord, sums.rred].map(s2 => (s2 >> i) & 1).reduce((a, b) => a + b, 0);
+    agreeSum += Math.max(o, 4 - o) / 4;
+    if (o === 0 || o === 4) clean++;
+  }
+  const detScore = Math.round(100 * agreeSum / 6);
+  const detVerdict = detScore >= 85 ? "Rock Steady" : detScore >= 78 ? "Composed" : detScore >= 71 ? "Steady, with stress" : detScore >= 64 ? "Uneasy" : detScore >= 57 ? "Stress Showing" : "Contradiction";
+  const det = { score: detScore, verdict: detVerdict, clean: clean };
   const keyBits = vals.map(v => (v === 7 || v === 9) ? 1 : 0).join("");
   const key = "ORD " + sums.ord + ">" + roots.ord + " \u00b7 RED " + sums.red + ">" + roots.red + " \u00b7 RORD " + sums.rord + ">" + roots.rord + " \u00b7 RRED " + sums.rred + ">" + roots.rred + " \u00b7 KEY " + keyBits;
-  return { vals: vals, key: key, sums: sums, roots: roots };
+  return { vals: vals, key: key, sums: sums, roots: roots, det: det };
 }
 let casting = false;
 $("btnCast").addEventListener("click", () => {
@@ -527,11 +537,11 @@ $("btnCast").addEventListener("click", () => {
       $("toss").textContent = "The call is in.";
       const stamp = sunStamp(new Date());
       const openCast = !$("q").value.trim();
-      $("reading").innerHTML = predictHTML(h, vals, eng.key) +
+      $("reading").innerHTML = predictHTML(h, vals, eng.key, eng.det) +
         (openCast ? '<div class="panel" style="margin-top:12px"><h3>Open Call</h3><p>No question was asked. This call is for the moment itself.</p></div>' : "");
       const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
       const featsBefore = earnedFeatIds(book);
-      book.unshift({ q: $("q").value.trim(), m: "cipher", key: eng.key, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], sun: stamp.short, t: Date.now() });
+      book.unshift({ q: $("q").value.trim(), m: "cipher", key: eng.key, det: eng.det.score, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], sun: stamp.short, t: Date.now() });
       localStorage.setItem("iching_book", JSON.stringify(book.slice(0, 100)));
       const newFeats = earnedFeatIds(book).filter(id => !featsBefore.includes(id));
       if (newFeats.length) {
@@ -774,7 +784,7 @@ function renderBook() {
     (b.q ? '<div class="book-item"><div class="q">&ldquo;' + b.q.replace(/</g, "&lt;") + '&rdquo;</div>' : '<div class="book-item"><div class="q">Open call, no question asked</div>') +
     '<div style="margin-top:3px"><b>The call:</b> ' + plainOf(b.n) + "</div>" +
     (b.ch ? '<div style="margin-top:2px"><b>Where it lands:</b> ' + plainOf(b.rel) + "</div>" : "") +
-    '<div class="d">' + new Date(b.t).toLocaleString() + "</div>" + (b.key ? '<div class="d">Key: ' + b.key + "</div>" : "") + "</div>").join("");
+    '<div class="d">' + new Date(b.t).toLocaleString() + "</div>" + (b.key ? '<div class="d">Key: ' + b.key + (b.det ? " &middot; DET " + b.det : "") + "</div>" : "") + "</div>").join("");
 }
 </script>
 </body>
