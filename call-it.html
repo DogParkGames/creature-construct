@@ -15,181 +15,218 @@
   .cred { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
   .cred .big { font-size:30px; color:var(--gold); }
   .cred .lab { color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:1px; }
+  .tabs { display:flex; gap:8px; margin:0 0 14px; }
+  .tab { flex:1; background:#262a31; border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:10px; cursor:pointer; font-family:inherit; font-size:15px; }
+  .tab.on { border-color:var(--gold); color:var(--gold); }
   .qhead { display:flex; justify-content:space-between; color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
-  .q { font-size:19px; margin:2px 0 12px; line-height:1.35; }
+  .q { font-size:19px; margin:2px 0 8px; line-height:1.35; }
+  .src { font-size:13px; color:var(--dim); margin:0 0 12px; }
+  .src a { color:var(--gold); }
   .outs { display:flex; gap:8px; flex-wrap:wrap; }
   .out { flex:1; min-width:130px; background:#262a31; border:1px solid var(--line); border-radius:8px; color:var(--ink); padding:10px; cursor:pointer; font-family:inherit; font-size:15px; text-align:left; }
   .out small { display:block; color:var(--dim); margin-top:3px; font-size:12px; }
   .out.on { border-color:var(--gold); background:#2e2a1e; }
   .out:disabled { opacity:.55; cursor:default; }
   .row { display:flex; gap:8px; margin-top:10px; align-items:center; flex-wrap:wrap; }
-  input[type=number] { width:90px; background:#101216; border:1px solid var(--line); border-radius:6px; color:var(--ink); padding:9px; font-size:15px; font-family:inherit; }
+  input[type=number], input[type=text], input[type=email] { background:#101216; border:1px solid var(--line); border-radius:6px; color:var(--ink); padding:9px; font-size:15px; font-family:inherit; }
+  input[type=number] { width:90px; }
+  input[type=text], input[type=email] { width:100%; margin:0 0 10px; }
   .seal { background:var(--gold); color:#14161a; border:none; border-radius:8px; padding:10px 18px; font-size:15px; font-weight:bold; cursor:pointer; font-family:inherit; letter-spacing:1px; }
   .seal:disabled { opacity:.5; cursor:default; }
   .mine { border-left:3px solid var(--gold); padding:8px 10px; background:#191c21; border-radius:0 8px 8px 0; margin-top:10px; font-size:14px; }
   .won { color:var(--grn); } .lost { color:var(--red); }
-  .desk { margin-top:10px; border-top:1px dashed var(--line); padding-top:10px; font-size:13px; color:var(--dim); }
-  .desk button { background:#262a31; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px 10px; margin:4px 4px 0 0; cursor:pointer; font-family:inherit; }
   h2 { font-size:17px; letter-spacing:2px; color:var(--gold); margin:22px 0 10px; text-transform:uppercase; }
   .take { font-size:14.5px; padding:9px 0; border-bottom:1px solid var(--line); }
   .take:last-child { border-bottom:none; }
+  .srow { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px; cursor:pointer; }
+  .srow:last-child { border-bottom:none; }
   .note { color:var(--dim); font-size:13.5px; line-height:1.55; }
   .err { color:var(--red); font-size:13px; min-height:16px; margin-top:6px; }
+  .back { background:none; border:none; color:var(--gold); cursor:pointer; font-family:inherit; font-size:14px; padding:0 0 8px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>CALL IT</h1>
-  <p class="tag">Say it. Stake it. Sealed.</p>
+  <img src="callit-banner.webp" alt="CALL IT" style="width:100%;border-radius:10px;display:block">
+  <p class="tag" style="margin-top:10px">Say it. Stake it. Sealed.</p>
 
-  <div class="card cred">
-    <div><div class="lab">Your cred</div><div class="big" id="credBal">100</div></div>
+  <div class="card" id="regCard" style="display:none">
+    <div class="q" style="margin-bottom:8px">A @name and an email are required to play.</div>
+    <p class="note" style="margin-top:0">Your @name is your public name on the board and the standings. Your email stays with the desk. You start with 100 Word.</p>
+    <input type="text" id="regName" placeholder="@name (letters, numbers, underscores)">
+    <input type="email" id="regEmail" placeholder="Email">
+    <button class="seal" id="btnReg">ENTER THE BOARD</button>
+    <div class="err" id="regErr"></div>
+  </div>
+
+  <div class="card cred" id="credCard" style="display:none">
+    <div><div class="lab" id="credName">@player</div><div class="big" id="credBal">100</div></div>
     <div><div class="lab">Record</div><div id="credRec" style="font-size:19px">0-0</div></div>
     <div><div class="lab">Rank</div><div id="credRank" style="font-size:19px">Starter</div></div>
   </div>
 
-  <h2>The Board</h2>
-  <div id="board"></div>
+  <div class="tabs">
+    <button class="tab on" id="tabBoard">The Board</button>
+    <button class="tab" id="tabMine">My Takes</button>
+    <button class="tab" id="tabStand">Standings</button>
+  </div>
 
-  <h2>My Takes</h2>
-  <div class="card" id="myTakes"><span class="note">No takes sealed yet. Pick a side on the board and put cred on it.</span></div>
+  <div id="viewBoard"><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div>
+  <div id="viewMine" style="display:none"><div class="card" id="myTakes"><span class="note">No takes sealed yet.</span></div></div>
+  <div id="viewStand" style="display:none"><div class="card" id="standings"><span class="note">Loading standings...</span></div></div>
+  <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div></div>
 
   <div class="card">
-    <p class="note"><b style="color:var(--gold)">How CALL IT runs.</b> Every question has a settle date and a plain statement of what counts. You stake cred on a side and seal it: the seal stamps the time, and a sealed take cannot be edited or deleted. Winners split the whole pool in proportion to their stake, so the crowd is the price and there is no house cut. When the date passes, the desk settles the question from the real result, cred moves, and your record keeps it forever.</p>
-    <p class="note">Test build: the board and your cred live on this device. The shared board, public standings, and the question desk come next if the feel is right.</p>
+    <p class="note"><b style="color:var(--gold)">How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side and seal it: the seal stamps the time, and a sealed take cannot be edited or deleted. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
   </div>
 </div>
 
 <script>
 "use strict";
-const QUESTIONS = [
-  { id:"nfl-tnf", cat:"Sports", settle:"2026-12-11T05:00:00Z", settleLabel:"Thu Dec 10, after the game",
-    q:"Thursday Night Football: the Minnesota Vikings (9-3) at the New England Patriots (7-5). Who wins?",
-    outs:["Vikings","Patriots"], seed:[620,380] },
-  { id:"nfl-sun", cat:"Sports", settle:"2026-12-14T05:00:00Z", settleLabel:"Sun Dec 13, after the game",
-    q:"Sunday: the Detroit Lions at the Minnesota Vikings, both 9-3. Who wins?",
-    outs:["Lions","Vikings"], seed:[480,520] },
-  { id:"nfl-w15", cat:"Sports", settle:"2026-12-18T05:00:00Z", settleLabel:"Thu Dec 17, after the game",
-    q:"Thursday, Dec 17: the San Francisco 49ers at the Los Angeles Chargers. Who wins?",
-    outs:["49ers","Chargers"], seed:[450,550] },
-  { id:"cpi-spx", cat:"Money", settle:"2026-12-10T21:30:00Z", settleLabel:"Thu Dec 10, at the close",
-    q:"CPI report lands Thursday morning. When the market closes Thursday, the S&P 500 is:",
-    outs:["Up on the day","Down on the day"], seed:[510,490] },
-  { id:"fed-jan", cat:"Money", settle:"2027-01-27T20:00:00Z", settleLabel:"Wed Jan 27, 2027, at the announcement",
-    q:"The Fed's next decision, January 27, 2027. The announcement will be a:",
-    outs:["Cut","Hold","Raise"], seed:[150,450,400] },
-  { id:"salem-xmas", cat:"World", settle:"2026-12-26T08:00:00Z", settleLabel:"Fri Dec 26, morning after",
-    q:"Christmas Day in Salem, Oregon: does it rain?",
-    outs:["Yes, rain","No rain"], seed:[560,440] }
-];
-const KEY = "callit_v1";
-function freshState() {
-  const pools = {};
-  QUESTIONS.forEach(x => pools[x.id] = x.seed.slice());
-  return { cred: 100, takes: [], settled: {}, pools: pools };
-}
-function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.pools) return s; } catch (e) {}
-  return freshState();
-}
-let S = load();
-function save() { localStorage.setItem(KEY, JSON.stringify(S)); }
+const BRAIN = "https://script.google.com/macros/s/AKfycbzhMlqVkiLDUwfEyGGv-IH0Oaqze5V59eYPs_IN5V7PYmxr7Mj5jQPfEvGg162LDWjb/exec";
 const $ = id => document.getElementById(id);
-const pick = {}; /* qid -> outcome index chosen, unsealed */
+let token = localStorage.getItem("callit_token") || "";
+let myName = localStorage.getItem("callit_name") || "";
+let BOARD = null;
+const pick = {};
 
-function rank(cred) {
-  return cred >= 650 ? "Oracle" : cred >= 400 ? "Prophet" : cred >= 250 ? "Sharp" : cred >= 150 ? "Loudmouth" : "Starter";
+async function api(params) {
+  const u = BRAIN + "?" + new URLSearchParams(params).toString();
+  const r = await fetch(u);
+  return r.json();
 }
-function myTake(qid) { return S.takes.find(t => t.qid === qid); }
+function show(view) {
+  ["viewBoard", "viewMine", "viewStand", "viewPlayer"].forEach(v => $(v).style.display = "none");
+  ["tabBoard", "tabMine", "tabStand"].forEach(t => $(t).classList.remove("on"));
+  $(view).style.display = "block";
+  if (view === "viewBoard") $("tabBoard").classList.add("on");
+  if (view === "viewMine") $("tabMine").classList.add("on");
+  if (view === "viewStand") $("tabStand").classList.add("on");
+}
+$("tabBoard").addEventListener("click", () => show("viewBoard"));
+$("tabMine").addEventListener("click", () => show("viewMine"));
+$("tabStand").addEventListener("click", () => { show("viewStand"); loadStandings(); });
+
+async function loadBoard() {
+  try {
+    BOARD = await api(token ? { action: "board", token: token } : { action: "board" });
+    if (!BOARD.ok) { $("boardMsg").textContent = "The board is unreachable right now."; return; }
+    render();
+  } catch (e) { $("boardMsg").textContent = "The board is unreachable right now."; }
+}
+function myTake(qid) { return BOARD && BOARD.mine ? BOARD.mine.find(t => t.qid === qid) : null; }
 
 function render() {
-  $("credBal").textContent = S.cred;
-  const w = S.takes.filter(t => t.status === "won").length;
-  const l = S.takes.filter(t => t.status === "lost").length;
-  $("credRec").textContent = w + "-" + l;
-  $("credRank").textContent = rank(S.cred);
-  $("board").innerHTML = QUESTIONS.map(x => {
-    const pool = S.pools[x.id];
-    const total = pool.reduce((a, b) => a + b, 0);
+  const me = BOARD.me;
+  if (me) {
+    myName = me.name;
+    $("regCard").style.display = "none";
+    $("credCard").style.display = "flex";
+    $("credName").textContent = me.name;
+    $("credBal").textContent = me.cred;
+    $("credRec").textContent = me.w + "-" + me.l;
+    $("credRank").textContent = me.rank;
+  } else {
+    $("regCard").style.display = "block";
+    $("credCard").style.display = "none";
+  }
+  const qs = BOARD.questions || [];
+  if (!qs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
+  $("viewBoard").innerHTML = qs.map(x => {
+    const total = x.pool.reduce((a, b) => a + b, 0);
     const mine = myTake(x.id);
-    const settled = S.settled[x.id] !== undefined;
-    const due = Date.now() >= Date.parse(x.settle);
+    const settled = x.status === "settled";
+    const closed = !settled && Date.now() >= Date.parse(x.settleISO);
     const outs = x.outs.map((o, i) => {
-      const pct = Math.round(100 * pool[i] / total);
-      return '<button class="out' + (pick[x.id] === i && !mine ? " on" : "") + '" data-q="' + x.id + '" data-i="' + i + '"' + (mine || settled ? " disabled" : "") + '>' +
-        o + '<small>' + pct + '% of the pool &middot; ' + pool[i] + ' cred</small></button>';
+      const pct = total ? Math.round(100 * x.pool[i] / total) : 0;
+      return '<button class="out' + (pick[x.id] === i && !mine ? " on" : "") + '" data-q="' + x.id + '" data-i="' + i + '"' + (mine || settled || closed || !me ? " disabled" : "") + '>' +
+        o + '<small>' + pct + '% of the pool &middot; ' + x.pool[i] + ' Word</small></button>';
     }).join("");
     let mineHtml = "";
     if (mine) {
-      const st = mine.status === "open" ? "Sealed " + new Date(mine.t).toLocaleString() + " &middot; settles " + x.settleLabel :
-        mine.status === "won" ? '<span class="won">Won. Paid ' + mine.payout + ' cred.</span>' :
+      const st = mine.status === "open" ? "Sealed " + new Date(mine.ts).toLocaleString() :
+        mine.status === "won" ? '<span class="won">Won. Paid ' + mine.payout + ' Word.</span>' :
         '<span class="lost">Lost. The pool kept your ' + mine.stake + '.</span>';
-      mineHtml = '<div class="mine">Your take: <b>' + x.outs[mine.side] + '</b>, ' + mine.stake + ' cred. ' + st + '</div>';
+      mineHtml = '<div class="mine">Your take: <b>' + x.outs[mine.side] + '</b>, ' + mine.stake + ' Word. ' + st + '</div>';
     }
     let action = "";
-    if (!mine && !settled) {
+    if (!mine && !settled && !closed && me) {
       action = '<div class="row"><label>Stake <input type="number" id="stake-' + x.id + '" value="20" min="5" max="50"></label>' +
         '<button class="seal" data-seal="' + x.id + '">SEAL MY TAKE</button></div><div class="err" id="err-' + x.id + '"></div>';
     }
-    let desk = "";
-    if (due && !settled) {
-      desk = '<div class="desk">Desk settle (test build): enter the real outcome. ' +
-        x.outs.map((o, i) => '<button data-settle="' + x.id + '" data-i="' + i + '">' + o + '</button>').join("") + '</div>';
-    }
-    if (settled) desk = '<div class="desk">Settled: <b>' + x.outs[S.settled[x.id]] + '</b>.</div>';
+    let status = "";
+    if (settled) status = '<div class="mine">Settled: <b>' + x.outs[x.outcome] + '</b>.</div>';
+    else if (closed) status = '<div class="mine">Closed. The desk settles this from the source.</div>';
     return '<div class="card"><div class="qhead"><span>' + x.cat + '</span><span>Settles: ' + x.settleLabel + '</span></div>' +
-      '<div class="q">' + x.q + '</div><div class="outs">' + outs + '</div>' + action + mineHtml + desk + '</div>';
+      '<div class="q">' + x.q + '</div>' +
+      '<p class="src">Decide with: <a href="' + x.sourceURL + '" target="_blank" rel="noopener">' + x.sourceLabel + '</a></p>' +
+      '<div class="outs">' + outs + '</div>' + action + mineHtml + status + '</div>';
   }).join("");
-  const mt = $("myTakes");
-  if (!S.takes.length) {
-    mt.innerHTML = '<span class="note">No takes sealed yet. Pick a side on the board and put cred on it.</span>';
-  } else {
-    mt.innerHTML = S.takes.slice().reverse().map(t => {
-      const x = QUESTIONS.find(q => q.id === t.qid);
-      const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + '</span>' : '<span class="lost">Lost ' + t.stake + '</span>';
-      return '<div class="take"><b>' + x.outs[t.side] + '</b> for ' + t.stake + ' cred &middot; ' + st + '<br><span class="note">' + x.q + '<br>Sealed ' + new Date(t.t).toLocaleString() + '</span></div>';
-    }).join("");
-  }
+  const mineList = (BOARD.mine || []).slice().reverse();
+  $("myTakes").innerHTML = mineList.length ? mineList.map(t => {
+    const x = qs.find(q => q.id === t.qid) || { q: t.qid, outs: [] };
+    const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + '</span>' : '<span class="lost">Lost ' + t.stake + '</span>';
+    return '<div class="take"><b>' + (x.outs[t.side] || "") + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + x.q + '<br>Sealed ' + new Date(t.ts).toLocaleString() + '</span></div>';
+  }).join("") : '<span class="note">No takes sealed yet. Pick a side on the board and put Word on it.</span>';
   document.querySelectorAll(".out[data-q]").forEach(b => b.addEventListener("click", () => { pick[b.dataset.q] = +b.dataset.i; render(); }));
   document.querySelectorAll("[data-seal]").forEach(b => b.addEventListener("click", () => seal(b.dataset.seal)));
-  document.querySelectorAll("[data-settle]").forEach(b => b.addEventListener("click", () => settle(b.dataset.settle, +b.dataset.i)));
 }
 
-function seal(qid) {
+async function seal(qid) {
   const err = $("err-" + qid);
   const side = pick[qid];
   if (side === undefined) { err.textContent = "Pick a side first."; return; }
   const stake = Math.floor(+$("stake-" + qid).value);
-  if (!(stake >= 5 && stake <= 50)) { err.textContent = "Stake between 5 and 50 cred."; return; }
-  if (stake > S.cred) { err.textContent = "You only have " + S.cred + " cred."; return; }
-  if (myTake(qid)) { err.textContent = "Already sealed. Sealed is sealed."; return; }
-  S.cred -= stake;
-  S.pools[qid][side] += stake;
-  S.takes.push({ qid: qid, side: side, stake: stake, t: Date.now(), status: "open", payout: 0 });
-  save(); render();
+  try {
+    const r = await api({ action: "take", token: token, qid: qid, side: side, stake: stake });
+    if (!r.ok) { err.textContent = r.error || "The desk refused that take."; return; }
+    await loadBoard();
+  } catch (e) { err.textContent = "The board is unreachable right now."; }
 }
 
-function settle(qid, outcome) {
-  if (S.settled[qid] !== undefined) return;
-  S.settled[qid] = outcome;
-  const pool = S.pools[qid];
-  const total = pool.reduce((a, b) => a + b, 0);
-  const winPool = pool[outcome];
-  S.takes.forEach(t => {
-    if (t.qid !== qid || t.status !== "open") return;
-    if (t.side === outcome) {
-      t.payout = winPool ? Math.floor(t.stake * total / winPool) : t.stake;
-      t.status = "won";
-      S.cred += t.payout;
-    } else {
-      t.status = "lost";
-    }
-  });
-  save(); render();
+async function loadStandings() {
+  try {
+    const r = await api({ action: "standings" });
+    if (!r.ok || !r.standings.length) { $("standings").innerHTML = '<span class="note">No players yet. Be the first name on the board.</span>'; return; }
+    $("standings").innerHTML = r.standings.map((s, i) =>
+      '<div class="srow" data-player="' + s.name + '"><span>' + (i + 1) + '. <b>' + s.name + '</b> &middot; ' + s.rank + '</span><span>' + s.cred + ' Word &middot; ' + s.w + '-' + s.l + '</span></div>').join("");
+    document.querySelectorAll("[data-player]").forEach(el => el.addEventListener("click", () => loadPlayer(el.dataset.player)));
+  } catch (e) { $("standings").innerHTML = '<span class="note">Standings are unreachable right now.</span>'; }
 }
 
-render();
-window.__CALLIT__ = { get S() { return S; }, seal: seal, settle: settle, QUESTIONS: QUESTIONS };
+async function loadPlayer(name) {
+  try {
+    const r = await api({ action: "player", name: name });
+    if (!r.ok) return;
+    const p = r.player;
+    $("playerCard").innerHTML = '<button class="back" id="btnBack">&larr; Back to standings</button>' +
+      '<div class="q" style="margin-bottom:4px">' + p.name + '</div>' +
+      '<p class="note" style="margin-top:0">' + p.rank + ' &middot; ' + p.cred + ' Word &middot; record ' + p.w + '-' + p.l + ' &middot; playing since ' + new Date(p.joined).toLocaleDateString() + '</p>' +
+      (r.takes.length ? r.takes.slice().reverse().map(t => {
+        const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + '</span>' : '<span class="lost">Lost ' + t.stake + '</span>';
+        return '<div class="take"><b>' + t.sideLabel + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + t.q + '</span></div>';
+      }).join("") : '<span class="note">No takes yet.</span>');
+    show("viewPlayer");
+    $("btnBack").addEventListener("click", () => { show("viewStand"); loadStandings(); });
+  } catch (e) {}
+}
+
+$("btnReg").addEventListener("click", async () => {
+  const name = $("regName").value.trim();
+  const email = $("regEmail").value.trim();
+  $("regErr").textContent = "";
+  try {
+    const r = await api({ action: "register", name: name, email: email });
+    if (!r.ok) { $("regErr").textContent = r.error || "Registration failed."; return; }
+    token = r.token; myName = r.name;
+    localStorage.setItem("callit_token", token);
+    localStorage.setItem("callit_name", myName);
+    await loadBoard();
+  } catch (e) { $("regErr").textContent = "The board is unreachable right now."; }
+});
+
+loadBoard();
+window.__CALLIT__ = { api: api, get BOARD() { return BOARD; } };
 </script>
 </body>
 </html>
