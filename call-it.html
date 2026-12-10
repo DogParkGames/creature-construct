@@ -57,12 +57,24 @@
     <input type="email" id="regEmail" placeholder="Email">
     <button class="seal" id="btnReg">ENTER THE BOARD</button>
     <div class="err" id="regErr"></div>
+    <div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:12px">
+      <p class="note" style="margin-top:0">Lost your device or cleared your browser? Only the desk can restore an account, and only the desk can hand out access. Ask the desk for a recovery token, then enter it here. Nobody can get into your account with just your @name and email.</p>
+      <input type="text" id="recName" placeholder="@name">
+      <input type="text" id="recToken" placeholder="Recovery token from the desk">
+      <button class="seal" id="btnRec">RESTORE MY PAGE</button>
+      <div class="err" id="recErr"></div>
+    </div>
   </div>
 
   <div class="card cred" id="credCard" style="display:none">
     <div><div class="lab" id="credName">@player</div><div class="big" id="credBal">100</div></div>
     <div><div class="lab">Record</div><div id="credRec" style="font-size:19px">0-0</div></div>
     <div><div class="lab">Rank</div><div id="credRank" style="font-size:19px">Starter</div></div>
+  </div>
+
+  <div class="card" id="quickCard">
+    <div class="qhead"><span>Quick Word</span><span>15 minutes &middot; 5 questions</span></div>
+    <div id="quickBody"><span class="note">Loading the round...</span></div>
   </div>
 
   <div class="tabs">
@@ -227,7 +239,68 @@ $("btnReg").addEventListener("click", async () => {
   } catch (e) { $("regErr").textContent = "The board is unreachable right now."; }
 });
 
+/* ---- Quick Word: the 15-minute round. The Brain keeps the clock and the score. ---- */
+let QUICK = null;
+const qAnswers = {};
+let qTimer = null;
+function quickRender() {
+  const el = $("quickBody");
+  if (!token) { el.innerHTML = '<span class="note">Register above to play the round. Five questions, fifteen minutes, up to 25 Word. It is how a player at zero keeps going.</span>'; return; }
+  if (!QUICK) { el.innerHTML = '<button class="seal" id="btnQuickStart">START THE ROUND</button><div class="err" id="quickErr"></div>'; $("btnQuickStart").addEventListener("click", quickStart); return; }
+  if (QUICK.played) { el.innerHTML = '<span class="note">Your round is in: ' + QUICK.score + ' of 5 right, paid ' + QUICK.paid + ' Word. A new round lands tomorrow.</span>'; return; }
+  const left = Math.max(0, Math.floor((Date.parse(QUICK.started) + 15 * 60 * 1000 - Date.now()) / 1000));
+  const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, "0");
+  el.innerHTML = '<p class="note" style="margin-top:0">On the clock: <b style="color:var(--gold)">' + mm + ':' + ss + '</b>. Each right answer pays 4 Word; a perfect round pays 25. Answers seal when you send them.</p>' +
+    QUICK.questions.map((q, qi) => '<div style="margin:0 0 12px"><div style="font-size:16px;margin-bottom:6px">' + (qi + 1) + '. ' + q.q + '</div>' +
+      '<div class="outs">' + q.outs.map((o, oi) => '<button class="out' + (qAnswers[qi] === oi ? ' on' : '') + '" data-qq="' + qi + '" data-oi="' + oi + '">' + o + '</button>').join("") + '</div>' +
+      '<p class="src" style="margin:6px 0 0">Check it: <a href="' + q.sourceURL + '" target="_blank" rel="noopener">' + q.sourceLabel + '</a></p></div>').join("") +
+    '<button class="seal" id="btnQuickSend">SEAL MY ANSWERS</button><div class="err" id="quickErr"></div>';
+  document.querySelectorAll("[data-qq]").forEach(b => b.addEventListener("click", () => { qAnswers[+b.dataset.qq] = +b.dataset.oi; quickRender(); }));
+  $("btnQuickSend").addEventListener("click", quickSubmit);
+}
+async function quickStart() {
+  try {
+    const r = await api({ action: "quickStart", token: token });
+    if (!r.ok) { $("quickErr").textContent = r.error || "The round would not start."; return; }
+    if (r.played) { QUICK = { played: true, score: r.score, paid: r.paid }; quickRender(); return; }
+    QUICK = r;
+    quickRender();
+    if (qTimer) clearInterval(qTimer);
+    qTimer = setInterval(quickRender, 1000);
+  } catch (e) { $("quickErr").textContent = "The board is unreachable right now."; }
+}
+async function quickSubmit() {
+  const answers = QUICK.questions.map((q, i) => qAnswers[i] === undefined ? -1 : qAnswers[i]).join(",");
+  try {
+    const r = await api({ action: "quickSubmit", token: token, roundId: QUICK.roundId, answers: answers });
+    if (!r.ok) { $("quickErr").textContent = r.error || "The desk refused those answers."; return; }
+    if (qTimer) clearInterval(qTimer);
+    QUICK = { played: true, score: r.correct, paid: r.paid };
+    quickRender();
+    await loadBoard();
+  } catch (e) { $("quickErr").textContent = "The board is unreachable right now."; }
+}
+
+$("btnRec").addEventListener("click", async () => {
+  const nm = $("recName").value.trim();
+  const tk = $("recToken").value.trim();
+  $("recErr").textContent = "";
+  if (!nm || !tk) { $("recErr").textContent = "Enter your @name and the recovery token."; return; }
+  try {
+    const r = await api({ action: "board", token: tk });
+    if (!r.ok || !r.me) { $("recErr").textContent = "That token does not open an account."; return; }
+    const want = nm.charAt(0) === "@" ? nm : "@" + nm;
+    if (r.me.name.toLowerCase() !== want.toLowerCase()) { $("recErr").textContent = "That token belongs to a different @name."; return; }
+    token = tk; myName = r.me.name;
+    localStorage.setItem("callit_token", token);
+    localStorage.setItem("callit_name", myName);
+    await loadBoard();
+    quickRender();
+  } catch (e) { $("recErr").textContent = "The board is unreachable right now."; }
+});
+
 loadBoard();
+quickRender();
 const deepName = new URLSearchParams(location.search).get("p");
 if (deepName) setTimeout(() => loadPlayer(deepName), 400);
 window.__CALLIT__ = { api: api, get BOARD() { return BOARD; } };
