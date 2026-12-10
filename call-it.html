@@ -52,7 +52,7 @@
 
   <div class="card" id="regCard" style="display:none">
     <div class="q" style="margin-bottom:8px">A @name and an email are required to play.</div>
-    <p class="note" style="margin-top:0">Your @name is your public name on the board and the standings. Your email stays with the desk. You start with 100 Word.</p>
+    <p class="note" style="margin-top:0">Your @name is your public name on the board and the standings. Your email stays with the desk. You start with 100 Word. Already playing? Enter the same @name and email and your page comes back, on any device.</p>
     <input type="text" id="regName" placeholder="@name (letters, numbers, underscores)">
     <input type="email" id="regEmail" placeholder="Email">
     <button class="seal" id="btnReg">ENTER THE BOARD</button>
@@ -69,6 +69,7 @@
     <button class="tab on" id="tabBoard">The Board</button>
     <button class="tab" id="tabMine">My Takes</button>
     <button class="tab" id="tabStand">Standings</button>
+    <button class="tab" id="tabPage">My Page</button>
   </div>
 
   <div id="viewBoard"><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div>
@@ -97,7 +98,7 @@ async function api(params) {
 }
 function show(view) {
   ["viewBoard", "viewMine", "viewStand", "viewPlayer"].forEach(v => $(v).style.display = "none");
-  ["tabBoard", "tabMine", "tabStand"].forEach(t => $(t).classList.remove("on"));
+  ["tabBoard", "tabMine", "tabStand", "tabPage"].forEach(t => $(t).classList.remove("on"));
   $(view).style.display = "block";
   if (view === "viewBoard") $("tabBoard").classList.add("on");
   if (view === "viewMine") $("tabMine").classList.add("on");
@@ -106,6 +107,7 @@ function show(view) {
 $("tabBoard").addEventListener("click", () => show("viewBoard"));
 $("tabMine").addEventListener("click", () => show("viewMine"));
 $("tabStand").addEventListener("click", () => { show("viewStand"); loadStandings(); });
+$("tabPage").addEventListener("click", () => { if (myName) { loadPlayer(myName); $("tabPage").classList.add("on"); } else { show("viewBoard"); window.scrollTo(0, 0); } });
 
 async function loadBoard() {
   try {
@@ -226,6 +228,8 @@ $("btnReg").addEventListener("click", async () => {
 });
 
 loadBoard();
+const deepName = new URLSearchParams(location.search).get("p");
+if (deepName) setTimeout(() => loadPlayer(deepName), 400);
 window.__CALLIT__ = { api: api, get BOARD() { return BOARD; } };
 </script>
 </body>
