@@ -58,6 +58,14 @@
   </div>
 
   <div class="card">
+    <h2>Player access</h2>
+    <p class="note">Resetting a player's access kills their old token on the spot and issues a new one. Give the new token to that player privately; they enter it under RESTORE MY PAGE on the game page. Only the desk can do this.</p>
+    <input id="paName" placeholder="@name (e.g. @DogPark)">
+    <button class="gold" id="btnPaReset">RESET ACCESS TOKEN</button>
+    <div class="msg" id="paMsg"></div>
+  </div>
+
+  <div class="card">
     <h2>Reset, for testing only</h2>
     <p class="note">Reset players and takes wipes every player, every take, and reopens every question. Word and records start over. Reset everything also deletes all questions. Neither can be undone.</p>
     <button class="danger" id="btnResetPT">RESET PLAYERS AND TAKES</button>
@@ -118,6 +126,11 @@ async function doReset(wipeQ, el) {
   $(el).textContent = r.ok ? "Reset done." : (r.error || "Reset failed. Check the desk key.");
   if (r.ok) loadBoard();
 }
+$("btnPaReset").addEventListener("click", async () => {
+  if (!KEY) { $("paMsg").textContent = "Save the desk key first."; return; }
+  const r = await api({ action: "resetToken", key: KEY, name: $("paName").value.trim() });
+  $("paMsg").textContent = r.ok ? ("New token for " + r.name + ": " + r.token) : (r.error || "Reset failed. Check the desk key.");
+});
 $("btnResetPT").addEventListener("click", () => doReset(false, "resetMsg"));
 $("btnResetAll").addEventListener("click", () => doReset(true, "resetMsg"));
 window.__ADMIN__ = { api: api };
