@@ -91,7 +91,7 @@
   <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div></div>
 
   <div class="card">
-    <p class="note"><b style="color:var(--gold)">How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side and seal it: the seal stamps the time, and a sealed take cannot be edited or deleted. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
+    <p class="note"><b style="color:var(--gold)">How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board; the pick lives on your page, where you can change the side or the stake any time before its deadline. At the deadline the pick seals for good. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
   </div>
 </div>
 
@@ -148,7 +148,9 @@ function render() {
   $("deskLink").style.display = (me && me.name === "@DogPark") ? "block" : "none";
   const qs = BOARD.questions || [];
   if (!qs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
-  $("viewBoard").innerHTML = qs.map(x => {
+  const boardQs = qs.filter(x => !myTake(x.id));
+  if (!boardQs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">You have picked every question on the board. Your picks live under My Takes, where you can change them until each deadline.</span></div>'; }
+  else $("viewBoard").innerHTML = boardQs.map(x => {
     const total = x.pool.reduce((a, b) => a + b, 0);
     const mine = myTake(x.id);
     const settled = x.status === "settled";
@@ -180,12 +182,37 @@ function render() {
   }).join("");
   const mineList = (BOARD.mine || []).slice().reverse();
   $("myTakes").innerHTML = mineList.length ? mineList.map(t => {
-    const x = qs.find(q => q.id === t.qid) || { q: t.qid, outs: [] };
+    const x = qs.find(q => q.id === t.qid) || { q: t.qid, outs: [], status: "settled", settleISO: "2000-01-01T00:00:00Z", settleLabel: "" };
     const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + '</span>' : '<span class="lost">Lost ' + t.stake + '</span>';
-    return '<div class="take"><b>' + (x.outs[t.side] || "") + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + x.q + '<br>Sealed ' + new Date(t.ts).toLocaleString() + '</span></div>';
-  }).join("") : '<span class="note">No takes sealed yet. Pick a side on the board and put Word on it.</span>';
+    let chg = "";
+    const canChange = t.status === "open" && x.status === "open" && Date.now() < Date.parse(x.settleISO) && me;
+    if (canChange) {
+      if (chgPick[t.qid] === undefined) chgPick[t.qid] = t.side;
+      chg = '<div class="outs" style="margin-top:8px">' + x.outs.map((o, i) => '<button class="out' + (chgPick[t.qid] === i ? " on" : "") + '" data-chgq="' + t.qid + '" data-chgi="' + i + '">' + o + '</button>').join("") + '</div>' +
+        '<div class="row"><label>Stake <input type="number" id="chgstake-' + t.qid + '" value="' + t.stake + '" min="5" max="50"></label>' +
+        '<button class="seal" data-change="' + t.qid + '">CHANGE MY PICK</button></div><div class="err" id="chgerr-' + t.qid + '"></div>' +
+        '<span class="note">Change it any time before the deadline (' + x.settleLabel + '). At the deadline it seals for good.</span>';
+    } else if (t.status === "open") {
+      chg = '<br><span class="note">Deadline passed. This pick is sealed for good.</span>';
+    }
+    return '<div class="take"><b>' + (x.outs[t.side] || "") + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + x.q + '<br>Last set ' + new Date(t.ts).toLocaleString() + '</span>' + chg + '</div>';
+  }).join("") : '<span class="note">No takes yet. Pick a side on the board and put Word on it.</span>';
   document.querySelectorAll(".out[data-q]").forEach(b => b.addEventListener("click", () => { pick[b.dataset.q] = +b.dataset.i; render(); }));
   document.querySelectorAll("[data-seal]").forEach(b => b.addEventListener("click", () => seal(b.dataset.seal)));
+  document.querySelectorAll("[data-chgq]").forEach(b => b.addEventListener("click", () => { chgPick[b.dataset.chgq] = +b.dataset.chgi; render(); }));
+  document.querySelectorAll("[data-change]").forEach(b => b.addEventListener("click", () => changePick(b.dataset.change)));
+}
+const chgPick = {};
+async function changePick(qid) {
+  const err = $("chgerr-" + qid);
+  const side = chgPick[qid];
+  const stake = Math.floor(+$("chgstake-" + qid).value);
+  try {
+    const r = await api({ action: "changeTake", token: token, qid: qid, side: side, stake: stake });
+    if (!r.ok) { err.textContent = r.error || "The desk refused that change."; return; }
+    await loadBoard();
+    show("viewMine");
+  } catch (e) { err.textContent = "The board is unreachable right now."; }
 }
 
 async function seal(qid) {
@@ -218,6 +245,7 @@ async function loadPlayer(name) {
     $("playerCard").innerHTML = '<button class="back" id="btnBack">&larr; Back to standings</button>' +
       '<div class="q" style="margin-bottom:4px">' + p.name + '</div>' +
       '<p class="note" style="margin-top:0">' + p.rank + ' &middot; ' + p.cred + ' Word &middot; record ' + p.w + '-' + p.l + ' &middot; playing since ' + new Date(p.joined).toLocaleDateString() + '</p>' +
+      (p.quick && p.quick.played ? '<p class="note" style="margin-top:0">Quick Word: ' + p.quick.played + ' rounds &middot; ' + p.quick.correct + ' of ' + p.quick.possible + ' right &middot; ' + p.quick.earned + ' Word earned' + (p.quick.pending ? ' &middot; ' + p.quick.pending + ' in play' : '') + '</p>' : '') +
       (r.takes.length ? r.takes.slice().reverse().map(t => {
         const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + '</span>' : '<span class="lost">Lost ' + t.stake + '</span>';
         return '<div class="take"><b>' + t.sideLabel + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + t.q + '</span></div>';
@@ -242,21 +270,31 @@ $("btnReg").addEventListener("click", async () => {
   } catch (e) { $("regErr").textContent = "The board is unreachable right now."; }
 });
 
-/* ---- Quick Word: the 15-minute round. The Brain keeps the clock and the score. ---- */
+/* ---- Quick Word: continuous 15-minute rounds on future questions.
+   The Brain keeps the clock, holds the answers until settle, and pays Word. ---- */
 let QUICK = null;
 const qAnswers = {};
 let qTimer = null;
+function quickStatsLine() {
+  const q = BOARD && BOARD.me && BOARD.me.quick;
+  if (!q || !q.played) return "";
+  return '<p class="note" style="margin:8px 0 0">Your Quick Word record: ' + q.played + ' rounds &middot; ' + q.correct + ' of ' + q.possible + ' right &middot; ' + q.earned + ' Word earned' + (q.pending ? ' &middot; ' + q.pending + ' in play' : '') + '</p>';
+}
 function quickRender() {
   const el = $("quickBody");
-  if (!token) { el.innerHTML = '<span class="note">Register above to play the round. Five questions, fifteen minutes, up to 25 Word. It is how a player at zero keeps going.</span>'; return; }
-  if (!QUICK) { el.innerHTML = '<button class="seal" id="btnQuickStart">START THE ROUND</button><div class="err" id="quickErr"></div>'; $("btnQuickStart").addEventListener("click", quickStart); return; }
-  if (QUICK.played) { el.innerHTML = '<span class="note">Your round is in: ' + QUICK.score + ' of 5 right, paid ' + QUICK.paid + ' Word. A new round lands tomorrow.</span>'; return; }
+  if (!token) { el.innerHTML = '<span class="note">Register above to play. Five future questions, fifteen minutes to answer, and the Brain pays Word when each round settles. It is how a player at zero keeps going.</span>'; return; }
+  if (!QUICK) { el.innerHTML = '<button class="seal" id="btnQuickStart">START A ROUND</button><div class="err" id="quickErr"></div>' + quickStatsLine(); $("btnQuickStart").addEventListener("click", quickStart); return; }
+  if (QUICK.in) {
+    el.innerHTML = '<span class="note">Your answers are in. ' + QUICK.settleLabel + '. The Brain grades from the source and pays Word then.</span><br><br><button class="seal" id="btnQuickNext">START THE NEXT ROUND</button><div class="err" id="quickErr"></div>' + quickStatsLine();
+    $("btnQuickNext").addEventListener("click", () => { QUICK = null; quickStart(); });
+    return;
+  }
   const left = Math.max(0, Math.floor((Date.parse(QUICK.started) + 15 * 60 * 1000 - Date.now()) / 1000));
   const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, "0");
-  el.innerHTML = '<p class="note" style="margin-top:0">On the clock: <b style="color:var(--gold)">' + mm + ':' + ss + '</b>. Each right answer pays 4 Word; a perfect round pays 25. Answers seal when you send them.</p>' +
+  el.innerHTML = '<p class="note" style="margin-top:0">On the clock: <b style="color:var(--gold)">' + mm + ':' + ss + '</b>. ' + QUICK.settleLabel + '. Each right answer pays 4 Word when the round settles; a perfect round pays 25.</p>' +
     QUICK.questions.map((q, qi) => '<div style="margin:0 0 12px"><div style="font-size:16px;margin-bottom:6px">' + (qi + 1) + '. ' + q.q + '</div>' +
       '<div class="outs">' + q.outs.map((o, oi) => '<button class="out' + (qAnswers[qi] === oi ? ' on' : '') + '" data-qq="' + qi + '" data-oi="' + oi + '">' + o + '</button>').join("") + '</div>' +
-      '<p class="src" style="margin:6px 0 0">Check it: <a href="' + q.sourceURL + '" target="_blank" rel="noopener">' + q.sourceLabel + '</a></p></div>').join("") +
+      '<p class="src" style="margin:6px 0 0">Settled from: <a href="' + q.sourceURL + '" target="_blank" rel="noopener">' + q.sourceLabel + '</a></p></div>').join("") +
     '<button class="seal" id="btnQuickSend">SEAL MY ANSWERS</button><div class="err" id="quickErr"></div>';
   document.querySelectorAll("[data-qq]").forEach(b => b.addEventListener("click", () => { qAnswers[+b.dataset.qq] = +b.dataset.oi; quickRender(); }));
   $("btnQuickSend").addEventListener("click", quickSubmit);
@@ -264,13 +302,13 @@ function quickRender() {
 async function quickStart() {
   try {
     const r = await api({ action: "quickStart", token: token });
-    if (!r.ok) { $("quickErr").textContent = r.error || "The round would not start."; return; }
-    if (r.played) { QUICK = { played: true, score: r.score, paid: r.paid }; quickRender(); return; }
+    if (!r.ok) { QUICK = null; quickRender(); $("quickErr").textContent = r.error || "No round would start."; return; }
     QUICK = r;
+    Object.keys(qAnswers).forEach(k => delete qAnswers[k]);
     quickRender();
     if (qTimer) clearInterval(qTimer);
     qTimer = setInterval(quickRender, 1000);
-  } catch (e) { $("quickErr").textContent = "The board is unreachable right now."; }
+  } catch (e) { const e2 = $("quickErr"); if (e2) e2.textContent = "The board is unreachable right now."; }
 }
 async function quickSubmit() {
   const answers = QUICK.questions.map((q, i) => qAnswers[i] === undefined ? -1 : qAnswers[i]).join(",");
@@ -278,29 +316,11 @@ async function quickSubmit() {
     const r = await api({ action: "quickSubmit", token: token, roundId: QUICK.roundId, answers: answers });
     if (!r.ok) { $("quickErr").textContent = r.error || "The desk refused those answers."; return; }
     if (qTimer) clearInterval(qTimer);
-    QUICK = { played: true, score: r.correct, paid: r.paid };
-    quickRender();
+    QUICK = { in: true, settleLabel: r.settleLabel };
     await loadBoard();
+    quickRender();
   } catch (e) { $("quickErr").textContent = "The board is unreachable right now."; }
 }
-
-$("btnRec").addEventListener("click", async () => {
-  const nm = $("recName").value.trim();
-  const tk = $("recToken").value.trim();
-  $("recErr").textContent = "";
-  if (!nm || !tk) { $("recErr").textContent = "Enter your @name and the recovery token."; return; }
-  try {
-    const r = await api({ action: "board", token: tk });
-    if (!r.ok || !r.me) { $("recErr").textContent = "That token does not open an account."; return; }
-    const want = nm.charAt(0) === "@" ? nm : "@" + nm;
-    if (r.me.name.toLowerCase() !== want.toLowerCase()) { $("recErr").textContent = "That token belongs to a different @name."; return; }
-    token = tk; myName = r.me.name;
-    localStorage.setItem("callit_token", token);
-    localStorage.setItem("callit_name", myName);
-    await loadBoard();
-    quickRender();
-  } catch (e) { $("recErr").textContent = "The board is unreachable right now."; }
-});
 
 loadBoard();
 quickRender();
