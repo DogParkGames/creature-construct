@@ -58,6 +58,14 @@
   </div>
 
   <div class="card">
+    <h2>Quick Word rounds</h2>
+    <p class="note">Rounds settle from the source, like questions. Enter the winning outcome number for each question, in order, counting from 0, separated by commas (example: 0,1,0,1,0). Settling grades every sealed attempt and pays Word on the spot.</p>
+    <button class="gold" id="btnRounds">LOAD ROUNDS</button>
+    <div id="roundList" style="margin-top:10px"></div>
+    <div class="msg" id="roundMsg"></div>
+  </div>
+
+  <div class="card">
     <h2>Player access</h2>
     <p class="note">Resetting a player's access kills their old token on the spot and issues a new one. Give the new token to that player privately; they enter it under RESTORE MY PAGE on the game page. Only the desk can do this.</p>
     <input id="paName" placeholder="@name (e.g. @DogPark)">
@@ -126,6 +134,30 @@ async function doReset(wipeQ, el) {
   $(el).textContent = r.ok ? "Reset done." : (r.error || "Reset failed. Check the desk key.");
   if (r.ok) loadBoard();
 }
+async function loadRounds() {
+  if (!KEY) { $("roundMsg").textContent = "Save the desk key first."; return; }
+  const r = await api({ action: "listRounds", key: KEY });
+  if (!r.ok) { $("roundMsg").textContent = r.error || "Could not load rounds. Check the desk key."; return; }
+  $("roundList").innerHTML = r.rounds.length ? r.rounds.map(rd =>
+    '<div class="qrow"><b>' + rd.id + '</b> &middot; ' + rd.settleLabel + '<br><span class="note">' +
+    rd.questions.map((q, i) => (i + 1) + '. ' + q).join("<br>") + '<br>Attempts in: ' + rd.attempts + ' &middot; graded: ' + rd.graded + (rd.settled ? ' &middot; SETTLED' : '') + '</span>' +
+    (rd.settled ? '' : '<div class="row"><input id="rans-' + rd.id + '" placeholder="Winning outcomes, e.g. 0,1,0,1,0"><button class="gold" data-settle-round="' + rd.id + '">SETTLE ROUND</button><button class="danger" data-del-round="' + rd.id + '">DELETE</button></div>') +
+    '</div>').join("") : '<span class="note">No rounds posted.</span>';
+  document.querySelectorAll("[data-settle-round]").forEach(b => b.addEventListener("click", async () => {
+    const id = b.dataset.settleRound;
+    const rr = await api({ action: "settleRound", key: KEY, roundId: id, answers: $("rans-" + id).value.trim() });
+    $("roundMsg").textContent = rr.ok ? ("Round " + id + " settled. Graded " + rr.graded + " attempts and paid Word.") : (rr.error || "Settle failed.");
+    if (rr.ok) loadRounds();
+    loadQuestions();
+  }));
+  document.querySelectorAll("[data-del-round]").forEach(b => b.addEventListener("click", async () => {
+    const id = b.dataset.delRound;
+    await api({ action: "deleteRound", key: KEY, roundId: id });
+    $("roundMsg").textContent = "Round " + id + " deleted.";
+    loadRounds();
+  }));
+}
+$("btnRounds").addEventListener("click", loadRounds);
 $("btnPaReset").addEventListener("click", async () => {
   if (!KEY) { $("paMsg").textContent = "Save the desk key first."; return; }
   const r = await api({ action: "resetToken", key: KEY, name: $("paName").value.trim() });
