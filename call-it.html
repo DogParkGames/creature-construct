@@ -80,15 +80,15 @@
   <p class="note" id="deskLink" style="display:none;text-align:center"><a href="call-it-admin.html" style="color:var(--gold)">You run this board. Open the desk.</a></p>
   <div class="tabs">
     <button class="tab on" id="tabBoard">The Board</button>
-    <button class="tab" id="tabMine">My Takes</button>
+    <button class="tab" id="tabMine">The Cast</button>
     <button class="tab" id="tabStand">Standings</button>
     <button class="tab" id="tabPage">My Page</button>
   </div>
 
   <div id="viewBoard"><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div>
-  <div id="viewMine" style="display:none"><div class="card" id="myTakes"><span class="note">No takes sealed yet.</span></div></div>
+  <div id="viewMine" style="display:none"><div class="card" id="castFeed"><span class="note">Loading the cast...</span></div></div>
   <div id="viewStand" style="display:none"><div class="card" id="standings"><span class="note">Loading standings...</span></div></div>
-  <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div></div>
+  <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
 
   <div class="card">
     <p class="note"><b style="color:var(--gold)">How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; the pick lives on your page, where you can change the side or the stake any time before its deadline. At the deadline the pick seals for good. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
@@ -118,7 +118,7 @@ function show(view) {
   if (view === "viewStand") $("tabStand").classList.add("on");
 }
 $("tabBoard").addEventListener("click", () => show("viewBoard"));
-$("tabMine").addEventListener("click", () => show("viewMine"));
+$("tabMine").addEventListener("click", () => { show("viewMine"); loadCast(); });
 $("tabStand").addEventListener("click", () => { show("viewStand"); loadStandings(); });
 $("tabPage").addEventListener("click", () => { if (myName) { loadPlayer(myName); $("tabPage").classList.add("on"); } else { show("viewBoard"); window.scrollTo(0, 0); } });
 
@@ -151,7 +151,7 @@ function render() {
   const openQs = qs.filter(x => x.status === "open" && Date.now() < Date.parse(x.settleISO) && !myTake(x.id))
     .sort((a, b) => Date.parse(a.settleISO) - Date.parse(b.settleISO));
   const boardQs = openQs.slice(0, 6);
-  if (!boardQs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">You have picked every open question on the board. Your picks live under My Takes, where you can change them until each deadline. New questions land continually; check back.</span></div>'; }
+  if (!boardQs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">You have picked every open question on the board. Your picks live on your page, where you can change them until each deadline. New questions land continually; check back.</span></div>'; }
   else $("viewBoard").innerHTML = boardQs.map(x => {
     const total = x.pool.reduce((a, b) => a + b, 0);
     const mine = myTake(x.id);
@@ -220,7 +220,7 @@ async function changePick(qid) {
     const r = await api({ action: "changeTake", token: token, qid: qid, side: side, stake: stake });
     if (!r.ok) { err.textContent = r.error || "The desk refused that change."; return; }
     await loadBoard();
-    show("viewMine");
+    if (myName) await loadPlayer(myName);
   } catch (e) { err.textContent = "The board is unreachable right now."; }
 }
 
@@ -234,6 +234,28 @@ async function seal(qid) {
     if (!r.ok) { err.textContent = r.error || "The desk refused that take."; return; }
     await loadBoard();
   } catch (e) { err.textContent = "The board is unreachable right now."; }
+}
+
+async function loadCast() {
+  try {
+    if (!BOARD) await loadBoard();
+    const r = await api({ action: "feed" });
+    if (!r.ok || !r.feed || !r.feed.length) { $("castFeed").innerHTML = '<div class="qhead"><span>The Cast</span><span>Latest stakes</span></div><span class="note">No stakes cast yet. The first one lands here.</span>'; return; }
+    const qs = (BOARD && BOARD.questions) || [];
+    $("castFeed").innerHTML = '<div class="qhead"><span>The Cast</span><span>Latest stakes by every player</span></div>' + r.feed.map(f => {
+      const x = qs.find(q => q.id === f.qid);
+      const sideLabel = x && x.outs ? (x.outs[f.side] || "") : "";
+      const qtext = x ? x.q : f.qid;
+      const st = f.status === "open" ? "Open" : f.status === "won" ? '<span class="won">Won +' + (f.payout - f.stake) + '</span>' : '<span class="lost">Lost ' + f.stake + '</span>';
+      let proj = "";
+      if (f.status === "open" && x && x.pool) {
+        const tot = x.pool.reduce((a, b) => a + b, 0);
+        const pay = Math.floor(f.stake * tot / x.pool[f.side]);
+        proj = ' &middot; stands to get <b style="color:var(--gold)">' + pay + ' Word</b>';
+      }
+      return '<div class="take"><b>' + f.name + '</b> put ' + f.stake + ' Word on <b>' + sideLabel + '</b> &middot; ' + st + proj + '<br><span class="note">' + qtext + '<br>' + new Date(f.ts).toLocaleString() + '</span></div>';
+    }).join("");
+  } catch (e) { $("castFeed").innerHTML = '<span class="note">The cast is unreachable right now.</span>'; }
 }
 
 async function loadStandings() {
@@ -251,6 +273,7 @@ async function loadPlayer(name) {
     const r = await api({ action: "player", name: name });
     if (!r.ok) return;
     const p = r.player;
+    $("myTakesCard").style.display = (p.name === myName && token) ? "block" : "none";
     $("playerCard").innerHTML = '<button class="back" id="btnBack">&larr; Back to standings</button>' +
       '<div class="q" style="margin-bottom:4px">' + p.name + '</div>' +
       '<p class="note" style="margin-top:0">' + p.rank + ' &middot; ' + p.cred + ' Word &middot; record ' + p.w + '-' + p.l + ' &middot; playing since ' + new Date(p.joined).toLocaleDateString() + '</p>' +
