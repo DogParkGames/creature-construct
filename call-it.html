@@ -52,7 +52,7 @@
 
   <div class="card" id="regCard" style="display:none">
     <div class="q" style="margin-bottom:8px">A @name and an email are required to play.</div>
-    <p class="note" style="margin-top:0">Your @name is your public name on the board and the standings. Your email stays with the desk. You start with 100 Word. Already playing? Enter the same @name and email and your page comes back, on any device.</p>
+    <p class="note" style="margin-top:0">Your @name is your public name on the board and the standings. Your email stays with the desk. You start with 100 Word. Already playing? A taken @name cannot be registered again: use RESTORE MY PAGE below with a recovery token from the desk.</p>
     <input type="text" id="regName" placeholder="@name (letters, numbers, underscores)">
     <input type="email" id="regEmail" placeholder="Email">
     <button class="seal" id="btnReg">ENTER THE BOARD</button>
@@ -91,7 +91,7 @@
   <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div></div>
 
   <div class="card">
-    <p class="note"><b style="color:var(--gold)">How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board; the pick lives on your page, where you can change the side or the stake any time before its deadline. At the deadline the pick seals for good. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
+    <p class="note"><b style="color:var(--gold)">How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; the pick lives on your page, where you can change the side or the stake any time before its deadline. At the deadline the pick seals for good. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
   </div>
 </div>
 
@@ -148,8 +148,10 @@ function render() {
   $("deskLink").style.display = (me && me.name === "@DogPark") ? "block" : "none";
   const qs = BOARD.questions || [];
   if (!qs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
-  const boardQs = qs.filter(x => !myTake(x.id));
-  if (!boardQs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">You have picked every question on the board. Your picks live under My Takes, where you can change them until each deadline.</span></div>'; }
+  const openQs = qs.filter(x => x.status === "open" && Date.now() < Date.parse(x.settleISO) && !myTake(x.id))
+    .sort((a, b) => Date.parse(a.settleISO) - Date.parse(b.settleISO));
+  const boardQs = openQs.slice(0, 6);
+  if (!boardQs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">You have picked every open question on the board. Your picks live under My Takes, where you can change them until each deadline. New questions land continually; check back.</span></div>'; }
   else $("viewBoard").innerHTML = boardQs.map(x => {
     const total = x.pool.reduce((a, b) => a + b, 0);
     const mine = myTake(x.id);
