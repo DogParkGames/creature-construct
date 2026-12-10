@@ -236,6 +236,7 @@ $("btnReg").addEventListener("click", async () => {
     localStorage.setItem("callit_token", token);
     localStorage.setItem("callit_name", myName);
     await loadBoard();
+    quickRender();
   } catch (e) { $("regErr").textContent = "The board is unreachable right now."; }
 });
 
