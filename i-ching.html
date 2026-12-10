@@ -57,6 +57,7 @@
   .book-item b { color: #f2f3f5; }
   .book-item .q { font-style: italic; color: #9aa1a9; font-size: 14px; }
   .book-item .d { font-size: 12.5px; color: #7d838c; }
+#lines { display: none; }
 .feats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
 .featchip { border: 1px solid #3c4148; border-radius: 10px; padding: 8px 10px; background: #17191d; }
 .featchip b { font-size: 14.5px; }
@@ -77,15 +78,15 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="seal">&#9776; &#9777; &#9778;</div>
-    <img class="masthead" src="ledger-banner.webp" alt="The Book Ledger: coins, yarrow, a glowing hexagram, and the open book">
+    <div class="seal">&#10022;</div>
+    <img class="masthead" style="display:none" src="ledger-banner.webp" alt="The Book Ledger: coins, yarrow, a glowing hexagram, and the open book">
     <h1>THE BOOK LEDGER</h1>
-    <div class="sub">An I Ching casting game &middot; Mothering Change &middot; a visionary lookup tool</div>
+    <div class="sub">A prediction game &middot; Mothering Change &middot; the engine calls it, the Ledger scores it</div>
   </header>
   <div class="tabs">
-    <button class="tab on" id="tabCast">Cast</button>
-    <button class="tab" id="tabRef">Reference: the 64</button>
-    <button class="tab" id="tabBook">Book of Casts</button>
+    <button class="tab on" id="tabCast">Predict</button>
+    <button class="tab" id="tabRef" style="display:none">Reference: the 64</button>
+    <button class="tab" id="tabBook">Your Predictions</button>
     <button class="tab" id="tabWalls">Walls</button>
   </div>
 
@@ -100,11 +101,12 @@
         <div class="toss" id="regStatus"></div>
       </div>
       <div id="regDone" style="display:none">
-        <p style="font-size:15px;margin:2px 0 8px">Casting as <b id="regName"></b> <span style="color:#7d838c;font-size:13px">(registered on this device)</span></p>
+        <p style="font-size:15px;margin:2px 0 8px">Calling as <b id="regName"></b> <span style="color:#7d838c;font-size:13px">(registered on this device)</span></p>
         <button class="tab" id="btnUnreg">Use a different @name</button>
       </div>
-      <label for="q">Your question (kept with the cast)</label>
-      <input type="text" id="q" placeholder="What should I know about...">
+      <label for="q">The outcome you want called (kept with the prediction)</label>
+      <input type="text" id="q" placeholder="Name it: who wins, what happens, by when...">
+      <div style="display:none">
       <label>Casting method</label>
       <div class="methods">
         <div class="method on" data-m="coins"><img class="micon" src="icon-coins.webp" alt=""><b>Three Coins</b><span>the classic cast</span></div>
@@ -118,16 +120,17 @@
         <button type="button" class="tab" id="btnSkyLoc">Use my location</button>
         <span id="skyLabel" style="font-size:13px;color:#9aa1a9"></span>
       </div>
-      <button class="go" id="btnCast">CAST THE LINES</button>
+      </div>
+      <button class="go" id="btnCast">MAKE THE CALL</button>
       <div class="caststage">
         <div class="toss" id="toss"></div>
         <div class="lines" id="lines"></div>
       </div>
       <div id="reading"></div>
       <div id="postPanel" style="display:none">
-        <h3 style="font-size:13px;letter-spacing:2px;color:#9aa1a9;text-transform:uppercase;margin:18px 0 5px;border-bottom:1px solid #3c4148;padding-bottom:4px">Post this cast to the Ledger</h3>
+        <h3 style="font-size:13px;letter-spacing:2px;color:#9aa1a9;text-transform:uppercase;margin:18px 0 5px;border-bottom:1px solid #3c4148;padding-bottom:4px">Seal this prediction in the Ledger</h3>
         <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:14.5px;color:#e6e8ea"><input type="checkbox" id="shareQ"> Share my question on my wall (off = the question stays private)</label>
-        <label for="ftext">Lock a forecast to this cast (optional, always public)</label>
+        <label for="ftext">The prediction to seal (always public once sealed)</label>
         <input type="text" id="ftext" placeholder="What you expect to happen, in your own words">
         <label for="fdue">It comes due</label>
         <input type="date" id="fdue" style="width:100%;background:#101215;border:1px solid #3c4148;border-radius:8px;color:#f2f3f5;padding:11px;font-family:inherit;font-size:16px">
@@ -137,7 +140,7 @@
           <option value="2" selected>Reading (counts 2)</option>
           <option value="3">Certainty (counts 3)</option>
         </select>
-        <button class="go" id="btnPost">POST TO THE LEDGER</button>
+        <button class="go" id="btnPost">SEAL IT IN THE LEDGER</button>
         <div class="toss" id="postStatus"></div>
       </div>
     </div>
@@ -163,13 +166,13 @@
     <div class="panel">
       <div id="featPanel"></div>
       <div id="bookList"></div>
-      <p class="note">The Book of Casts lives on this device. Every cast is written down with its question, its method, and what it became.</p>
-      <div style="text-align:center;margin-top:12px"><button class="tab" id="btnBookReset">Reset the Book of Casts</button>
-      <div style="font-size:12.5px;color:#7d838c;margin-top:4px">Clears every cast saved on this device. It does not touch the Ledger: casts already posted to your wall stay posted.</div></div>
+      <p class="note">Your predictions live on this device. Every call is written down with its question and where it lands.</p>
+      <div style="text-align:center;margin-top:12px"><button class="tab" id="btnBookReset">Reset your predictions</button>
+      <div style="font-size:12.5px;color:#7d838c;margin-top:4px">Clears every prediction saved on this device. It does not touch the Ledger: predictions already sealed to your wall stay sealed.</div></div>
     </div>
   </div>
 
-  <p class="note" style="text-align:center">Judgments and line texts are quoted verbatim from Legge's public-domain translation of 1882 (Sacred Books of the East, Vol. XVI); each reading also carries a plain-words summary written for this game. The Hebrew gate key is this game's own: each trigram carries a letter by its image, and a hexagram reads as the two letters of its house. Verses are public-domain English (KJV). The reading rules are the traditional ones (Zhu Xi's method) for casts with several moving lines. The conversion is this game's own key: the 32 King Wen pairs set in order on the 32 Paths of Wisdom of the Sefer Yetzirah. The I Ching and Kabbalah are separate traditions; the key is a bridge built for this game, and it is labeled as one.</p>
+  <p class="note" style="text-align:center">How it works: an old engine of 64 outcomes reads your question, weighted the way it has been weighted for centuries, and turns when the ground shifts. What it says is given in plain words; the machinery stays under the hood. A call means nothing until it is sealed: seal it in the Ledger with a due date, and when the day comes the Ledger scores it: came true, partly, or missed. Your Seer's Measure is that score, kept honestly, misses and all.</p>
 </div>
 <script>
 "use strict";
@@ -327,6 +330,26 @@ function gateHTML(h) {
     "<p><b>The Gate:</b> " + lo.lname + " (" + lo.lmean + ") beneath " + up.lname + " (" + up.lmean + "). " +
     "Read the house from its foundation up: " + lo.name + " is what the cast stands on, " + up.name + " is what it rises into.</p>";
 }
+
+function predictHTML(h, vals) {
+  const ch = vals.filter(v => v === 6 || v === 9).length;
+  const rel = hexFromLines(relate(vals));
+  const ground = ["Nothing underneath is moving. The call stands exactly as drawn.",
+    "One part of the picture is in motion. The call holds, with one hinge in it.",
+    "Two parts of the picture are in motion. Expect the call to bend before it lands.",
+    "Half the picture is moving. This is a turning point, not a straight road.",
+    "Most of the picture is moving. The landing matters more than the call.",
+    "Nearly everything is moving. The landing matters more than the call.",
+    "Everything moves. The call flips into its opposite."][ch];
+  const sig = ["Steady", "Light movement", "Shifting", "Turning", "Heavy weather", "Near reversal", "Total reversal"][ch];
+  let s = '<div class="reading"><h3 style="text-align:center;border:none">The Ledger\'s Call</h3>' +
+    '<p style="font-size:19px;line-height:1.5;text-align:center;margin:10px 0">' + h[5] + "</p>" +
+    '<p style="text-align:center;color:#9aa1a9;font-size:14px">Signal: <b style="color:#c9a44a">' + sig + "</b></p>" +
+    "<h3>The Ground Under It</h3><p>" + ground + "</p>";
+  if (ch) s += '<div class="rel"><h3 style="margin-top:0">Where It Lands</h3><p>' + rel[5] + "</p></div>";
+  s += '<p style="color:#9aa1a9;font-size:14px">Seal it below with a due date, and the Ledger will score it when the day comes.</p></div>';
+  return s;
+}
 function readingHTML(h, vals, showChanges) {
   let s = '<div class="reading"><h3 style="text-align:center;border:none">Hexagram ' + h[0] + "</h3><h2>" + h[2] + '</h2><div class="cn">' + h[1] + " &middot; " + TRI[h[3]].name + " below, " + TRI[h[4]].name + " above</div>";
   s += "<h3>The Judgment</h3>" + (LEGGE_J[h[0]] ? '<p class="verse">&ldquo;' + LEGGE_J[h[0]] + '&rdquo;<span class="ref">Legge, 1882</span></p>' : "") +
@@ -462,11 +485,11 @@ $("btnCast").addEventListener("click", () => {
   const step = () => {
     if (i >= 6) {
       const h = hexFromLines(vals);
-      $("toss").textContent = "The cast is complete.";
+      $("toss").textContent = "The call is in.";
       const stamp = sunStamp(new Date());
       const openCast = !$("q").value.trim();
-      $("reading").innerHTML = readingHTML(h, vals, true) +
-        (openCast ? '<div class="panel" style="margin-top:12px"><h3>Open Cast</h3><p>No question was asked. This reading is for the moment itself, and its Sun stamp is its name.</p></div>' : "") + stamp.html;
+      $("reading").innerHTML = predictHTML(h, vals) +
+        (openCast ? '<div class="panel" style="margin-top:12px"><h3>Open Call</h3><p>No question was asked. This call is for the moment itself.</p></div>' : "");
       const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
       const featsBefore = earnedFeatIds(book);
       book.unshift({ q: $("q").value.trim(), m: method, n: h[0], name: h[2], ch: vals.filter(v => v === 6 || v === 9).length, rel: hexFromLines(relate(vals))[0], sun: stamp.short, t: Date.now() });
@@ -475,15 +498,15 @@ $("btnCast").addEventListener("click", () => {
       if (newFeats.length) {
         $("reading").innerHTML += '<div class="featpop"><b>New feat' + (newFeats.length > 1 ? "s" : "") + ' earned:</b> ' +
           newFeats.map(id => { const f = FEATS.find(x => x.id === id); return f.name + " (+" + f.marks + " Marks)"; }).join(" &middot; ") +
-          '<div style="font-size:12.5px;color:#9aa1a9;margin-top:2px">Your feats and Marks are kept in the Book of Casts.</div></div>';
+          '<div style="font-size:12.5px;color:#9aa1a9;margin-top:2px">Your feats and Marks are kept with your predictions.</div></div>';
       }
       lastCast = { method: method, lines: vals.join(""), hex: h[0], rel: hexFromLines(relate(vals))[0], path: Math.ceil(h[0] / 2), sun: stamp.short, open: openCast };
-      if (BRAIN) { $("postPanel").style.display = "block"; $("postStatus").textContent = ""; }
+      if (BRAIN) { $("postPanel").style.display = "block"; $("postStatus").textContent = ""; $("ftext").value = h[5]; }
       casting = false; $("btnCast").disabled = false;
       return;
     }
     const v = castLine(); vals.push(v);
-    $("toss").textContent = "Line " + (i + 1) + " of 6, cast from the bottom up. " + tossText(v);
+    $("toss").textContent = "Reading the signs, " + (i + 1) + " of 6...";
     const rows = vals.map((x, j) => lineHTML(x, j === vals.length - 1)).reverse().join("");
     linesEl.innerHTML = rows;
     i++; setTimeout(step, 650);
@@ -506,11 +529,11 @@ $("btnBookReset").addEventListener("click", () => {
   const b = $("btnBookReset");
   if (b.dataset.armed) {
     localStorage.removeItem("iching_book");
-    b.dataset.armed = ""; b.textContent = "Reset the Book of Casts";
+    b.dataset.armed = ""; b.textContent = "Reset your predictions";
     renderBook();
   } else {
-    b.dataset.armed = "1"; b.textContent = "Tap again to clear this device's Book";
-    setTimeout(() => { b.dataset.armed = ""; b.textContent = "Reset the Book of Casts"; }, 4000);
+    b.dataset.armed = "1"; b.textContent = "Tap again to clear this device's predictions";
+    setTimeout(() => { b.dataset.armed = ""; b.textContent = "Reset your predictions"; }, 4000);
   }
 });
 /* reference grid */
@@ -592,10 +615,10 @@ function renderWalls() {
   if (!BRAIN) { $("wallsList").innerHTML = '<div class="empty">The Ledger is being set up. Walls open soon.</div>'; return; }
   $("wallsList").innerHTML = '<div class="empty">Reading the Ledger...</div>'; $("wallView").innerHTML = "";
   fetch(BRAIN + "?walls=1").then(r => r.json()).then(res => {
-    if (!res.ok || !res.standings.length) { $("wallsList").innerHTML = '<div class="empty">No casters yet. Post the first cast and the first wall is yours.</div>'; return; }
+    if (!res.ok || !res.standings.length) { $("wallsList").innerHTML = '<div class="empty">No predictors yet. Seal the first prediction and the first wall is yours.</div>'; return; }
     $("wallsList").innerHTML = res.standings.map(s => '<div class="book-item" style="cursor:pointer" data-wall="' + esc(s.name) + '"><b>' + esc(s.name) + "</b> &middot; " + esc(s.rank) +
       (s.measure != null ? " &middot; Measure " + s.measure : " &middot; " + s.resolved + " of 5 resolved") +
-      '<div class="d">' + s.casts + " casts &middot; " + s.resolved + " forecasts resolved" + (s.marks ? " &middot; " + s.marks + " Marks" : "") + "</div></div>").join("");
+      '<div class="d">' + s.casts + " predictions &middot; " + s.resolved + " scored" + (s.marks ? " &middot; " + s.marks + " Marks" : "") + "</div></div>").join("");
     document.querySelectorAll("[data-wall]").forEach(el => el.addEventListener("click", () => renderWall(el.dataset.wall)));
   }).catch(() => { $("wallsList").innerHTML = '<div class="empty">The Ledger did not answer. Try again in a moment.</div>'; });
 }
@@ -605,23 +628,24 @@ function renderWall(name) {
     if (!res.ok) { $("wallView").innerHTML = '<div class="empty">That wall did not open.</div>'; return; }
     const w = res.wall, mine = casterId().name === w.name;
     const hexName = n => HEX[n - 1] ? HEX[n - 1][2] : "";
+    const plainOfN = n => HEX[n - 1] ? HEX[n - 1][5] : "";
     let s = '<div class="panel" style="margin-top:12px"><h2 style="text-align:center;font-size:22px">' + esc(w.name) + '</h2>' +
       '<p style="text-align:center;color:#9aa1a9">' + esc(w.rank) + (w.measure != null ? " &middot; Seer's Measure " + w.measure : " &middot; Unproven (" + w.resolved + " of 5 resolved)") + "</p>" +
-      '<p style="text-align:center;font-size:14px;color:#9aa1a9">' + w.casts.length + " casts &middot; " + w.resolved + " resolved &middot; " + w.pathsWalked + " paths walked" +
-      (w.topHex ? " &middot; most-cast: " + w.topHex + ". " + esc(hexName(w.topHex)) : "") + "</p>" +
-      '<p style="text-align:center;font-size:13.5px;color:#7d838c">By method: ' + ["coins", "yarrow", "dice"].map(m => m + " " + (w.byMethod[m].measure != null ? w.byMethod[m].measure : "(" + w.byMethod[m].resolved + " resolved)")).join(" &middot; ") + "</p>" +
+      '<p style="text-align:center;font-size:14px;color:#9aa1a9">' + w.casts.length + " predictions &middot; " + w.resolved + " scored</p>" +
       (w.feats && w.feats.length ? '<p style="text-align:center">' + w.feats.map(id => { const f = FEATS.find(x => x.id === id); return f ? '<span class="wchip">' + f.name + " +" + f.marks + "</span>" : ""; }).join("") + "</p>" : "");
     if (mine) {
       s += '<div style="text-align:center;margin:10px 0"><button class="tab" id="btnReset">Testing: reset my wall</button>' +
-        '<div class="d" style="font-size:12.5px;color:#7d838c;margin-top:4px">Testing only. Draws a line on your wall: casts before it stop counting, the ledger keeps them, and the reset itself is recorded. Only your casts are touched. It also clears the Book of Casts on this device.</div></div>';
+        '<div class="d" style="font-size:12.5px;color:#7d838c;margin-top:4px">Testing only. Draws a line on your wall: predictions before it stop counting, the ledger keeps them, and the reset itself is recorded. Only your predictions are touched. It also clears your predictions on this device.</div></div>';
     }
     const fByCast = {};
     w.forecasts.forEach(f => fByCast[f.castId] = f);
     s += w.casts.map(c => {
       const f = fByCast[c.id];
-      let h = '<div class="book-item"><b>' + c.hex + ". " + esc(hexName(c.hex)) + "</b>" + (c.rel && c.rel !== c.hex ? " &rarr; becomes " + c.rel + ". " + esc(hexName(c.rel)) : "") +
-        '<div class="d">' + esc(String(c.time).slice(0, 10)) + " &middot; " + esc(c.method) + " &middot; Path " + c.path + (c.sun ? " &middot; &#9728; " + esc(c.sun) : "") + "</div>" +
-        (c.question === "OPEN CAST" ? '<div class="q">Open cast, no question asked</div>' : c.question && c.question !== "PRIVATE" ? '<div class="q">&ldquo;' + esc(c.question) + '&rdquo;</div>' : "");
+      let h = '<div class="book-item">' +
+        (c.question === "OPEN CAST" ? '<div class="q">Open call, no question asked</div>' : c.question && c.question !== "PRIVATE" ? '<div class="q">&ldquo;' + esc(c.question) + '&rdquo;</div>' : "") +
+        '<div style="margin-top:3px"><b>The call:</b> ' + esc(plainOfN(c.hex)) + "</div>" +
+        (c.rel && c.rel !== c.hex ? '<div style="margin-top:2px"><b>Where it lands:</b> ' + esc(plainOfN(c.rel)) + "</div>" : "") +
+        '<div class="d">' + esc(String(c.time).slice(0, 10)) + "</div>";
       if (f) {
         h += '<div style="margin-top:4px">&ldquo;' + esc(f.text) + '&rdquo; <span class="d">due ' + esc(f.due) + " &middot; confidence " + f.conf + " &middot; <b>" + STATUS_TXT[f.status] + "</b></span>";
         if (mine && (f.status === "open" || f.status === "due")) {
@@ -656,24 +680,21 @@ function renderWall(name) {
 }
 /* ---- Feats: the challenges, and Marks, the rewards ---- */
 const FEATS = [
-  { id: "first", name: "First Page", marks: 5, desc: "Make your first cast", scope: "cast" },
-  { id: "roads", name: "Three Roads", marks: 10, desc: "Cast with coins, yarrow, and dice", scope: "cast" },
-  { id: "open", name: "Open Hand", marks: 5, desc: "Make an open cast, no question asked", scope: "cast" },
-  { id: "sun4", name: "Sun Walker", marks: 10, desc: "Casts stamped in 4 different Sun houses", scope: "cast" },
-  { id: "sun12", name: "Twelve Houses", marks: 30, desc: "Casts stamped in all 12 Sun houses", scope: "cast" },
-  { id: "stir", name: "Stirring", marks: 10, desc: "A cast with 3 or more moving lines", scope: "cast" },
-  { id: "great", name: "The Great Change", marks: 25, desc: "All six lines moving in one cast", scope: "cast" },
-  { id: "pure", name: "Heaven and Earth", marks: 15, desc: "Cast Qian (1) or Kun (2)", scope: "cast" },
-  { id: "book10", name: "The Long Book", marks: 10, desc: "10 casts in the Book", scope: "cast" },
-  { id: "book25", name: "The Full Shelf", marks: 20, desc: "25 casts in the Book", scope: "cast" },
-  { id: "book50", name: "The Archivist", marks: 30, desc: "50 casts in the Book", scope: "cast" },
-  { id: "faces32", name: "Many Faces", marks: 25, desc: "Cast 32 different hexagrams", scope: "cast" },
-  { id: "faces64", name: "Every Face", marks: 50, desc: "Cast all 64 hexagrams", scope: "cast" },
-  { id: "streak3", name: "Three Mornings", marks: 10, desc: "Cast 3 days running", scope: "cast" },
-  { id: "streak7", name: "Seven Mornings", marks: 25, desc: "Cast 7 days running", scope: "cast" },
-  { id: "fc", name: "Forecaster", marks: 10, desc: "Post a forecast on a cast", scope: "ledger" },
-  { id: "rec", name: "On the Record", marks: 10, desc: "Resolve a forecast when its day comes", scope: "ledger" },
-  { id: "called", name: "Called It", marks: 20, desc: "A forecast comes true in full", scope: "ledger" }
+  { id: "first", name: "First Call", marks: 5, desc: "Make your first prediction", scope: "cast" },
+  { id: "open", name: "Open Call", marks: 5, desc: "Make a prediction with no question asked", scope: "cast" },
+  { id: "stir", name: "Big Shift", marks: 10, desc: "A prediction standing on shifting ground", scope: "cast" },
+  { id: "great", name: "Total Reversal", marks: 25, desc: "A prediction that flips completely", scope: "cast" },
+  { id: "pure", name: "Full Strength", marks: 15, desc: "A call at full strength, nothing mixed", scope: "cast" },
+  { id: "book10", name: "Ten Calls", marks: 10, desc: "10 predictions in the book", scope: "cast" },
+  { id: "book25", name: "Twenty-Five Calls", marks: 20, desc: "25 predictions in the book", scope: "cast" },
+  { id: "book50", name: "Fifty Calls", marks: 30, desc: "50 predictions in the book", scope: "cast" },
+  { id: "faces32", name: "Wide Lens", marks: 25, desc: "32 different outcomes read", scope: "cast" },
+  { id: "faces64", name: "The Whole Board", marks: 50, desc: "All 64 outcomes read", scope: "cast" },
+  { id: "streak3", name: "Three Mornings", marks: 10, desc: "Predict 3 days running", scope: "cast" },
+  { id: "streak7", name: "Seven Mornings", marks: 25, desc: "Predict 7 days running", scope: "cast" },
+  { id: "fc", name: "Forecaster", marks: 10, desc: "Seal a prediction in the Ledger", scope: "ledger" },
+  { id: "rec", name: "On the Record", marks: 10, desc: "Resolve a prediction when its day comes", scope: "ledger" },
+  { id: "called", name: "Called It", marks: 20, desc: "A prediction comes true in full", scope: "ledger" }
 ];
 function dayStr(t) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function longestStreak(days) {
@@ -685,8 +706,7 @@ function featProgress(book) {
   const E = book.map(b => ({ m: b.m, n: b.n, ch: b.ch, open: !b.q, house: parseInt((String(b.sun || "").match(/^(\d+)/) || [])[1] || "0", 10), day: dayStr(b.t) }));
   const methods = new Set(E.map(e => e.m)), houses = new Set(E.map(e => e.house).filter(x => x > 0)), faces = new Set(E.map(e => e.n));
   return {
-    first: { n: E.length, goal: 1 }, roads: { n: methods.size, goal: 3 }, open: { n: E.filter(e => e.open).length, goal: 1 },
-    sun4: { n: houses.size, goal: 4 }, sun12: { n: houses.size, goal: 12 },
+    first: { n: E.length, goal: 1 }, open: { n: E.filter(e => e.open).length, goal: 1 },
     stir: { n: E.filter(e => e.ch >= 3).length, goal: 1 }, great: { n: E.filter(e => e.ch === 6).length, goal: 1 },
     pure: { n: E.filter(e => e.n === 1 || e.n === 2).length, goal: 1 },
     book10: { n: E.length, goal: 10 }, book25: { n: E.length, goal: 25 }, book50: { n: E.length, goal: 50 },
@@ -700,7 +720,7 @@ function renderFeats(book) {
   const earned = earnedFeatIds(book);
   const marks = FEATS.filter(f => earned.includes(f.id)).reduce((a, f) => a + f.marks, 0);
   $("featPanel").innerHTML = "<h3 style='margin-top:2px'>Your Feats</h3>" +
-    "<p style='color:#9aa1a9;font-size:14px;margin:2px 0 0'>Challenges for casters, and Marks for meeting them. <b style='color:#c9a44a'>" + marks + " Marks</b> earned on this device. Forecast feats (Forecaster, On the Record, Called It) are kept on your wall in the Ledger.</p>" +
+    "<p style='color:#9aa1a9;font-size:14px;margin:2px 0 0'>Challenges for callers, and Marks for meeting them. <b style='color:#c9a44a'>" + marks + " Marks</b> earned on this device. Forecast feats (Forecaster, On the Record, Called It) are kept on your wall in the Ledger.</p>" +
     '<div class="feats">' + FEATS.filter(f => f.scope === "cast").map(f => {
       const p = P[f.id], done = p.n >= p.goal;
       return '<div class="featchip' + (done ? " won" : "") + '"><b>' + f.name + '</b> <span class="fm">+' + f.marks + '</span><div class="fd">' + (done ? "Earned." : f.desc + " (" + p.n + " of " + p.goal + ")") + "</div></div>";
@@ -709,11 +729,13 @@ function renderFeats(book) {
 function renderBook() {
   const book = JSON.parse(localStorage.getItem("iching_book") || "[]");
   renderFeats(book);
-  if (!book.length) { $("bookList").innerHTML = '<div class="empty">No casts yet. The book is waiting for its first page.</div>'; return; }
-  $("bookList").innerHTML = book.map(b => '<div class="book-item"><b>' + b.n + ". " + b.name + "</b>" +
-    (b.ch ? ' &rarr; becomes ' + b.rel : "") +
-    (b.q ? '<div class="q">&ldquo;' + b.q.replace(/</g, "&lt;") + '&rdquo;</div>' : '<div class="q">Open cast, no question asked</div>') +
-    '<div class="d">' + new Date(b.t).toLocaleString() + " &middot; " + b.m + (b.sun ? " &middot; &#9728; Sun in the " + b.sun : "") + (b.ch ? " &middot; " + b.ch + " changing line" + (b.ch > 1 ? "s" : "") : " &middot; no changing lines") + "</div></div>").join("");
+  if (!book.length) { $("bookList").innerHTML = '<div class="empty">No predictions yet. The book is waiting for its first call.</div>'; return; }
+  const plainOf = n => (HEX[n - 1] || [])[5] || "";
+  $("bookList").innerHTML = book.map(b =>
+    (b.q ? '<div class="book-item"><div class="q">&ldquo;' + b.q.replace(/</g, "&lt;") + '&rdquo;</div>' : '<div class="book-item"><div class="q">Open call, no question asked</div>') +
+    '<div style="margin-top:3px"><b>The call:</b> ' + plainOf(b.n) + "</div>" +
+    (b.ch ? '<div style="margin-top:2px"><b>Where it lands:</b> ' + plainOf(b.rel) + "</div>" : "") +
+    '<div class="d">' + new Date(b.t).toLocaleString() + "</div></div>").join("");
 }
 </script>
 </body>
