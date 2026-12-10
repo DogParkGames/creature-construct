@@ -197,7 +197,14 @@ function render() {
     } else if (t.status === "open") {
       chg = '<br><span class="note">Deadline passed. This pick is sealed for good.</span>';
     }
-    return '<div class="take"><b>' + (x.outs[t.side] || "") + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + x.q + '<br>Last set ' + new Date(t.ts).toLocaleString() + '</span>' + chg + '</div>';
+    let proj = "";
+    if (t.status === "open" && x.pool) {
+      const tot = x.pool.reduce((a, b) => a + b, 0);
+      const pay = Math.floor(t.stake * tot / x.pool[t.side]);
+      const net = pay - t.stake;
+      proj = '<br><span class="note">If <b>' + (x.outs[t.side] || "") + '</b> wins as the pools stand: <b style="color:var(--gold)">you get ' + pay + ' Word</b> (net ' + (net >= 0 ? "+" : "") + net + '). It moves as others stake.</span>';
+    }
+    return '<div class="take"><b>' + (x.outs[t.side] || "") + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + x.q + '<br>Last set ' + new Date(t.ts).toLocaleString() + '</span>' + proj + chg + '</div>';
   }).join("") : '<span class="note">No takes yet. Pick a side on the board and put Word on it.</span>';
   document.querySelectorAll(".out[data-q]").forEach(b => b.addEventListener("click", () => { pick[b.dataset.q] = +b.dataset.i; render(); }));
   document.querySelectorAll("[data-seal]").forEach(b => b.addEventListener("click", () => seal(b.dataset.seal)));
@@ -250,7 +257,14 @@ async function loadPlayer(name) {
       (p.quick && p.quick.played ? '<p class="note" style="margin-top:0">Quick Word: ' + p.quick.played + ' rounds &middot; ' + p.quick.correct + ' of ' + p.quick.possible + ' right &middot; ' + p.quick.earned + ' Word earned' + (p.quick.pending ? ' &middot; ' + p.quick.pending + ' in play' : '') + '</p>' : '') +
       (r.takes.length ? r.takes.slice().reverse().map(t => {
         const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + '</span>' : '<span class="lost">Lost ' + t.stake + '</span>';
-        return '<div class="take"><b>' + t.sideLabel + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + t.q + '</span></div>';
+        let proj = "";
+        const bq = (BOARD && BOARD.questions) ? BOARD.questions.find(q => q.id === t.qid) : null;
+        if (t.status === "open" && bq && bq.pool) {
+          const tot = bq.pool.reduce((a, b) => a + b, 0);
+          const pay = Math.floor(t.stake * tot / bq.pool[t.side]);
+          proj = '<br><span class="note">As the pools stand, a win pays <b style="color:var(--gold)">' + pay + ' Word</b>.</span>';
+        }
+        return '<div class="take"><b>' + t.sideLabel + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + t.q + '</span>' + proj + '</div>';
       }).join("") : '<span class="note">No takes yet.</span>');
     show("viewPlayer");
     $("btnBack").addEventListener("click", () => { show("viewStand"); loadStandings(); });
