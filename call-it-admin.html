@@ -53,6 +53,7 @@
     <input id="aqLabel" placeholder="Settle label (e.g. Sun Dec 13, after the game)">
     <input id="aqSrcLabel" placeholder="Source label (e.g. NFL.com scores, the league)">
     <input id="aqSrcURL" placeholder="Source URL">
+    <input id="aqStreakDay" placeholder="Streak day YYYY-MM-DD (optional; makes it that day's streak question)">
     <button class="gold" id="btnAdd">ADD QUESTION</button>
     <div class="msg" id="addMsg"></div>
   </div>
@@ -109,8 +110,16 @@ async function loadBoard() {
     $("boardList").innerHTML = r.questions.map(x => {
       const total = x.pool.reduce((a, b) => a + b, 0);
       const btns = x.status === "open" ? x.outs.map((o, i) => '<button data-settle="' + x.id + '" data-i="' + i + '">Settle: ' + o + '</button>').join("") : '<span class="note">Settled: ' + x.outs[x.outcome] + '</span>';
-      return '<div class="q"><b>' + x.id + '</b> &middot; ' + x.status + ' &middot; pool ' + x.pool.join("/") + ' (total ' + total + ')<br>' + x.q + '<br>' + btns + '</div>';
+      const streakBtn = x.status === "open" ? '<button data-streak="' + x.id + '">' + (x.streakDay ? "Streak day: " + x.streakDay + " (change)" : "Make streak question") + '</button>' : '';
+      return '<div class="q"><b>' + x.id + '</b> &middot; ' + x.status + ' &middot; pool ' + x.pool.join("/") + ' (total ' + total + ')' + (x.streakDay ? ' &middot; <b>streak ' + x.streakDay + '</b>' : '') + '<br>' + x.q + '<br>' + btns + streakBtn + '</div>';
     }).join("");
+    document.querySelectorAll("[data-streak]").forEach(b => b.addEventListener("click", async () => {
+      const day = prompt("Streak day for " + b.dataset.streak + " (YYYY-MM-DD). Blank clears it.", new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }));
+      if (day === null) return;
+      const rr = await api({ action: "setStreak", key: KEY, qid: b.dataset.streak, streakDay: day.trim() });
+      $("boardMsg").textContent = rr.ok ? ("Streak day set: " + rr.qid + " " + (rr.streakDay || "cleared")) : (rr.error || "Set streak failed. Check the desk key.");
+      loadBoard();
+    }));
     document.querySelectorAll("[data-settle]").forEach(b => b.addEventListener("click", async () => {
       const rr = await api({ action: "settle", key: KEY, qid: b.dataset.settle, outcome: b.dataset.i });
       $("boardMsg").textContent = rr.ok ? "Settled " + rr.settled + ": " + rr.outcome : (rr.error || "Settle failed.");
@@ -123,7 +132,7 @@ $("btnLoad").addEventListener("click", loadBoard);
 $("btnAdd").addEventListener("click", async () => {
   const r = await api({ action: "addQuestion", key: KEY, id: $("aqId").value.trim(), cat: $("aqCat").value.trim(), q: $("aqQ").value.trim(),
     outs: $("aqOuts").value.trim(), seed: $("aqSeed").value.trim(), settleISO: $("aqISO").value.trim(), settleLabel: $("aqLabel").value.trim(),
-    sourceLabel: $("aqSrcLabel").value.trim(), sourceURL: $("aqSrcURL").value.trim() });
+    sourceLabel: $("aqSrcLabel").value.trim(), sourceURL: $("aqSrcURL").value.trim(), streakDay: $("aqStreakDay").value.trim() });
   $("addMsg").textContent = r.ok ? "Added " + r.added + "." : (r.error || "Add failed. Check the desk key.");
   if (r.ok) loadBoard();
 });

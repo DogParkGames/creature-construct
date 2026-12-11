@@ -70,6 +70,7 @@
     <div><div class="lab" id="credName">@player</div><div class="big" id="credBal">100</div></div>
     <div><div class="lab">Record</div><div id="credRec" style="font-size:19px">0-0</div></div>
     <div><div class="lab">Rank</div><div id="credRank" style="font-size:19px">Starter</div></div>
+    <div><div class="lab">Streak</div><div id="credStreak" style="font-size:19px">0</div></div>
   </div>
 
   <div class="card" id="quickCard">
@@ -88,10 +89,12 @@
   <div id="viewBoard"><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div>
   <div id="viewMine" style="display:none"><div class="card" id="castFeed"><span class="note">Loading the cast...</span></div></div>
   <div id="viewStand" style="display:none"><div class="card" id="standings"><span class="note">Loading standings...</span></div></div>
-  <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
+  <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="duelCard" style="display:none"><div class="qhead"><span>Call-Out Duels</span><span>Winner takes the pot</span></div><div id="myDuels"></div></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
 
   <div class="card">
     <p class="note"><b style="color:var(--gold)">How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; the pick lives on your page, where you can change the side or the stake any time before its deadline. At the deadline the pick seals for good. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
+    <p class="note"><b style="color:var(--gold)">The daily streak.</b> One featured question a day, pinned at the top of the board, same for everybody, settling that night. Stake Word on it like any take. Call it right and your streak grows. Call it wrong, or miss the day, and the streak resets to zero.</p>
+    <p class="note"><b style="color:var(--gold)">Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast.</p>
   </div>
 </div>
 
@@ -131,6 +134,108 @@ async function loadBoard() {
 }
 function myTake(qid) { return BOARD && BOARD.mine ? BOARD.mine.find(t => t.qid === qid) : null; }
 
+function todayPT() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+function duelLine(d) {
+  const pot = d.stake * 2;
+  let st = "";
+  if (d.status === "pending") st = "Waiting on " + d.opponent + " to answer. " + d.stake + " Word held.";
+  else if (d.status === "accepted") st = "On. " + pot + " Word pot, winner takes it all.";
+  else if (d.status === "declined") st = d.opponent + " declined. Stake returned.";
+  else if (d.status === "withdrawn") st = d.challenger + " withdrew the call-out. Stake returned.";
+  else if (d.status === "expired") st = "Expired unanswered. Stake returned.";
+  else if (d.status === "settled") st = '<span class="won">' + d.winner + " took the " + pot + " Word pot.</span>";
+  return '<div class="take"><b>' + d.challenger + '</b> called out <b>' + d.opponent + '</b>: ' + d.stake + ' Word on <b>' + d.sideLabel + '</b> against <b>' + d.oppSideLabel + '</b>.<br><span class="note">' + d.q + '<br>' + st + '</span></div>';
+}
+function renderMyDuels() {
+  const duels = (BOARD && BOARD.duels) || [];
+  const card = $("duelCard");
+  if (!myName || !token) { card.style.display = "none"; return; }
+  card.style.display = "block";
+  if (!duels.length) { $("myDuels").innerHTML = '<span class="note">No duels yet. Pick a side on a two-sided question, name a player, and call them out.</span>'; return; }
+  $("myDuels").innerHTML = duels.slice().reverse().map(d => {
+    let btns = "";
+    if (d.status === "pending" && d.opponent === myName)
+      btns = '<div class="row"><button class="seal" data-duel-accept="' + d.id + '">ANSWER IT: ' + d.stake + ' WORD ON ' + d.oppSideLabel.toUpperCase() + '</button>' +
+        '<button class="tab" style="flex:none" data-duel-decline="' + d.id + '">DECLINE</button></div><div class="err" id="duelerr-' + d.id + '"></div>';
+    if (d.status === "pending" && d.challenger === myName)
+      btns = '<div class="row"><button class="tab" style="flex:none" data-duel-withdraw="' + d.id + '">WITHDRAW CALL-OUT</button></div><div class="err" id="duelerr-' + d.id + '"></div>';
+    return duelLine(d) + btns;
+  }).join("");
+  document.querySelectorAll("[data-duel-accept]").forEach(b => b.addEventListener("click", () => duelRespond(b.dataset.duelAccept, 1)));
+  document.querySelectorAll("[data-duel-decline]").forEach(b => b.addEventListener("click", () => duelRespond(b.dataset.duelDecline, 0)));
+  document.querySelectorAll("[data-duel-withdraw]").forEach(b => b.addEventListener("click", () => duelCancel(b.dataset.duelWithdraw)));
+}
+async function duelRespond(id, accept) {
+  const err = $("duelerr-" + id);
+  try {
+    const r = await api({ action: "duelRespond", token: token, duelId: id, accept: accept });
+    if (!r.ok) { if (err) err.textContent = r.error || "The desk refused that answer."; await loadBoard(); return; }
+    await loadBoard();
+    if (myName) await loadPlayer(myName);
+  } catch (e) { if (err) err.textContent = "The board is unreachable right now."; }
+}
+async function duelCancel(id) {
+  const err = $("duelerr-" + id);
+  try {
+    const r = await api({ action: "duelCancel", token: token, duelId: id });
+    if (!r.ok) { if (err) err.textContent = r.error || "The desk refused that withdrawal."; return; }
+    await loadBoard();
+    if (myName) await loadPlayer(myName);
+  } catch (e) { if (err) err.textContent = "The board is unreachable right now."; }
+}
+async function duelCreate(qid) {
+  const err = $("err-" + qid);
+  const side = pick[qid];
+  if (side === undefined) { err.textContent = "Pick your side first, then call them out."; return; }
+  const opp = $("duelopp-" + qid).value.trim();
+  if (!opp) { err.textContent = "Name the player you are calling out."; return; }
+  const stake = Math.floor(+$("stake-" + qid).value);
+  try {
+    const r = await api({ action: "duelCreate", token: token, opponent: opp, qid: qid, side: side, stake: stake });
+    if (!r.ok) { err.textContent = r.error || "The desk refused that call-out."; return; }
+    await loadBoard();
+  } catch (e) { err.textContent = "The board is unreachable right now."; }
+}
+function questionCard(x, me, banner) {
+  const total = x.pool.reduce((a, b) => a + b, 0);
+  const mine = myTake(x.id);
+  const settled = x.status === "settled";
+  const closed = !settled && Date.now() >= Date.parse(x.settleISO);
+  const outs = x.outs.map((o, i) => {
+    const pct = total ? Math.round(100 * x.pool[i] / total) : 0;
+    return '<button class="out' + (pick[x.id] === i && !mine ? " on" : "") + '" data-q="' + x.id + '" data-i="' + i + '"' + (mine || settled || closed || !me ? " disabled" : "") + '>' +
+      o + '<small>' + pct + '% of the pool &middot; ' + x.pool[i] + ' Word</small></button>';
+  }).join("");
+  let mineHtml = "";
+  if (mine) {
+    const st = mine.status === "open" ? "Sealed " + new Date(mine.ts).toLocaleString() :
+      mine.status === "won" ? '<span class="won">Won. Paid ' + mine.payout + ' Word.</span>' :
+      '<span class="lost">Lost. The pool kept your ' + mine.stake + '.</span>';
+    mineHtml = '<div class="mine">Your take: <b>' + x.outs[mine.side] + '</b>, ' + mine.stake + ' Word. ' + st + '</div>';
+  }
+  let action = "";
+  if (!mine && !settled && !closed && me) {
+    action = '<div class="row"><label>Stake <input type="number" id="stake-' + x.id + '" value="20" min="5" max="50"></label>' +
+      '<button class="seal" data-seal="' + x.id + '">SEAL MY TAKE</button></div>';
+    if (x.outs.length === 2)
+      action += '<div class="row"><input type="text" id="duelopp-' + x.id + '" placeholder="Call out a player, @name" style="flex:1;min-width:160px;width:auto;margin:0">' +
+        '<button class="seal" data-duel="' + x.id + '">CALL OUT</button></div>' +
+        '<span class="note">A duel uses your picked side and stake. They must take the other side for the same Word, or decline in public.</span>';
+    action += '<div class="err" id="err-' + x.id + '"></div>';
+  }
+  let status = "";
+  if (settled) status = '<div class="mine">Settled: <b>' + x.outs[x.outcome] + '</b>.</div>';
+  else if (closed) status = '<div class="mine">Closed. The desk settles this from the source.</div>';
+  const head = banner ? '<span style="color:var(--gold)">' + banner + '</span>' : '<span>' + x.cat + '</span>';
+  const style = banner ? ' style="border-color:var(--gold)"' : '';
+  const streakNote = banner ? '<p class="note" style="margin:0 0 10px">One question for everybody, settling tonight. Right keeps your streak alive. Wrong, or no pick, resets it to zero.</p>' : '';
+  return '<div class="card"' + style + '><div class="qhead">' + head + '<span>Settles: ' + x.settleLabel + '</span></div>' +
+    '<div class="q">' + x.q + '</div>' + streakNote +
+    '<p class="src">Decide with: <a href="' + x.sourceURL + '" target="_blank" rel="noopener">' + x.sourceLabel + '</a></p>' +
+    '<div class="outs">' + outs + '</div>' + action + mineHtml + status + '</div>';
+}
 function render() {
   const me = BOARD.me;
   if (me) {
@@ -141,6 +246,7 @@ function render() {
     $("credBal").textContent = me.cred;
     $("credRec").textContent = me.w + "-" + me.l;
     $("credRank").textContent = me.rank;
+    $("credStreak").textContent = (me.streak || 0) + (me.bestStreak ? " (best " + me.bestStreak + ")" : "");
   } else {
     $("regCard").style.display = "block";
     $("credCard").style.display = "none";
@@ -148,40 +254,19 @@ function render() {
   $("deskLink").style.display = (me && me.name === "@DogPark") ? "block" : "none";
   const qs = BOARD.questions || [];
   if (!qs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
-  const openQs = qs.filter(x => x.status === "open" && Date.now() < Date.parse(x.settleISO) && !myTake(x.id))
+  const today = todayPT();
+  const streakQs = qs.filter(x => x.streakDay && x.status === "open" && Date.now() < Date.parse(x.settleISO))
+    .sort((a, b) => a.streakDay.localeCompare(b.streakDay));
+  const streakQ = streakQs.find(x => x.streakDay === today) || streakQs.find(x => x.streakDay > today) || null;
+  const openQs = qs.filter(x => x.status === "open" && Date.now() < Date.parse(x.settleISO) && !myTake(x.id) && (!streakQ || x.id !== streakQ.id))
     .sort((a, b) => Date.parse(a.settleISO) - Date.parse(b.settleISO));
   const boardQs = openQs.slice(0, 6);
-  if (!boardQs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">You have picked every open question on the board. Your picks live on your page, where you can change them until each deadline. New questions land continually; check back.</span></div>'; }
-  else $("viewBoard").innerHTML = boardQs.map(x => {
-    const total = x.pool.reduce((a, b) => a + b, 0);
-    const mine = myTake(x.id);
-    const settled = x.status === "settled";
-    const closed = !settled && Date.now() >= Date.parse(x.settleISO);
-    const outs = x.outs.map((o, i) => {
-      const pct = total ? Math.round(100 * x.pool[i] / total) : 0;
-      return '<button class="out' + (pick[x.id] === i && !mine ? " on" : "") + '" data-q="' + x.id + '" data-i="' + i + '"' + (mine || settled || closed || !me ? " disabled" : "") + '>' +
-        o + '<small>' + pct + '% of the pool &middot; ' + x.pool[i] + ' Word</small></button>';
-    }).join("");
-    let mineHtml = "";
-    if (mine) {
-      const st = mine.status === "open" ? "Sealed " + new Date(mine.ts).toLocaleString() :
-        mine.status === "won" ? '<span class="won">Won. Paid ' + mine.payout + ' Word.</span>' :
-        '<span class="lost">Lost. The pool kept your ' + mine.stake + '.</span>';
-      mineHtml = '<div class="mine">Your take: <b>' + x.outs[mine.side] + '</b>, ' + mine.stake + ' Word. ' + st + '</div>';
-    }
-    let action = "";
-    if (!mine && !settled && !closed && me) {
-      action = '<div class="row"><label>Stake <input type="number" id="stake-' + x.id + '" value="20" min="5" max="50"></label>' +
-        '<button class="seal" data-seal="' + x.id + '">SEAL MY TAKE</button></div><div class="err" id="err-' + x.id + '"></div>';
-    }
-    let status = "";
-    if (settled) status = '<div class="mine">Settled: <b>' + x.outs[x.outcome] + '</b>.</div>';
-    else if (closed) status = '<div class="mine">Closed. The desk settles this from the source.</div>';
-    return '<div class="card"><div class="qhead"><span>' + x.cat + '</span><span>Settles: ' + x.settleLabel + '</span></div>' +
-      '<div class="q">' + x.q + '</div>' +
-      '<p class="src">Decide with: <a href="' + x.sourceURL + '" target="_blank" rel="noopener">' + x.sourceLabel + '</a></p>' +
-      '<div class="outs">' + outs + '</div>' + action + mineHtml + status + '</div>';
-  }).join("");
+  let boardHtml = "";
+  if (streakQ) boardHtml += questionCard(streakQ, me, streakQ.streakDay === today ? "Today's streak question" : "Next streak question, " + streakQ.streakDay);
+  if (!boardQs.length && !streakQ) boardHtml = '<div class="card"><span class="note">You have picked every open question on the board. Your picks live on your page, where you can change them until each deadline. New questions land continually; check back.</span></div>';
+  else boardHtml += boardQs.map(x => questionCard(x, me, "")).join("");
+  $("viewBoard").innerHTML = boardHtml;
+  renderMyDuels();
   const mineList = (BOARD.mine || []).slice().reverse();
   $("myTakes").innerHTML = mineList.length ? mineList.map(t => {
     const x = qs.find(q => q.id === t.qid) || { q: t.qid, outs: [], status: "settled", settleISO: "2000-01-01T00:00:00Z", settleLabel: "" };
@@ -208,6 +293,7 @@ function render() {
   }).join("") : '<span class="note">No takes yet. Pick a side on the board and put Word on it.</span>';
   document.querySelectorAll(".out[data-q]").forEach(b => b.addEventListener("click", () => { pick[b.dataset.q] = +b.dataset.i; render(); }));
   document.querySelectorAll("[data-seal]").forEach(b => b.addEventListener("click", () => seal(b.dataset.seal)));
+  document.querySelectorAll("[data-duel]").forEach(b => b.addEventListener("click", () => duelCreate(b.dataset.duel)));
   document.querySelectorAll("[data-chgq]").forEach(b => b.addEventListener("click", () => { chgPick[b.dataset.chgq] = +b.dataset.chgi; render(); }));
   document.querySelectorAll("[data-change]").forEach(b => b.addEventListener("click", () => changePick(b.dataset.change)));
 }
@@ -242,7 +328,8 @@ async function loadCast() {
     const r = await api({ action: "feed" });
     if (!r.ok || !r.feed || !r.feed.length) { $("castFeed").innerHTML = '<div class="qhead"><span>The Cast</span><span>Latest stakes</span></div><span class="note">No stakes cast yet. The first one lands here.</span>'; return; }
     const qs = (BOARD && BOARD.questions) || [];
-    $("castFeed").innerHTML = '<div class="qhead"><span>The Cast</span><span>Latest stakes by every player</span></div>' + r.feed.map(f => {
+    $("castFeed").innerHTML = '<div class="qhead"><span>The Cast</span><span>Latest stakes and duels</span></div>' + r.feed.map(f => {
+      if (f.type === "duel") return duelLine(f);
       const x = qs.find(q => q.id === f.qid);
       const sideLabel = x && x.outs ? (x.outs[f.side] || "") : "";
       const qtext = x ? x.q : f.qid;
@@ -262,8 +349,13 @@ async function loadStandings() {
   try {
     const r = await api({ action: "standings" });
     if (!r.ok || !r.standings.length) { $("standings").innerHTML = '<span class="note">No players yet. Be the first name on the board.</span>'; return; }
-    $("standings").innerHTML = r.standings.map((s, i) =>
-      '<div class="srow" data-player="' + s.name + '"><span>' + (i + 1) + '. <b>' + s.name + '</b> &middot; ' + s.rank + '</span><span>' + s.cred + ' Word &middot; ' + s.w + '-' + s.l + '</span></div>').join("");
+    const streaks = r.standings.filter(s => (s.streak || 0) > 0).sort((a, b) => b.streak - a.streak).slice(0, 5);
+    $("standings").innerHTML =
+      (streaks.length ? '<div class="qhead"><span>Longest live streaks</span><span>Daily streak board</span></div>' +
+        streaks.map(s => '<div class="srow" data-player="' + s.name + '"><span><b>' + s.name + '</b></span><span style="color:var(--gold)">' + s.streak + ' straight</span></div>').join("") +
+        '<div class="qhead" style="margin-top:14px"><span>Standings</span><span>By Word</span></div>' : '') +
+      r.standings.map((s, i) =>
+      '<div class="srow" data-player="' + s.name + '"><span>' + (i + 1) + '. <b>' + s.name + '</b> &middot; ' + s.rank + ((s.streak || 0) > 0 ? ' &middot; streak ' + s.streak : '') + '</span><span>' + s.cred + ' Word &middot; ' + s.w + '-' + s.l + '</span></div>').join("");
     document.querySelectorAll("[data-player]").forEach(el => el.addEventListener("click", () => loadPlayer(el.dataset.player)));
   } catch (e) { $("standings").innerHTML = '<span class="note">Standings are unreachable right now.</span>'; }
 }
@@ -276,8 +368,9 @@ async function loadPlayer(name) {
     $("myTakesCard").style.display = (p.name === myName && token) ? "block" : "none";
     $("playerCard").innerHTML = '<button class="back" id="btnBack">&larr; Back to standings</button>' +
       '<div class="q" style="margin-bottom:4px">' + p.name + '</div>' +
-      '<p class="note" style="margin-top:0">' + p.rank + ' &middot; ' + p.cred + ' Word &middot; record ' + p.w + '-' + p.l + ' &middot; playing since ' + new Date(p.joined).toLocaleDateString() + '</p>' +
+      '<p class="note" style="margin-top:0">' + p.rank + ' &middot; ' + p.cred + ' Word &middot; record ' + p.w + '-' + p.l + ' &middot; playing since ' + new Date(p.joined).toLocaleDateString() + ' &middot; streak ' + (p.streak || 0) + ' (best ' + (p.bestStreak || 0) + ')</p>' +
       (p.quick && p.quick.played ? '<p class="note" style="margin-top:0">Quick Word: ' + p.quick.played + ' rounds &middot; ' + p.quick.correct + ' of ' + p.quick.possible + ' right &middot; ' + p.quick.earned + ' Word earned' + (p.quick.pending ? ' &middot; ' + p.quick.pending + ' in play' : '') + '</p>' : '') +
+      ((r.duels && r.duels.length) ? '<div class="qhead" style="margin-top:10px"><span>Call-out duels</span><span>Winner takes the pot</span></div>' + r.duels.slice().reverse().map(d => duelLine(d)).join("") : '') +
       (r.takes.length ? r.takes.slice().reverse().map(t => {
         const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + '</span>' : '<span class="lost">Lost ' + t.stake + '</span>';
         let proj = "";
