@@ -181,6 +181,14 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
   </header>
   <img class="banner" src="callit-banner.webp" alt="CALL IT">
 
+  <div class="card" id="approveCard" style="display:none">
+    <div class="q" style="margin-bottom:8px">Approve account recovery?</div>
+    <p class="note" style="margin-top:0">This approve link is one of two locks. Tap approve only if you asked for recovery. Then go back to Recover my page and enter the 6-digit code from the same email. The link works once and expires in 30 minutes.</p>
+    <button class="btn gold" id="btnApproveRec">APPROVE RECOVERY</button>
+    <div class="err" id="approveErr" style="text-align:left"></div>
+    <div class="note" id="approveMsg" style="text-align:left"></div>
+  </div>
+
   <div class="card" id="regCard" style="display:none">
     <div class="q" style="margin-bottom:8px">A @name and an email are required to play.</div>
     <p class="note" style="margin-top:0">Your @name is your public name on the board and the standings. Your email stays with the desk. You start with 100 Word. Already playing? A taken @name cannot be registered again: recover it by email below.</p>
@@ -189,10 +197,10 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <button class="btn gold" id="btnReg">ENTER THE BOARD</button>
     <div class="err" id="regErr" style="text-align:left"></div>
     <div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:12px">
-      <p class="note" style="margin-top:0"><b>Recover my page.</b> Lost your device or cleared your browser? Enter your @name and the email on your account. If they match, a one-time 6-digit code goes to that email. Your @name alone never opens your account, and your email alone never opens it either. Using the code signs this device in and signs every other device out.</p>
+      <p class="note" style="margin-top:0"><b>Recover my page.</b> Lost your device or cleared your browser? Enter your @name and the email on your account. If they match, that email gets two locks: a one-time approve link and a one-time 6-digit code. Open the link, tap APPROVE RECOVERY, then enter the code here. Both are required. Your @name alone never opens your account, and your email alone never opens it either. Recovery signs this device in and signs every other device out.</p>
       <input type="text" id="recName" placeholder="@name" autocomplete="username">
       <input type="email" id="recEmail" placeholder="Email on your account" autocomplete="email">
-      <button class="btn gold" id="btnRecSend">EMAIL ME A CODE</button>
+      <button class="btn gold" id="btnRecSend">EMAIL CODE + APPROVE LINK</button>
       <input type="text" id="recCode" placeholder="6-digit code from your email" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
       <button class="btn gold" id="btnRec">RECOVER MY PAGE</button>
       <div class="err" id="recErr" style="text-align:left"></div>
@@ -242,7 +250,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> Callouts live on your page, not on a board slot: make one from MY PAGE or any player page, on your sealed takes or any open two-sided question, pick your side, name a player, and put Word up. Open callouts broadcast at the top of the Active Board and on The Cast until they are answered or the deadline passes, so staking a question never makes the callout option disappear. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C11 &middot; December 12, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C12 &middot; December 12, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -842,6 +850,27 @@ $("btnReg").addEventListener("click", async () => {
   } catch (e) { $("regErr").textContent = "The board is unreachable right now."; }
 });
 
+const approveParams = new URLSearchParams(location.search);
+const approveToken = approveParams.get("approve") || "";
+const approveName = approveParams.get("name") || "";
+if (approveToken) {
+  $("approveCard").style.display = "block";
+  if (approveName) $("recName").value = approveName;
+}
+$("btnApproveRec").addEventListener("click", async () => {
+  $("approveErr").textContent = ""; $("approveMsg").textContent = "";
+  if (!approveToken || !approveName) { $("approveErr").textContent = "That approve link does not work. Ask for a new recovery email."; return; }
+  $("btnApproveRec").disabled = true;
+  try {
+    const r = await api({ action: "recoverApprove", name: approveName, approve: approveToken });
+    if (!r.ok) { $("approveErr").textContent = r.error || "That approve link does not work. Ask for a new recovery email."; $("btnApproveRec").disabled = false; return; }
+    $("approveMsg").textContent = r.msg || "Recovery approved. Go back to Recover my page and enter the 6-digit code from the same email.";
+    $("regCard").style.display = "block";
+    if (approveName) $("recName").value = approveName;
+    if (history.replaceState) history.replaceState(null, "", location.pathname);
+  } catch (e) { $("approveErr").textContent = "The board is unreachable right now."; $("btnApproveRec").disabled = false; }
+});
+
 $("btnRecSend").addEventListener("click", async () => {
   const name = $("recName").value.trim();
   const email = $("recEmail").value.trim();
@@ -849,7 +878,7 @@ $("btnRecSend").addEventListener("click", async () => {
   if (!name || !email) { $("recErr").textContent = "Enter your @name and the email on your account. Both are required."; return; }
   try {
     const r = await api({ action: "recoverRequest", name: name, email: email });
-    $("recMsg").textContent = (r && r.msg) || "If that @name and email match an account, a 6-digit code is on its way to that email. It works for 30 minutes.";
+    $("recMsg").textContent = (r && r.msg) || "If that @name and email match an account, a 6-digit code and an approve link are on their way to that email. Both are required and work for 30 minutes.";
   } catch (e) { $("recErr").textContent = "The board is unreachable right now."; }
 });
 
