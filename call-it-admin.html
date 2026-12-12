@@ -44,6 +44,14 @@
     <div class="msg" id="countsMsg"></div>
   </div>
 
+  <div class="card" id="dueCard">
+    <h2>DUE: resolve after deadline</h2>
+    <p class="note">Every question past its deadline lands here, oldest first, hidden from picking. Settle each one from its named source only. A recorded outcome auto-settles on load; no outcome is ever invented. One pick per player per question: repeat rows are deduped by the Brain, latest kept, extra stakes refunded.</p>
+    <button class="gold" id="btnDue">LOAD DUE QUEUE</button>
+    <div id="dueList" style="margin-top:10px"><span class="note">Not loaded.</span></div>
+    <div class="msg" id="dueMsg"></div>
+  </div>
+
   <div class="grid">
   <div class="card">
     <h2>Board</h2>
@@ -140,6 +148,7 @@ $("btnKey").addEventListener("click", async () => {
   sessionStorage.setItem("callit_desk", KEY);
   $("keyMsg").textContent = "Signed in as admin for this session.";
   renderCounts(r.counts);
+  loadDue();
 });
 $("btnKeyOut").addEventListener("click", () => {
   KEY = ""; $("deskKey").value = ""; sessionStorage.removeItem("callit_desk");
@@ -148,7 +157,7 @@ $("btnKeyOut").addEventListener("click", () => {
 let lastCounts = null;
 function renderCounts(c) {
   lastCounts = c;
-  const labels = [["players","Players"],["questions","Questions"],["openQuestions","Open questions"],["settledQuestions","Settled"],["takes","Takes"],["duels","Duels"],["pointsRows","Points rows"],["quickSets","Quick sets"],["quickRuns","Quick runs"],["attempts","Attempts"]];
+  const labels = [["players","Players"],["questions","Questions"],["liveQuestions","Live questions"],["dueQuestions","DUE to resolve"],["openQuestions","Open questions"],["settledQuestions","Settled"],["takes","Takes"],["duels","Duels"],["pointsRows","Points rows"],["quickSets","Quick sets"],["quickRuns","Quick runs"],["attempts","Attempts"]];
   $("countsList").innerHTML = labels.map(([k,lab]) => '<div class="count"><b>' + (c[k] ?? 0) + '</b>' + lab + '</div>').join("");
   $("countsMsg").textContent = "Counts loaded.";
 }
@@ -161,6 +170,33 @@ async function loadCounts() {
 }
 $("btnCounts").addEventListener("click", loadCounts);
 
+async function loadDue() {
+  if (!KEY) { $("dueMsg").textContent = "Sign in as admin first."; return; }
+  $("dueMsg").textContent = "";
+  try {
+    const r = await api({ action: "dueList", key: KEY });
+    if (!r.ok) { $("dueMsg").textContent = r.error || "Due queue failed. Check the desk key."; return; }
+    if (!r.due.length) { $("dueList").innerHTML = '<span class="note">Nothing due. Every past-deadline question is resolved.</span>'; return; }
+    $("dueList").innerHTML = r.due.map(x => {
+      const total = x.pool.reduce((a, b) => a + b, 0);
+      const btns = x.outs.map((o, i) => '<button data-due-settle="' + x.id + '" data-i="' + i + '">Settle: ' + o + '</button>').join("");
+      return '<div class="q"><b style="color:var(--red)">DUE</b> <b>' + x.id + '</b> &middot; ' + x.cat +
+        ' &middot; deadline ' + x.settleISO + ' (' + x.settleLabel + ')' +
+        (x.streakDay ? ' &middot; <b>streak ' + x.streakDay + '</b>' : '') +
+        '<br>' + x.q + '<br><span class="note">Decide with: <a href="' + x.sourceURL + '" target="_blank" rel="noopener" style="color:var(--gold)">' + x.sourceLabel + '</a>' +
+        ' &middot; pool ' + x.pool.join("/") + ' (total ' + total + ') &middot; ' + x.takes + ' takes' +
+        (x.recordedOutcome !== null && x.recordedOutcome !== undefined ? ' &middot; recorded outcome: ' + x.outs[x.recordedOutcome] : '') + '</span><br>' + btns + '</div>';
+    }).join("");
+    document.querySelectorAll("[data-due-settle]").forEach(b => b.addEventListener("click", async () => {
+      b.disabled = true;
+      const rr = await api({ action: "settle", key: KEY, qid: b.dataset.dueSettle, outcome: b.dataset.i });
+      $("dueMsg").textContent = rr.ok ? "Settled " + rr.settled + ": " + rr.outcome : (rr.error || "Settle failed.");
+      loadDue(); loadCounts(); loadBoard();
+    }));
+  } catch (e) { $("dueMsg").textContent = "Due queue unreachable."; }
+}
+$("btnDue").addEventListener("click", loadDue);
+
 async function loadBoard() {
   $("boardMsg").textContent = "";
   try {
@@ -171,7 +207,7 @@ async function loadBoard() {
       const total = x.pool.reduce((a, b) => a + b, 0);
       const btns = x.status === "open" ? x.outs.map((o, i) => '<button data-settle="' + x.id + '" data-i="' + i + '">Settle: ' + o + '</button>').join("") : '<span class="note">Settled: ' + x.outs[x.outcome] + '</span>';
       const streakBtn = x.status === "open" ? '<button data-streak="' + x.id + '">' + (x.streakDay ? "Streak day: " + x.streakDay + " (change)" : "Make streak question") + '</button>' : '';
-      return '<div class="q"><b>' + x.id + '</b> &middot; ' + x.status + ' &middot; pool ' + x.pool.join("/") + ' (total ' + total + ')' + (x.streakDay ? ' &middot; <b>streak ' + x.streakDay + '</b>' : '') + '<br>' + x.q + '<br>' + btns + streakBtn + '</div>';
+      return '<div class="q"><b>' + x.id + '</b> &middot; ' + (x.due ? '<b style="color:var(--red)">DUE</b>' : x.status) + ' &middot; pool ' + x.pool.join("/") + ' (total ' + total + ')' + (x.streakDay ? ' &middot; <b>streak ' + x.streakDay + '</b>' : '') + '<br>' + x.q + '<br>' + btns + streakBtn + '</div>';
     }).join("");
     document.querySelectorAll("[data-streak]").forEach(b => b.addEventListener("click", async () => {
       const day = prompt("Streak day for " + b.dataset.streak + " (YYYY-MM-DD). Blank clears it.", new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }));
