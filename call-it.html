@@ -4,98 +4,176 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CALL IT: Say it. Stake it. Sealed.</title>
+<meta name="description" content="CALL IT is the mixed-media prediction board from Dog Park. TV, movies, music, money, weather and more. Say it, stake Word on it, sealed. Daily streak, call-out duels, Quick Word.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
 <style>
-  :root { --gold:#c9a44a; --ink:#e8e4da; --dim:#9aa1a9; --bg:#14161a; --panel:#1d2026; --line:#33373f; --red:#c0554a; --grn:#5da464; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:Georgia,'Times New Roman',serif; }
-  .wrap { max-width:680px; margin:0 auto; padding:18px 14px 60px; }
-  h1 { text-align:center; font-size:40px; letter-spacing:6px; margin:14px 0 2px; color:var(--gold); }
-  .tag { text-align:center; color:var(--dim); font-style:italic; margin:0 0 18px; font-size:15px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:0 0 14px; }
-  .cred { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
-  .cred .big { font-size:30px; color:var(--gold); }
-  .cred .lab { color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:1px; }
-  .tabs { display:flex; gap:8px; margin:0 0 14px; }
-  .tab { flex:1; background:#262a31; border:1px solid var(--line); color:var(--ink); border-radius:8px; padding:10px; cursor:pointer; font-family:inherit; font-size:15px; }
-  .tab.on { border-color:var(--gold); color:var(--gold); }
-  .qhead { display:flex; justify-content:space-between; color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
-  .q { font-size:19px; margin:2px 0 8px; line-height:1.35; }
-  .src { font-size:13px; color:var(--dim); margin:0 0 12px; }
-  .src a { color:var(--gold); }
-  .outs { display:flex; gap:8px; flex-wrap:wrap; }
-  .out { flex:1; min-width:130px; background:#262a31; border:1px solid var(--line); border-radius:8px; color:var(--ink); padding:10px; cursor:pointer; font-family:inherit; font-size:15px; text-align:left; }
-  .out small { display:block; color:var(--dim); margin-top:3px; font-size:12px; }
-  .out.on { border-color:var(--gold); background:#2e2a1e; }
-  .out:disabled { opacity:.55; cursor:default; }
-  .row { display:flex; gap:8px; margin-top:10px; align-items:center; flex-wrap:wrap; }
-  input[type=number], input[type=text], input[type=email] { background:#101216; border:1px solid var(--line); border-radius:6px; color:var(--ink); padding:9px; font-size:15px; font-family:inherit; }
-  input[type=number] { width:90px; }
-  input[type=text], input[type=email] { width:100%; margin:0 0 10px; }
-  .seal { background:var(--gold); color:#14161a; border:none; border-radius:8px; padding:10px 18px; font-size:15px; font-weight:bold; cursor:pointer; font-family:inherit; letter-spacing:1px; }
-  .seal:disabled { opacity:.5; cursor:default; }
-  .mine { border-left:3px solid var(--gold); padding:8px 10px; background:#191c21; border-radius:0 8px 8px 0; margin-top:10px; font-size:14px; }
-  .won { color:var(--grn); } .lost { color:var(--red); }
-  h2 { font-size:17px; letter-spacing:2px; color:var(--gold); margin:22px 0 10px; text-transform:uppercase; }
-  .take { font-size:14.5px; padding:9px 0; border-bottom:1px solid var(--line); }
-  .take:last-child { border-bottom:none; }
-  .srow { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line); font-size:15px; cursor:pointer; }
-  .srow:last-child { border-bottom:none; }
-  .note { color:var(--dim); font-size:13.5px; line-height:1.55; }
-  .err { color:var(--red); font-size:13px; min-height:16px; margin-top:6px; }
-  .back { background:none; border:none; color:var(--gold); cursor:pointer; font-family:inherit; font-size:14px; padding:0 0 8px; }
+:root{
+  --bg:#14171c; --panel:#1d2129; --panel2:#232833; --line:#313947;
+  --ink:#f2f4f6; --mut:#9aa6b5; --green:#2fbf71; --green-d:#1d7a47;
+  --gold:#f2c14e; --red:#ff5252; --blue:#57a8ff;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{overflow-x:hidden; -webkit-text-size-adjust:100%; text-size-adjust:100%}
+body{background:var(--bg); color:var(--ink); font-family:Nunito,system-ui,sans-serif; min-height:100vh;
+  background-image:repeating-linear-gradient(0deg, transparent, transparent 47px, rgba(255,255,255,.014) 48px);}
+.wrap{max-width:860px; margin:0 auto; padding:0 14px 60px}
+header.top{text-align:center; padding:22px 10px 4px}
+.logo{font-family:Oswald,sans-serif; font-size:clamp(38px,8vw,58px); font-weight:700; letter-spacing:2px; line-height:1}
+.logo .y{color:var(--gold)}
+.tagline{color:var(--mut); font-weight:700; margin-top:6px; font-size:15px}
+.tagline b{color:var(--gold)}
+.banner{width:100%; border-radius:16px; display:block; margin-top:14px; border:1px solid var(--line)}
+nav.cats{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:18px 0 6px}
+nav.cats button{font-family:Oswald,sans-serif; font-size:15px; letter-spacing:1px; padding:9px 15px; border-radius:999px;
+  border:2px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer}
+nav.cats button.on{background:var(--green); border-color:var(--green); color:#08130c; font-weight:700}
+nav.cats button .cnt{display:inline-block; min-width:20px; padding:0 5px; margin-left:6px; border-radius:999px;
+  background:#12151a; color:var(--gold); font-size:12px; font-weight:900; line-height:18px; vertical-align:1px}
+nav.cats button.on .cnt{background:rgba(8,19,12,.25); color:#08130c}
+nav.views{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:8px 0 14px}
+nav.views button{font-family:Oswald,sans-serif; font-size:14px; letter-spacing:1px; padding:8px 14px; border-radius:999px;
+  border:2px solid var(--line); background:transparent; color:var(--mut); cursor:pointer}
+nav.views button.on{border-color:var(--gold); color:var(--gold)}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:16px; padding:16px; margin:0 0 14px; overflow:hidden}
+.card.streakcard{border:2px solid var(--gold)}
+.qhead{display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; color:var(--mut); font-size:11.5px; font-weight:900; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px}
+.catpill{display:inline-block; padding:2px 10px; border-radius:999px; color:#0b0e12; font-family:Oswald,sans-serif; font-size:12px; letter-spacing:1px}
+.q{font-size:19px; font-weight:800; line-height:1.35; margin:2px 0 8px; overflow-wrap:break-word}
+.src{font-size:13px; color:var(--mut); font-weight:700; margin:0 0 12px}
+.src a{color:var(--gold)}
+.poolbar{margin:12px 0 4px}
+.poolhead{display:flex; justify-content:space-between; gap:8px; font-size:11px; font-weight:900; letter-spacing:.5px; color:var(--mut); text-transform:uppercase}
+.poolhead .poolname{color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:42%}
+.splitbar{display:flex; height:12px; border-radius:6px; overflow:hidden; margin-top:5px; border:1px solid #0b0e12; background:#12151a}
+.splitbar .seg{min-width:0}
+.poolfoot{text-align:center; font-weight:900; margin-top:7px; font-size:13.5px}
+.poolfoot .gold{color:var(--gold)} .poolfoot .grn{color:var(--green)}
+.pickbox{margin-top:12px; border-top:1px dashed var(--line); padding-top:12px}
+.pickbtns{display:flex; gap:8px; justify-content:center; flex-wrap:wrap}
+.pickbtns>*{min-width:0}
+.pickbtns button{flex:1; min-width:130px; padding:12px 10px; border-radius:10px; border:2px solid var(--line); background:#171b22; color:var(--ink);
+  font-family:Oswald,sans-serif; font-size:16px; letter-spacing:.5px; cursor:pointer; overflow-wrap:anywhere; line-height:1.25}
+.pickbtns button small{display:block; font-family:Nunito,sans-serif; font-size:12px; font-weight:800; color:var(--mut); margin-top:3px; letter-spacing:0}
+.pickbtns button.on{border-color:var(--green); background:rgba(47,191,113,.16); color:#fff}
+.pickbtns button.on small{color:var(--gold)}
+.pickbtns button:disabled{opacity:.55; cursor:default}
+.stepper{display:flex; align-items:center; justify-content:center; gap:14px; margin-top:14px}
+.stepper button{width:52px; height:52px; border-radius:12px; border:2px solid var(--line); background:#171b22; color:var(--ink); font-size:26px; font-weight:900; cursor:pointer}
+.stepper button:disabled{opacity:.4; cursor:default}
+.stepper .mval{font-family:Oswald,sans-serif; font-size:40px; color:var(--gold); min-width:76px; text-align:center; line-height:1.1}
+.stepper .mlab{font-size:11px; letter-spacing:2px; color:var(--mut); font-weight:900; text-align:center}
+.pickread{text-align:center; font-weight:800; margin-top:10px; font-size:15px; overflow-wrap:break-word}
+.pickread .gold{color:var(--gold)}
+.btn{display:inline-block; padding:11px 18px; border-radius:10px; border:none; background:var(--green); color:#08130c; font-weight:900; font-size:15px; cursor:pointer; margin-top:10px; font-family:inherit}
+.btn.gold{background:var(--gold); color:#1a1405}
+.btn.ghost{background:var(--panel2); color:var(--ink); border:2px solid var(--line)}
+.btn.small{padding:8px 13px; font-size:13.5px}
+.btn:disabled{opacity:.5; cursor:default}
+.callrow{display:flex; gap:8px; justify-content:center; flex-wrap:wrap}
+.duelrow{display:flex; gap:8px; margin-top:12px; align-items:stretch; flex-wrap:wrap}
+.duelrow input{flex:1; min-width:160px; width:auto; margin:0}
+.duelrow .btn{margin-top:0}
+input[type=text], input[type=email]{width:100%; padding:11px; border-radius:10px; border:2px solid var(--line); background:#12151a; color:var(--ink); font-size:15px; font-weight:700; font-family:inherit; margin:0 0 10px}
+.mine{border-left:3px solid var(--gold); padding:10px 12px; background:#12151a; border-radius:0 10px 10px 0; margin-top:12px; font-size:14.5px; font-weight:700; overflow-wrap:break-word}
+.mine .in{font-family:Oswald,sans-serif; letter-spacing:1px; color:var(--green); font-size:13px}
+.won{color:var(--green)} .lost{color:var(--red)}
+.note{color:var(--mut); font-size:13.5px; line-height:1.55; font-weight:600}
+.note b{color:var(--gold)}
+.err{color:#ffb3b3; font-size:13px; font-weight:800; min-height:16px; margin-top:6px; text-align:center}
+.rankline{font-family:Oswald,sans-serif; font-size:19px; letter-spacing:.5px; overflow-wrap:break-word}
+.rankline b{color:var(--gold)}
+.statgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:8px; margin-top:12px}
+.statgrid>*{min-width:0}
+.statbox{background:#12151a; border:1px solid var(--line); border-radius:12px; padding:10px 8px; text-align:center}
+.statbox .v{font-family:Oswald,sans-serif; font-size:24px; color:var(--gold); line-height:1.15; overflow-wrap:anywhere}
+.statbox .v.grn{color:var(--green)}
+.statbox .lab{font-size:10.5px; letter-spacing:1.5px; color:var(--mut); font-weight:900; text-transform:uppercase; margin-top:2px}
+h2.sec{font-family:Oswald,sans-serif; letter-spacing:1.5px; font-size:20px; margin:20px 0 10px; overflow-wrap:break-word}
+.tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch}
+table{width:100%; border-collapse:collapse; font-size:14px; min-width:480px}
+th,td{padding:8px 6px; text-align:center; border-bottom:1px solid var(--line); overflow-wrap:break-word}
+th{color:var(--mut); font-size:11.5px; letter-spacing:1px}
+td:first-child,th:first-child{text-align:left}
+tr[data-player]{cursor:pointer}
+tr.me td{background:rgba(242,193,78,.08)}
+.take{font-size:14.5px; font-weight:700; padding:10px 12px; border:1px solid var(--line); border-left:3px solid var(--line);
+  background:#12151a; border-radius:0 10px 10px 0; margin:0 0 10px; overflow-wrap:break-word}
+.take:last-child{margin-bottom:0}
+.back{background:none; border:none; color:var(--gold); cursor:pointer; font-family:inherit; font-size:14px; font-weight:900; padding:0 0 10px}
+footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; line-height:1.6; font-weight:700}
+@media (max-width:560px){
+  .q{font-size:17px}
+  th,td{padding:7px 5px} table{font-size:13px} th{font-size:10.5px; letter-spacing:.5px}
+  .rankline{font-size:17px}
+  .pickbtns button{font-size:15px}
+  .stepper .mval{font-size:34px; min-width:64px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <img src="callit-banner.webp" alt="CALL IT" style="width:100%;border-radius:10px;display:block">
-  <p class="tag" style="margin-top:10px">Say it. Stake it. Sealed.</p>
+  <header class="top">
+    <div class="logo">CALL <span class="y">IT</span></div>
+    <div class="tagline">Say it. Stake it. <b>Sealed.</b></div>
+  </header>
+  <img class="banner" src="callit-banner.webp" alt="CALL IT">
 
   <div class="card" id="regCard" style="display:none">
     <div class="q" style="margin-bottom:8px">A @name and an email are required to play.</div>
     <p class="note" style="margin-top:0">Your @name is your public name on the board and the standings. Your email stays with the desk. You start with 100 Word. Already playing? A taken @name cannot be registered again: use RESTORE MY PAGE below with a recovery token from the desk.</p>
     <input type="text" id="regName" placeholder="@name (letters, numbers, underscores)">
     <input type="email" id="regEmail" placeholder="Email">
-    <button class="seal" id="btnReg">ENTER THE BOARD</button>
-    <div class="err" id="regErr"></div>
+    <button class="btn gold" id="btnReg">ENTER THE BOARD</button>
+    <div class="err" id="regErr" style="text-align:left"></div>
     <div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:12px">
       <p class="note" style="margin-top:0">Lost your device or cleared your browser? Only the desk can restore an account, and only the desk can hand out access. Ask the desk for a recovery token, then enter it here. Nobody can get into your account with just your @name and email.</p>
       <input type="text" id="recName" placeholder="@name">
       <input type="text" id="recToken" placeholder="Recovery token from the desk">
-      <button class="seal" id="btnRec">RESTORE MY PAGE</button>
-      <div class="err" id="recErr"></div>
+      <button class="btn gold" id="btnRec">RESTORE MY PAGE</button>
+      <div class="err" id="recErr" style="text-align:left"></div>
     </div>
   </div>
 
-  <div class="card cred" id="credCard" style="display:none">
-    <div><div class="lab" id="credName">@player</div><div class="big" id="credBal">100</div></div>
-    <div><div class="lab">Record</div><div id="credRec" style="font-size:19px">0-0</div></div>
-    <div><div class="lab">Rank</div><div id="credRank" style="font-size:19px">Starter</div></div>
-    <div><div class="lab">Streak</div><div id="credStreak" style="font-size:19px">0</div></div>
+  <div class="card" id="credCard" style="display:none">
+    <div class="rankline">🏆 SCORE CARD · <b id="credName">@player</b></div>
+    <div class="statgrid">
+      <div class="statbox"><div class="v" id="credBal">100</div><div class="lab">Word</div></div>
+      <div class="statbox"><div class="v grn" id="credRank">Starter</div><div class="lab">Rank</div></div>
+      <div class="statbox"><div class="v" id="credRec">0-0</div><div class="lab">W-L</div></div>
+      <div class="statbox"><div class="v" id="credWinPct">0.0%</div><div class="lab">Win %</div></div>
+      <div class="statbox"><div class="v" id="credStreak">0</div><div class="lab">Streak 🔥</div></div>
+      <div class="statbox"><div class="v" id="credBest">0</div><div class="lab">Best Streak</div></div>
+      <div class="statbox"><div class="v" id="credDuels">0-0</div><div class="lab">Duels W-L</div></div>
+    </div>
   </div>
 
   <div class="card" id="quickCard">
-    <div class="qhead"><span>Quick Word</span><span>15 minutes &middot; 5 questions</span></div>
+    <div class="qhead"><span>⚡ Quick Word</span><span>15 minutes &middot; 5 questions</span></div>
     <div id="quickBody"><span class="note">Loading the round...</span></div>
   </div>
 
   <p class="note" id="deskLink" style="display:none;text-align:center"><a href="call-it-admin.html" style="color:var(--gold)">You run this board. Open the desk.</a></p>
-  <div class="tabs">
-    <button class="tab on" id="tabBoard">The Board</button>
-    <button class="tab" id="tabMine">The Cast</button>
-    <button class="tab" id="tabStand">Standings</button>
-    <button class="tab" id="tabPage">My Page</button>
-  </div>
+
+  <nav class="cats" id="catNav"></nav>
+  <nav class="views">
+    <button id="tabBoard" class="on">THE BOARD</button>
+    <button id="tabMine">THE CAST</button>
+    <button id="tabStand">STANDINGS</button>
+    <button id="tabPage">MY PAGE</button>
+  </nav>
 
   <div id="viewBoard"><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div>
   <div id="viewMine" style="display:none"><div class="card" id="castFeed"><span class="note">Loading the cast...</span></div></div>
   <div id="viewStand" style="display:none"><div class="card" id="standings"><span class="note">Loading standings...</span></div></div>
-  <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="duelCard" style="display:none"><div class="qhead"><span>Call-Out Duels</span><span>Winner takes the pot</span></div><div id="myDuels"></div></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
+  <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="duelCard" style="display:none"><div class="qhead"><span>🥊 Call-Out Duels</span><span>Winner takes the pot</span></div><div id="myDuels"></div></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>🎯 My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
 
   <div class="card">
-    <p class="note"><b style="color:var(--gold)">How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; the pick lives on your page, where you can change the side or the stake any time before its deadline. At the deadline the pick seals for good. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
-    <p class="note"><b style="color:var(--gold)">The daily streak.</b> One featured question a day, pinned at the top of the board, same for everybody, settling that night. Stake Word on it like any take. Call it right and your streak grows. Call it wrong, or miss the day, and the streak resets to zero.</p>
-    <p class="note"><b style="color:var(--gold)">Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast.</p>
+    <p class="note"><b>How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; the pick lives on your page, where you can change the side or the stake any time before its deadline. At the deadline the pick seals for good. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
+    <p class="note" style="margin-top:10px"><b>The daily streak.</b> One featured question a day, pinned at the top of the board, same for everybody, settling that night. Stake Word on it like any take. Call it right and your streak grows. Call it wrong, or miss the day, and the streak resets to zero.</p>
+    <p class="note" style="margin-top:10px"><b>Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast.</p>
   </div>
+  <footer>CALL IT build C1 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -106,6 +184,30 @@ let token = localStorage.getItem("callit_token") || "";
 let myName = localStorage.getItem("callit_name") || "";
 let BOARD = null;
 const pick = {};
+const stakePick = {};
+const chgPick = {};
+const chgStake = {};
+const duelOpp = {};
+let catFilter = "ALL";
+
+/* Dog Park style category menu. CALL IT is mixed media; SPORTS is a guest. */
+const CATS = [
+  { key: "ALL", label: "ALL", icon: "🎯", color: "#f2c14e" },
+  { key: "TV", label: "TV", icon: "📺", color: "#57a8ff" },
+  { key: "Movies", label: "MOVIES", icon: "🎬", color: "#ff8a5c" },
+  { key: "Music", label: "MUSIC", icon: "🎵", color: "#c792ff" },
+  { key: "Money", label: "MONEY", icon: "💵", color: "#2fbf71" },
+  { key: "Weather", label: "WEATHER", icon: "🌧️", color: "#5cd6ff" },
+  { key: "Life", label: "LIFE", icon: "🏠", color: "#ffd166" },
+  { key: "World", label: "WORLD", icon: "🌎", color: "#7ee0c3" },
+  { key: "Sports", label: "SPORTS", icon: "🏟️", color: "#ff6b81" }
+];
+const SEG_COLORS = ["#f2c14e", "#2fbf71", "#57a8ff", "#ff8a5c", "#c792ff", "#5cd6ff"];
+function catOf(key) { return CATS.find(c => c.key === key) || { key: key, label: String(key || "").toUpperCase(), icon: "🎯", color: "#9aa6b5" }; }
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function winPct(w, l) { const n = (w || 0) + (l || 0); return n ? (100 * (w || 0) / n).toFixed(1) + "%" : "0.0%"; }
+function stakeOf(qid) { return stakePick[qid] === undefined ? 20 : stakePick[qid]; }
+function clampStake(v) { return Math.max(5, Math.min(50, Math.round(v / 5) * 5)); }
 
 async function api(params) {
   const u = BRAIN + "?" + new URLSearchParams(params).toString();
@@ -119,6 +221,7 @@ function show(view) {
   if (view === "viewBoard") $("tabBoard").classList.add("on");
   if (view === "viewMine") $("tabMine").classList.add("on");
   if (view === "viewStand") $("tabStand").classList.add("on");
+  if (view === "viewPlayer") $("tabPage").classList.add("on");
 }
 $("tabBoard").addEventListener("click", () => show("viewBoard"));
 $("tabMine").addEventListener("click", () => { show("viewMine"); loadCast(); });
@@ -133,20 +236,58 @@ async function loadBoard() {
   } catch (e) { $("boardMsg").textContent = "The board is unreachable right now."; }
 }
 function myTake(qid) { return BOARD && BOARD.mine ? BOARD.mine.find(t => t.qid === qid) : null; }
-
 function todayPT() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
+function isOpenQ(x) { return x.status === "open" && Date.now() < Date.parse(x.settleISO); }
+
+function renderCatNav() {
+  const qs = (BOARD && BOARD.questions) || [];
+  const open = qs.filter(x => isOpenQ(x) && !myTake(x.id));
+  $("catNav").innerHTML = CATS.map(c => {
+    const n = c.key === "ALL" ? open.length : open.filter(x => x.cat === c.key).length;
+    return '<button data-cat="' + c.key + '"' + (catFilter === c.key ? ' class="on"' : "") + '>' + c.icon + " " + c.label +
+      '<span class="cnt">' + n + "</span></button>";
+  }).join("") + '<button data-cat="MY PAGE"' + (catFilter === "MY PAGE" ? ' class="on"' : "") + ">🐾 MY PAGE</button>";
+  document.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.cat === "MY PAGE") {
+      catFilter = "MY PAGE"; renderCatNav();
+      if (myName) { loadPlayer(myName); $("tabPage").classList.add("on"); }
+      else { show("viewBoard"); window.scrollTo(0, 0); }
+      return;
+    }
+    catFilter = b.dataset.cat;
+    show("viewBoard");
+    render();
+  }));
+}
+
+function poolBar(x) {
+  const total = x.pool.reduce((a, b) => a + b, 0);
+  const segs = x.outs.map((o, i) => {
+    const pct = total ? (100 * x.pool[i] / total) : 0;
+    return '<span class="seg" style="width:' + pct.toFixed(1) + "%;background:" + SEG_COLORS[i % SEG_COLORS.length] + '"></span>';
+  }).join("");
+  const ends = x.outs.length === 2
+    ? '<span class="poolname">' + esc(x.outs[0]) + '</span><span>THE POOL</span><span class="poolname" style="text-align:right">' + esc(x.outs[1]) + "</span>"
+    : "<span>THE POOL</span><span>" + total + " Word</span>";
+  const lead = x.outs.map((o, i) => ({ o: o, v: x.pool[i], i: i })).sort((a, b) => b.v - a.v)[0];
+  const leadPct = total ? Math.round(100 * lead.v / total) : 0;
+  return '<div class="poolbar"><div class="poolhead">' + ends + '</div>' +
+    '<div class="splitbar">' + segs + "</div>" +
+    '<div class="poolfoot">THE POOL leans <span class="gold">' + esc(lead.o) + " " + leadPct + "%</span> &middot; " + total + " Word in</div></div>";
+}
+
 function duelLine(d) {
   const pot = d.stake * 2;
   let st = "";
-  if (d.status === "pending") st = "Waiting on " + d.opponent + " to answer. " + d.stake + " Word held.";
+  if (d.status === "pending") st = "Waiting on " + esc(d.opponent) + " to answer. " + d.stake + " Word held.";
   else if (d.status === "accepted") st = "On. " + pot + " Word pot, winner takes it all.";
-  else if (d.status === "declined") st = d.opponent + " declined. Stake returned.";
-  else if (d.status === "withdrawn") st = d.challenger + " withdrew the call-out. Stake returned.";
+  else if (d.status === "declined") st = esc(d.opponent) + " declined. Stake returned.";
+  else if (d.status === "withdrawn") st = esc(d.challenger) + " withdrew the call-out. Stake returned.";
   else if (d.status === "expired") st = "Expired unanswered. Stake returned.";
-  else if (d.status === "settled") st = '<span class="won">' + d.winner + " took the " + pot + " Word pot.</span>";
-  return '<div class="take"><b>' + d.challenger + '</b> called out <b>' + d.opponent + '</b>: ' + d.stake + ' Word on <b>' + d.sideLabel + '</b> against <b>' + d.oppSideLabel + '</b>.<br><span class="note">' + d.q + '<br>' + st + '</span></div>';
+  else if (d.status === "settled") st = '<span class="won">' + esc(d.winner) + " took the " + pot + " Word pot.</span>";
+  return '<div class="take" style="border-left-color:var(--red)"><b>' + esc(d.challenger) + "</b> called out <b>" + esc(d.opponent) + "</b>: " + d.stake + " Word on <b>" + esc(d.sideLabel) + "</b> against <b>" + esc(d.oppSideLabel) + "</b>.<br><span class=\"note\">" + esc(d.q) + "<br>" + st + "</span></div>";
 }
 function renderMyDuels() {
   const duels = (BOARD && BOARD.duels) || [];
@@ -157,10 +298,10 @@ function renderMyDuels() {
   $("myDuels").innerHTML = duels.slice().reverse().map(d => {
     let btns = "";
     if (d.status === "pending" && d.opponent === myName)
-      btns = '<div class="row"><button class="seal" data-duel-accept="' + d.id + '">ANSWER IT: ' + d.stake + ' WORD ON ' + d.oppSideLabel.toUpperCase() + '</button>' +
-        '<button class="tab" style="flex:none" data-duel-decline="' + d.id + '">DECLINE</button></div><div class="err" id="duelerr-' + d.id + '"></div>';
+      btns = '<div class="callrow" style="justify-content:flex-start"><button class="btn gold small" data-duel-accept="' + d.id + '">ANSWER IT: ' + d.stake + " WORD ON " + esc(String(d.oppSideLabel).toUpperCase()) + "</button>" +
+        '<button class="btn ghost small" data-duel-decline="' + d.id + '">DECLINE</button></div><div class="err" id="duelerr-' + d.id + '"></div>';
     if (d.status === "pending" && d.challenger === myName)
-      btns = '<div class="row"><button class="tab" style="flex:none" data-duel-withdraw="' + d.id + '">WITHDRAW CALL-OUT</button></div><div class="err" id="duelerr-' + d.id + '"></div>';
+      btns = '<div class="callrow" style="justify-content:flex-start"><button class="btn ghost small" data-duel-withdraw="' + d.id + '">WITHDRAW CALL-OUT</button></div><div class="err" id="duelerr-' + d.id + '"></div>';
     return duelLine(d) + btns;
   }).join("");
   document.querySelectorAll("[data-duel-accept]").forEach(b => b.addEventListener("click", () => duelRespond(b.dataset.duelAccept, 1)));
@@ -191,94 +332,135 @@ async function duelCreate(qid) {
   if (side === undefined) { err.textContent = "Pick your side first, then call them out."; return; }
   const opp = $("duelopp-" + qid).value.trim();
   if (!opp) { err.textContent = "Name the player you are calling out."; return; }
-  const stake = Math.floor(+$("stake-" + qid).value);
   try {
-    const r = await api({ action: "duelCreate", token: token, opponent: opp, qid: qid, side: side, stake: stake });
+    const r = await api({ action: "duelCreate", token: token, opponent: opp, qid: qid, side: side, stake: stakeOf(qid) });
     if (!r.ok) { err.textContent = r.error || "The desk refused that call-out."; return; }
     await loadBoard();
   } catch (e) { err.textContent = "The board is unreachable right now."; }
 }
+
+function stepperHtml(qid, val, kind) {
+  return '<div class="stepper"><button data-step="' + kind + '" data-q="' + qid + '" data-d="-5"' + (val <= 5 ? " disabled" : "") + ' aria-label="Less Word">−</button>' +
+    '<div><div class="mval">' + val + '</div><div class="mlab">BY THIS MUCH WORD</div></div>' +
+    '<button data-step="' + kind + '" data-q="' + qid + '" data-d="5"' + (val >= 50 ? " disabled" : "") + ' aria-label="More Word">+</button></div>';
+}
+
 function questionCard(x, me, banner) {
   const total = x.pool.reduce((a, b) => a + b, 0);
   const mine = myTake(x.id);
   const settled = x.status === "settled";
   const closed = !settled && Date.now() >= Date.parse(x.settleISO);
+  const cat = catOf(x.cat);
   const outs = x.outs.map((o, i) => {
     const pct = total ? Math.round(100 * x.pool[i] / total) : 0;
-    return '<button class="out' + (pick[x.id] === i && !mine ? " on" : "") + '" data-q="' + x.id + '" data-i="' + i + '"' + (mine || settled || closed || !me ? " disabled" : "") + '>' +
-      o + '<small>' + pct + '% of the pool &middot; ' + x.pool[i] + ' Word</small></button>';
+    return '<button class="' + (pick[x.id] === i && !mine ? "on" : "") + '" data-q="' + x.id + '" data-i="' + i + '"' + (mine || settled || closed || !me ? " disabled" : "") + ">" +
+      esc(o) + " WINS<small>" + pct + "% of the pool &middot; " + x.pool[i] + " Word</small></button>";
   }).join("");
   let mineHtml = "";
   if (mine) {
     const st = mine.status === "open" ? "Sealed " + new Date(mine.ts).toLocaleString() :
-      mine.status === "won" ? '<span class="won">Won. Paid ' + mine.payout + ' Word.</span>' :
-      '<span class="lost">Lost. The pool kept your ' + mine.stake + '.</span>';
-    mineHtml = '<div class="mine">Your take: <b>' + x.outs[mine.side] + '</b>, ' + mine.stake + ' Word. ' + st + '</div>';
+      mine.status === "won" ? '<span class="won">Won. Paid ' + mine.payout + " Word.</span>" :
+      '<span class="lost">Lost. The pool kept your ' + mine.stake + ".</span>";
+    let proj = "";
+    if (mine.status === "open" && x.pool[mine.side]) {
+      const pay = Math.floor(mine.stake * total / x.pool[mine.side]);
+      proj = '<br><span class="note">If <b>' + esc(x.outs[mine.side]) + '</b> wins as the pools stand: <b style="color:var(--gold)">you get ' + pay + " Word</b>. It moves as others stake.</span>";
+    }
+    mineHtml = '<div class="mine"><span class="in">YOUR TAKE IS IN</span><br><b>' + esc(x.outs[mine.side]) + "</b>, " + mine.stake + " Word. " + st + proj + "</div>";
   }
   let action = "";
   if (!mine && !settled && !closed && me) {
-    action = '<div class="row"><label>Stake <input type="number" id="stake-' + x.id + '" value="20" min="5" max="50"></label>' +
-      '<button class="seal" data-seal="' + x.id + '">SEAL MY TAKE</button></div>';
+    const stake = stakeOf(x.id);
+    let read = '<div class="pickread">Tap a side, step your Word, make the call.</div>';
+    if (pick[x.id] !== undefined) {
+      const side = pick[x.id];
+      const pay = Math.floor(stake * (total + stake) / (x.pool[side] + stake));
+      read = '<div class="pickread">Your call: <b>' + esc(x.outs[side]) + "</b> for " + stake + ' Word &middot; stands to get <span class="gold">' + pay + " Word</span></div>";
+    }
+    action = '<div class="pickbox"><div class="pickbtns">' + outs + "</div>" +
+      stepperHtml(x.id, stake, "stake") + read +
+      '<div class="callrow"><button class="btn" data-seal="' + x.id + '">MAKE THE CALL</button></div>';
     if (x.outs.length === 2)
-      action += '<div class="row"><input type="text" id="duelopp-' + x.id + '" placeholder="Call out a player, @name" style="flex:1;min-width:160px;width:auto;margin:0">' +
-        '<button class="seal" data-duel="' + x.id + '">CALL OUT</button></div>' +
-        '<span class="note">A duel uses your picked side and stake. They must take the other side for the same Word, or decline in public.</span>';
-    action += '<div class="err" id="err-' + x.id + '"></div>';
+      action += '<div class="duelrow"><input type="text" id="duelopp-' + x.id + '" placeholder="Call out a player, @name" value="' + esc(duelOpp[x.id] || "") + '">' +
+        '<button class="btn gold" data-duel="' + x.id + '">🥊 CALL OUT</button></div>' +
+        '<p class="note" style="text-align:center;margin-top:8px">A duel uses your picked side and stake. They must take the other side for the same Word, or decline in public.</p>';
+    action += '<div class="err" id="err-' + x.id + '"></div></div>';
+  } else {
+    action = '<div class="pickbox"><div class="pickbtns">' + outs + "</div></div>";
   }
   let status = "";
-  if (settled) status = '<div class="mine">Settled: <b>' + x.outs[x.outcome] + '</b>.</div>';
+  if (settled) status = '<div class="mine">Settled: <b>' + esc(x.outs[x.outcome]) + "</b>.</div>";
   else if (closed) status = '<div class="mine">Closed. The desk settles this from the source.</div>';
-  const head = banner ? '<span style="color:var(--gold)">' + banner + '</span>' : '<span>' + x.cat + '</span>';
-  const style = banner ? ' style="border-color:var(--gold)"' : '';
-  const streakNote = banner ? '<p class="note" style="margin:0 0 10px">One question for everybody, settling tonight. Right keeps your streak alive. Wrong, or no pick, resets it to zero.</p>' : '';
-  return '<div class="card"' + style + '><div class="qhead">' + head + '<span>Settles: ' + x.settleLabel + '</span></div>' +
-    '<div class="q">' + x.q + '</div>' + streakNote +
-    '<p class="src">Decide with: <a href="' + x.sourceURL + '" target="_blank" rel="noopener">' + x.sourceLabel + '</a></p>' +
-    '<div class="outs">' + outs + '</div>' + action + mineHtml + status + '</div>';
+  const head = banner
+    ? '<span style="color:var(--gold)">🔥 ' + esc(banner) + "</span>"
+    : '<span class="catpill" style="background:' + cat.color + '">' + cat.icon + " " + cat.label + "</span>";
+  const streakNote = banner ? '<p class="note" style="margin:0 0 10px">One question for everybody, settling tonight. Right keeps your streak alive. Wrong, or no pick, resets it to zero.</p>' : "";
+  return '<div class="card' + (banner ? " streakcard" : "") + '"><div class="qhead">' + head + "<span>Settles: " + esc(x.settleLabel) + "</span></div>" +
+    '<div class="q">' + esc(x.q) + "</div>" + streakNote +
+    '<p class="src">Decide with: <a href="' + esc(x.sourceURL) + '" target="_blank" rel="noopener">' + esc(x.sourceLabel) + "</a></p>" +
+    poolBar(x) + action + mineHtml + status + "</div>";
 }
+
 function render() {
   const me = BOARD.me;
   if (me) {
     myName = me.name;
     $("regCard").style.display = "none";
-    $("credCard").style.display = "flex";
+    $("credCard").style.display = "block";
     $("credName").textContent = me.name;
     $("credBal").textContent = me.cred;
     $("credRec").textContent = me.w + "-" + me.l;
+    $("credWinPct").textContent = winPct(me.w, me.l);
     $("credRank").textContent = me.rank;
-    $("credStreak").textContent = (me.streak || 0) + (me.bestStreak ? " (best " + me.bestStreak + ")" : "");
+    $("credStreak").textContent = (me.streak || 0) + ((me.streak || 0) > 0 ? " 🔥" : "");
+    $("credBest").textContent = me.bestStreak || 0;
+    const duels = (BOARD.duels || []).filter(d => d.status === "settled");
+    const dw = duels.filter(d => d.winner === me.name).length;
+    $("credDuels").textContent = dw + "-" + (duels.length - dw);
   } else {
     $("regCard").style.display = "block";
     $("credCard").style.display = "none";
   }
   $("deskLink").style.display = (me && me.name === "@DogPark") ? "block" : "none";
+  renderCatNav();
   const qs = BOARD.questions || [];
   if (!qs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
   const today = todayPT();
-  const streakQs = qs.filter(x => x.streakDay && x.status === "open" && Date.now() < Date.parse(x.settleISO))
+  const streakQs = qs.filter(x => x.streakDay && isOpenQ(x))
     .sort((a, b) => a.streakDay.localeCompare(b.streakDay));
   const streakQ = streakQs.find(x => x.streakDay === today) || streakQs.find(x => x.streakDay > today) || null;
-  const openQs = qs.filter(x => x.status === "open" && Date.now() < Date.parse(x.settleISO) && !myTake(x.id) && (!streakQ || x.id !== streakQ.id))
+  const showStreak = streakQ && (catFilter === "ALL" || catFilter === streakQ.cat);
+  const openQs = qs.filter(x => isOpenQ(x) && !myTake(x.id) && (!streakQ || x.id !== streakQ.id))
+    .filter(x => catFilter === "ALL" || catFilter === "MY PAGE" || x.cat === catFilter)
     .sort((a, b) => Date.parse(a.settleISO) - Date.parse(b.settleISO));
   const boardQs = openQs.slice(0, 6);
   let boardHtml = "";
-  if (streakQ) boardHtml += questionCard(streakQ, me, streakQ.streakDay === today ? "Today's streak question" : "Next streak question, " + streakQ.streakDay);
-  if (!boardQs.length && !streakQ) boardHtml = '<div class="card"><span class="note">You have picked every open question on the board. Your picks live on your page, where you can change them until each deadline. New questions land continually; check back.</span></div>';
-  else boardHtml += boardQs.map(x => questionCard(x, me, "")).join("");
+  if (showStreak) boardHtml += questionCard(streakQ, me, streakQ.streakDay === today ? "Today's streak question" : "Next streak question, " + streakQ.streakDay);
+  if (!boardQs.length && !showStreak) {
+    boardHtml = '<div class="card"><span class="note">' + (catFilter === "ALL"
+      ? "You have picked every open question on the board. Your picks live on your page, where you can change them until each deadline. New questions land continually; check back."
+      : "No open " + catOf(catFilter).label + " questions you have not picked. Try ALL, new questions land continually.") + "</span></div>";
+  } else {
+    boardHtml += boardQs.map(x => questionCard(x, me, "")).join("");
+  }
   $("viewBoard").innerHTML = boardHtml;
   renderMyDuels();
   const mineList = (BOARD.mine || []).slice().reverse();
   $("myTakes").innerHTML = mineList.length ? mineList.map(t => {
     const x = qs.find(q => q.id === t.qid) || { q: t.qid, outs: [], status: "settled", settleISO: "2000-01-01T00:00:00Z", settleLabel: "" };
-    const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + '</span>' : '<span class="lost">Lost ' + t.stake + '</span>';
+    const cat = catOf(x.cat);
+    const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + "</span>" : '<span class="lost">Lost ' + t.stake + "</span>";
     let chg = "";
     const canChange = t.status === "open" && x.status === "open" && Date.now() < Date.parse(x.settleISO) && me;
     if (canChange) {
       if (chgPick[t.qid] === undefined) chgPick[t.qid] = t.side;
-      chg = '<div class="outs" style="margin-top:8px">' + x.outs.map((o, i) => '<button class="out' + (chgPick[t.qid] === i ? " on" : "") + '" data-chgq="' + t.qid + '" data-chgi="' + i + '">' + o + '</button>').join("") + '</div>' +
-        '<div class="row"><label>Stake <input type="number" id="chgstake-' + t.qid + '" value="' + t.stake + '" min="5" max="50"></label>' +
-        '<button class="seal" data-change="' + t.qid + '">CHANGE MY PICK</button></div><div class="err" id="chgerr-' + t.qid + '"></div>' +
-        '<span class="note">Change it any time before the deadline (' + x.settleLabel + '). At the deadline it seals for good.</span>';
+      if (chgStake[t.qid] === undefined) chgStake[t.qid] = t.stake;
+      chg = '<div class="pickbox"><div class="pickbtns">' + x.outs.map((o, i) =>
+          '<button class="' + (chgPick[t.qid] === i ? "on" : "") + '" data-chgq="' + t.qid + '" data-chgi="' + i + '">' + esc(o) + " WINS</button>").join("") + "</div>" +
+        stepperHtml(t.qid, chgStake[t.qid], "chg") +
+        '<div class="callrow"><button class="btn gold" data-change="' + t.qid + '">CHANGE MY TAKE</button></div>' +
+        '<div class="err" id="chgerr-' + t.qid + '"></div>' +
+        '<p class="note" style="text-align:center">Change it any time before the deadline (' + esc(x.settleLabel) + "). At the deadline it seals for good.</p></div>";
     } else if (t.status === "open") {
       chg = '<br><span class="note">Deadline passed. This pick is sealed for good.</span>';
     }
@@ -287,36 +469,40 @@ function render() {
       const tot = x.pool.reduce((a, b) => a + b, 0);
       const pay = Math.floor(t.stake * tot / x.pool[t.side]);
       const net = pay - t.stake;
-      proj = '<br><span class="note">If <b>' + (x.outs[t.side] || "") + '</b> wins as the pools stand: <b style="color:var(--gold)">you get ' + pay + ' Word</b> (net ' + (net >= 0 ? "+" : "") + net + '). It moves as others stake.</span>';
+      proj = '<br><span class="note">If <b>' + esc(x.outs[t.side] || "") + '</b> wins as the pools stand: <b style="color:var(--gold)">you get ' + pay + " Word</b> (net " + (net >= 0 ? "+" : "") + net + "). It moves as others stake.</span>";
     }
-    return '<div class="take"><b>' + (x.outs[t.side] || "") + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + x.q + '<br>Last set ' + new Date(t.ts).toLocaleString() + '</span>' + proj + chg + '</div>';
+    return '<div class="take" style="border-left-color:' + cat.color + '"><span class="catpill" style="background:' + cat.color + '">' + cat.icon + " " + cat.label + "</span> " +
+      "<b>" + esc(x.outs[t.side] || "") + "</b> for " + t.stake + " Word &middot; " + st +
+      '<br><span class="note">' + esc(x.q) + "<br>Last set " + new Date(t.ts).toLocaleString() + "</span>" + proj + chg + "</div>";
   }).join("") : '<span class="note">No takes yet. Pick a side on the board and put Word on it.</span>';
-  document.querySelectorAll(".out[data-q]").forEach(b => b.addEventListener("click", () => { pick[b.dataset.q] = +b.dataset.i; render(); }));
+  document.querySelectorAll(".pickbtns button[data-q]").forEach(b => b.addEventListener("click", () => { pick[b.dataset.q] = +b.dataset.i; render(); }));
   document.querySelectorAll("[data-seal]").forEach(b => b.addEventListener("click", () => seal(b.dataset.seal)));
   document.querySelectorAll("[data-duel]").forEach(b => b.addEventListener("click", () => duelCreate(b.dataset.duel)));
+  document.querySelectorAll("[id^='duelopp-']").forEach(inp => inp.addEventListener("input", () => { duelOpp[inp.id.slice(8)] = inp.value; }));
   document.querySelectorAll("[data-chgq]").forEach(b => b.addEventListener("click", () => { chgPick[b.dataset.chgq] = +b.dataset.chgi; render(); }));
   document.querySelectorAll("[data-change]").forEach(b => b.addEventListener("click", () => changePick(b.dataset.change)));
+  document.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => {
+    const qid = b.dataset.q, d = +b.dataset.d;
+    if (b.dataset.step === "chg") chgStake[qid] = clampStake((chgStake[qid] === undefined ? 20 : chgStake[qid]) + d);
+    else stakePick[qid] = clampStake(stakeOf(qid) + d);
+    render();
+  }));
 }
-const chgPick = {};
 async function changePick(qid) {
   const err = $("chgerr-" + qid);
-  const side = chgPick[qid];
-  const stake = Math.floor(+$("chgstake-" + qid).value);
   try {
-    const r = await api({ action: "changeTake", token: token, qid: qid, side: side, stake: stake });
+    const r = await api({ action: "changeTake", token: token, qid: qid, side: chgPick[qid], stake: clampStake(chgStake[qid] === undefined ? 20 : chgStake[qid]) });
     if (!r.ok) { err.textContent = r.error || "The desk refused that change."; return; }
     await loadBoard();
     if (myName) await loadPlayer(myName);
   } catch (e) { err.textContent = "The board is unreachable right now."; }
 }
-
 async function seal(qid) {
   const err = $("err-" + qid);
   const side = pick[qid];
   if (side === undefined) { err.textContent = "Pick a side first."; return; }
-  const stake = Math.floor(+$("stake-" + qid).value);
   try {
-    const r = await api({ action: "take", token: token, qid: qid, side: side, stake: stake });
+    const r = await api({ action: "take", token: token, qid: qid, side: side, stake: stakeOf(qid) });
     if (!r.ok) { err.textContent = r.error || "The desk refused that take."; return; }
     await loadBoard();
   } catch (e) { err.textContent = "The board is unreachable right now."; }
@@ -326,21 +512,24 @@ async function loadCast() {
   try {
     if (!BOARD) await loadBoard();
     const r = await api({ action: "feed" });
-    if (!r.ok || !r.feed || !r.feed.length) { $("castFeed").innerHTML = '<div class="qhead"><span>The Cast</span><span>Latest stakes</span></div><span class="note">No stakes cast yet. The first one lands here.</span>'; return; }
+    if (!r.ok || !r.feed || !r.feed.length) { $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes</span></div><span class="note">No stakes cast yet. The first one lands here.</span>'; return; }
     const qs = (BOARD && BOARD.questions) || [];
-    $("castFeed").innerHTML = '<div class="qhead"><span>The Cast</span><span>Latest stakes and duels</span></div>' + r.feed.map(f => {
+    $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes and duels</span></div>' + r.feed.map(f => {
       if (f.type === "duel") return duelLine(f);
       const x = qs.find(q => q.id === f.qid);
+      const cat = catOf(x ? x.cat : "");
       const sideLabel = x && x.outs ? (x.outs[f.side] || "") : "";
       const qtext = x ? x.q : f.qid;
-      const st = f.status === "open" ? "Open" : f.status === "won" ? '<span class="won">Won +' + (f.payout - f.stake) + '</span>' : '<span class="lost">Lost ' + f.stake + '</span>';
+      const st = f.status === "open" ? "Open" : f.status === "won" ? '<span class="won">Won +' + (f.payout - f.stake) + "</span>" : '<span class="lost">Lost ' + f.stake + "</span>";
       let proj = "";
       if (f.status === "open" && x && x.pool) {
         const tot = x.pool.reduce((a, b) => a + b, 0);
         const pay = Math.floor(f.stake * tot / x.pool[f.side]);
-        proj = ' &middot; stands to get <b style="color:var(--gold)">' + pay + ' Word</b>';
+        proj = ' &middot; stands to get <b style="color:var(--gold)">' + pay + " Word</b>";
       }
-      return '<div class="take"><b>' + f.name + '</b> put ' + f.stake + ' Word on <b>' + sideLabel + '</b> &middot; ' + st + proj + '<br><span class="note">' + qtext + '<br>' + new Date(f.ts).toLocaleString() + '</span></div>';
+      return '<div class="take" style="border-left-color:' + cat.color + '"><span class="catpill" style="background:' + cat.color + '">' + cat.icon + " " + cat.label + "</span> " +
+        "<b>" + esc(f.name) + "</b> put " + f.stake + " Word on <b>" + esc(sideLabel) + "</b> &middot; " + st + proj +
+        '<br><span class="note">' + esc(qtext) + "<br>" + new Date(f.ts).toLocaleString() + "</span></div>";
     }).join("");
   } catch (e) { $("castFeed").innerHTML = '<span class="note">The cast is unreachable right now.</span>'; }
 }
@@ -351,11 +540,17 @@ async function loadStandings() {
     if (!r.ok || !r.standings.length) { $("standings").innerHTML = '<span class="note">No players yet. Be the first name on the board.</span>'; return; }
     const streaks = r.standings.filter(s => (s.streak || 0) > 0).sort((a, b) => b.streak - a.streak).slice(0, 5);
     $("standings").innerHTML =
-      (streaks.length ? '<div class="qhead"><span>Longest live streaks</span><span>Daily streak board</span></div>' +
-        streaks.map(s => '<div class="srow" data-player="' + s.name + '"><span><b>' + s.name + '</b></span><span style="color:var(--gold)">' + s.streak + ' straight</span></div>').join("") +
-        '<div class="qhead" style="margin-top:14px"><span>Standings</span><span>By Word</span></div>' : '') +
+      (streaks.length ? '<div class="qhead"><span>🔥 Longest live streaks</span><span>Daily streak board</span></div>' +
+        '<div class="tblwrap"><table><tr><th>Player</th><th>Streak</th><th>Best</th></tr>' +
+        streaks.map(s => '<tr data-player="' + esc(s.name) + '"><td><b>' + esc(s.name) + '</b></td><td style="color:var(--gold);font-weight:900">' + s.streak + " straight 🔥</td><td>" + (s.bestStreak || 0) + "</td></tr>").join("") +
+        "</table></div>" : "") +
+      '<h2 class="sec">🏆 STANDINGS</h2><div class="tblwrap"><table>' +
+      "<tr><th># Player</th><th>Word</th><th>W-L</th><th>Win %</th><th>Streak</th></tr>" +
       r.standings.map((s, i) =>
-      '<div class="srow" data-player="' + s.name + '"><span>' + (i + 1) + '. <b>' + s.name + '</b> &middot; ' + s.rank + ((s.streak || 0) > 0 ? ' &middot; streak ' + s.streak : '') + '</span><span>' + s.cred + ' Word &middot; ' + s.w + '-' + s.l + '</span></div>').join("");
+        '<tr data-player="' + esc(s.name) + '"' + (s.name === myName ? ' class="me"' : "") + "><td>" + (i + 1) + ". <b>" + esc(s.name) + "</b> &middot; " + esc(s.rank) + "</td>" +
+        "<td><b>" + s.cred + "</b></td><td>" + s.w + "-" + s.l + "</td><td>" + winPct(s.w, s.l) + "</td>" +
+        "<td>" + ((s.streak || 0) > 0 ? s.streak + " 🔥" : "0") + "</td></tr>").join("") +
+      "</table></div>";
     document.querySelectorAll("[data-player]").forEach(el => el.addEventListener("click", () => loadPlayer(el.dataset.player)));
   } catch (e) { $("standings").innerHTML = '<span class="note">Standings are unreachable right now.</span>'; }
 }
@@ -366,23 +561,38 @@ async function loadPlayer(name) {
     if (!r.ok) return;
     const p = r.player;
     $("myTakesCard").style.display = (p.name === myName && token) ? "block" : "none";
+    const duels = (r.duels || []).filter(d => d.status === "settled");
+    const dw = duels.filter(d => d.winner === p.name).length;
     $("playerCard").innerHTML = '<button class="back" id="btnBack">&larr; Back to standings</button>' +
-      '<div class="q" style="margin-bottom:4px">' + p.name + '</div>' +
-      '<p class="note" style="margin-top:0">' + p.rank + ' &middot; ' + p.cred + ' Word &middot; record ' + p.w + '-' + p.l + ' &middot; playing since ' + new Date(p.joined).toLocaleDateString() + ' &middot; streak ' + (p.streak || 0) + ' (best ' + (p.bestStreak || 0) + ')</p>' +
-      (p.quick && p.quick.played ? '<p class="note" style="margin-top:0">Quick Word: ' + p.quick.played + ' rounds &middot; ' + p.quick.correct + ' of ' + p.quick.possible + ' right &middot; ' + p.quick.earned + ' Word earned' + (p.quick.pending ? ' &middot; ' + p.quick.pending + ' in play' : '') + '</p>' : '') +
-      ((r.duels && r.duels.length) ? '<div class="qhead" style="margin-top:10px"><span>Call-out duels</span><span>Winner takes the pot</span></div>' + r.duels.slice().reverse().map(d => duelLine(d)).join("") : '') +
+      '<div class="rankline">🏆 SCORE CARD · <b>' + esc(p.name) + "</b></div>" +
+      '<p class="note" style="margin-top:4px">Playing since ' + new Date(p.joined).toLocaleDateString() + "</p>" +
+      '<div class="statgrid">' +
+      '<div class="statbox"><div class="v">' + p.cred + '</div><div class="lab">Word</div></div>' +
+      '<div class="statbox"><div class="v grn">' + esc(p.rank) + '</div><div class="lab">Rank</div></div>' +
+      '<div class="statbox"><div class="v">' + p.w + "-" + p.l + '</div><div class="lab">W-L</div></div>' +
+      '<div class="statbox"><div class="v">' + winPct(p.w, p.l) + '</div><div class="lab">Win %</div></div>' +
+      '<div class="statbox"><div class="v">' + (p.streak || 0) + ((p.streak || 0) > 0 ? " 🔥" : "") + '</div><div class="lab">Streak</div></div>' +
+      '<div class="statbox"><div class="v">' + (p.bestStreak || 0) + '</div><div class="lab">Best Streak</div></div>' +
+      '<div class="statbox"><div class="v">' + dw + "-" + (duels.length - dw) + '</div><div class="lab">Duels W-L</div></div>' +
+      "</div>" +
+      (p.quick && p.quick.played ? '<p class="note" style="margin-top:10px">Quick Word: ' + p.quick.played + " rounds &middot; " + p.quick.correct + " of " + p.quick.possible + " right &middot; " + p.quick.earned + " Word earned" + (p.quick.pending ? " &middot; " + p.quick.pending + " in play" : "") + "</p>" : "") +
+      ((r.duels && r.duels.length) ? '<div class="qhead" style="margin-top:14px"><span>🥊 Call-out duels</span><span>Winner takes the pot</span></div>' + r.duels.slice().reverse().map(d => duelLine(d)).join("") : "") +
+      '<h2 class="sec">🎯 TAKES</h2>' +
       (r.takes.length ? r.takes.slice().reverse().map(t => {
-        const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + '</span>' : '<span class="lost">Lost ' + t.stake + '</span>';
+        const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + "</span>" : '<span class="lost">Lost ' + t.stake + "</span>";
         let proj = "";
         const bq = (BOARD && BOARD.questions) ? BOARD.questions.find(q => q.id === t.qid) : null;
+        const cat = catOf(bq ? bq.cat : "");
         if (t.status === "open" && bq && bq.pool) {
           const tot = bq.pool.reduce((a, b) => a + b, 0);
           const pay = Math.floor(t.stake * tot / bq.pool[t.side]);
-          proj = '<br><span class="note">As the pools stand, a win pays <b style="color:var(--gold)">' + pay + ' Word</b>.</span>';
+          proj = '<br><span class="note">As the pools stand, a win pays <b style="color:var(--gold)">' + pay + " Word</b>.</span>";
         }
-        return '<div class="take"><b>' + t.sideLabel + '</b> for ' + t.stake + ' Word &middot; ' + st + '<br><span class="note">' + t.q + '</span>' + proj + '</div>';
+        return '<div class="take" style="border-left-color:' + cat.color + '"><span class="catpill" style="background:' + cat.color + '">' + cat.icon + " " + cat.label + "</span> " +
+          "<b>" + esc(t.sideLabel) + "</b> for " + t.stake + " Word &middot; " + st + '<br><span class="note">' + esc(t.q) + "</span>" + proj + "</div>";
       }).join("") : '<span class="note">No takes yet.</span>');
     show("viewPlayer");
+    if (p.name === myName) $("tabPage").classList.add("on");
     $("btnBack").addEventListener("click", () => { show("viewStand"); loadStandings(); });
   } catch (e) {}
 }
@@ -402,6 +612,30 @@ $("btnReg").addEventListener("click", async () => {
   } catch (e) { $("regErr").textContent = "The board is unreachable right now."; }
 });
 
+$("btnRec").addEventListener("click", async () => {
+  const name = $("recName").value.trim();
+  const rec = $("recToken").value.trim();
+  $("recErr").textContent = "";
+  if (!name || !rec) { $("recErr").textContent = "Enter your @name and the recovery token from the desk."; return; }
+  const oldToken = token, oldName = myName;
+  token = rec; myName = name;
+  try {
+    await loadBoard();
+    if (!BOARD || !BOARD.me || BOARD.me.name !== name) {
+      token = oldToken; myName = oldName;
+      $("recErr").textContent = "That token does not open that @name. Check both and try again, or ask the desk.";
+      await loadBoard();
+      return;
+    }
+    localStorage.setItem("callit_token", token);
+    localStorage.setItem("callit_name", myName);
+    quickRender();
+  } catch (e) {
+    token = oldToken; myName = oldName;
+    $("recErr").textContent = "The board is unreachable right now.";
+  }
+});
+
 /* ---- Quick Word: continuous 15-minute rounds on future questions.
    The Brain keeps the clock, holds the answers until settle, and pays Word. ---- */
 let QUICK = null;
@@ -410,24 +644,24 @@ let qTimer = null;
 function quickStatsLine() {
   const q = BOARD && BOARD.me && BOARD.me.quick;
   if (!q || !q.played) return "";
-  return '<p class="note" style="margin:8px 0 0">Your Quick Word record: ' + q.played + ' rounds &middot; ' + q.correct + ' of ' + q.possible + ' right &middot; ' + q.earned + ' Word earned' + (q.pending ? ' &middot; ' + q.pending + ' in play' : '') + '</p>';
+  return '<p class="note" style="margin:8px 0 0">Your Quick Word record: ' + q.played + " rounds &middot; " + q.correct + " of " + q.possible + " right &middot; " + q.earned + " Word earned" + (q.pending ? " &middot; " + q.pending + " in play" : "") + "</p>";
 }
 function quickRender() {
   const el = $("quickBody");
   if (!token) { el.innerHTML = '<span class="note">Register above to play. Five future questions, fifteen minutes to answer, and the Brain pays Word when each round settles. It is how a player at zero keeps going.</span>'; return; }
-  if (!QUICK) { el.innerHTML = '<button class="seal" id="btnQuickStart">START A ROUND</button><div class="err" id="quickErr"></div>' + quickStatsLine(); $("btnQuickStart").addEventListener("click", quickStart); return; }
+  if (!QUICK) { el.innerHTML = '<button class="btn gold" id="btnQuickStart">START A ROUND</button><div class="err" id="quickErr"></div>' + quickStatsLine(); $("btnQuickStart").addEventListener("click", quickStart); return; }
   if (QUICK.in) {
-    el.innerHTML = '<span class="note">Your answers are in. ' + QUICK.settleLabel + '. The Brain grades from the source and pays Word then.</span><br><br><button class="seal" id="btnQuickNext">START THE NEXT ROUND</button><div class="err" id="quickErr"></div>' + quickStatsLine();
+    el.innerHTML = '<span class="note">Your answers are in. ' + esc(QUICK.settleLabel) + '. The Brain grades from the source and pays Word then.</span><br><button class="btn gold" id="btnQuickNext">START THE NEXT ROUND</button><div class="err" id="quickErr"></div>' + quickStatsLine();
     $("btnQuickNext").addEventListener("click", () => { QUICK = null; quickStart(); });
     return;
   }
   const left = Math.max(0, Math.floor((Date.parse(QUICK.started) + 15 * 60 * 1000 - Date.now()) / 1000));
   const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, "0");
-  el.innerHTML = '<p class="note" style="margin-top:0">On the clock: <b style="color:var(--gold)">' + mm + ':' + ss + '</b>. ' + QUICK.settleLabel + '. Each right answer pays 4 Word when the round settles; a perfect round pays 25.</p>' +
-    QUICK.questions.map((q, qi) => '<div style="margin:0 0 12px"><div style="font-size:16px;margin-bottom:6px">' + (qi + 1) + '. ' + q.q + '</div>' +
-      '<div class="outs">' + q.outs.map((o, oi) => '<button class="out' + (qAnswers[qi] === oi ? ' on' : '') + '" data-qq="' + qi + '" data-oi="' + oi + '">' + o + '</button>').join("") + '</div>' +
-      '<p class="src" style="margin:6px 0 0">Settled from: <a href="' + q.sourceURL + '" target="_blank" rel="noopener">' + q.sourceLabel + '</a></p></div>').join("") +
-    '<button class="seal" id="btnQuickSend">SEAL MY ANSWERS</button><div class="err" id="quickErr"></div>';
+  el.innerHTML = '<p class="note" style="margin-top:0">On the clock: <b style="color:var(--gold)">' + mm + ":" + ss + "</b>. " + esc(QUICK.settleLabel) + ". Each right answer pays 4 Word when the round settles; a perfect round pays 25.</p>" +
+    QUICK.questions.map((q, qi) => '<div style="margin:0 0 12px"><div class="q" style="font-size:16px">' + (qi + 1) + ". " + esc(q.q) + "</div>" +
+      '<div class="pickbtns">' + q.outs.map((o, oi) => '<button class="' + (qAnswers[qi] === oi ? "on" : "") + '" data-qq="' + qi + '" data-oi="' + oi + '">' + esc(o) + "</button>").join("") + "</div>" +
+      '<p class="src" style="margin:6px 0 0">Settled from: <a href="' + esc(q.sourceURL) + '" target="_blank" rel="noopener">' + esc(q.sourceLabel) + "</a></p></div>").join("") +
+    '<button class="btn" id="btnQuickSend">SEAL MY ANSWERS</button><div class="err" id="quickErr"></div>';
   document.querySelectorAll("[data-qq]").forEach(b => b.addEventListener("click", () => { qAnswers[+b.dataset.qq] = +b.dataset.oi; quickRender(); }));
   $("btnQuickSend").addEventListener("click", quickSubmit);
 }
