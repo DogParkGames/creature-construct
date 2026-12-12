@@ -59,11 +59,22 @@
   </div>
 
   <div class="card">
-    <h2>Quick Word rounds</h2>
-    <p class="note">Rounds settle from the source, like questions. Enter the winning outcome number for each question, in order, counting from 0, separated by commas (example: 0,1,0,1,0). Settling grades every sealed attempt and pays Word on the spot.</p>
-    <button class="gold" id="btnRounds">LOAD ROUNDS</button>
-    <div id="roundList" style="margin-top:10px"></div>
-    <div class="msg" id="roundMsg"></div>
+    <h2>Quick Calls daily set</h2>
+    <p class="note">Ten rapid either/or calls with known answers, a new set every day (Pacific date). The answer key stays in the Brain and is never sent to the game page. One scored run per player per day; replay is unscored. Seeding a date that already has a set replaces that set.</p>
+    <input id="qcDate" placeholder="Date YYYY-MM-DD">
+    <div id="qcRows"></div>
+    <button class="gold" id="btnQcSeed">SEED QUICK CALLS SET</button>
+    <button id="btnQcList">LOAD SEEDED SETS</button>
+    <div id="qcList" style="margin-top:10px"></div>
+    <div class="msg" id="qcMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Points readout</h2>
+    <p class="note">Season points sort the standings. Week points reset every Monday. Points are never spent.</p>
+    <button class="gold" id="btnPoints">LOAD POINTS</button>
+    <div id="pointsList" style="margin-top:10px"></div>
+    <div class="msg" id="pointsMsg"></div>
   </div>
 
   <div class="card">
@@ -143,30 +154,46 @@ async function doReset(wipeQ, el) {
   $(el).textContent = r.ok ? "Reset done." : (r.error || "Reset failed. Check the desk key.");
   if (r.ok) loadBoard();
 }
-async function loadRounds() {
-  if (!KEY) { $("roundMsg").textContent = "Save the desk key first."; return; }
-  const r = await api({ action: "listRounds", key: KEY });
-  if (!r.ok) { $("roundMsg").textContent = r.error || "Could not load rounds. Check the desk key."; return; }
-  $("roundList").innerHTML = r.rounds.length ? r.rounds.map(rd =>
-    '<div class="qrow"><b>' + rd.id + '</b> &middot; ' + rd.settleLabel + '<br><span class="note">' +
-    rd.questions.map((q, i) => (i + 1) + '. ' + q).join("<br>") + '<br>Attempts in: ' + rd.attempts + ' &middot; graded: ' + rd.graded + (rd.settled ? ' &middot; SETTLED' : '') + '</span>' +
-    (rd.settled ? '' : '<div class="row"><input id="rans-' + rd.id + '" placeholder="Winning outcomes, e.g. 0,1,0,1,0"><button class="gold" data-settle-round="' + rd.id + '">SETTLE ROUND</button><button class="danger" data-del-round="' + rd.id + '">DELETE</button></div>') +
-    '</div>').join("") : '<span class="note">No rounds posted.</span>';
-  document.querySelectorAll("[data-settle-round]").forEach(b => b.addEventListener("click", async () => {
-    const id = b.dataset.settleRound;
-    const rr = await api({ action: "settleRound", key: KEY, roundId: id, answers: $("rans-" + id).value.trim() });
-    $("roundMsg").textContent = rr.ok ? ("Round " + id + " settled. Graded " + rr.graded + " attempts and paid Word.") : (rr.error || "Settle failed.");
-    if (rr.ok) loadRounds();
-    loadQuestions();
-  }));
-  document.querySelectorAll("[data-del-round]").forEach(b => b.addEventListener("click", async () => {
-    const id = b.dataset.delRound;
-    await api({ action: "deleteRound", key: KEY, roundId: id });
-    $("roundMsg").textContent = "Round " + id + " deleted.";
-    loadRounds();
-  }));
+function qcRowsBuild() {
+  $("qcRows").innerHTML = Array.from({ length: 10 }, (_, i) =>
+    '<div class="q"><b>Call ' + (i + 1) + '</b>' +
+    '<input id="qcQ' + i + '" placeholder="Question (either/or, known answer)">' +
+    '<input id="qcA' + i + '" placeholder="Option A">' +
+    '<input id="qcB' + i + '" placeholder="Option B">' +
+    '<input id="qcCat' + i + '" placeholder="Category (TV, Movies, Music, Money, Weather, Life, World, Sports)">' +
+    '<label class="note">Correct side: <select id="qcAns' + i + '"><option value="0">Option A</option><option value="1">Option B</option></select></label></div>'
+  ).join("");
 }
-$("btnRounds").addEventListener("click", loadRounds);
+qcRowsBuild();
+$("qcDate").value = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+$("btnQcSeed").addEventListener("click", async () => {
+  if (!KEY) { $("qcMsg").textContent = "Save the desk key first."; return; }
+  const questions = [];
+  for (let i = 0; i < 10; i++) {
+    const q = $("qcQ" + i).value.trim(), a = $("qcA" + i).value.trim(), b = $("qcB" + i).value.trim();
+    if (!q || !a || !b) { $("qcMsg").textContent = "Call " + (i + 1) + " needs a question and both options."; return; }
+    questions.push({ q: q, outs: [a, b], answer: Number($("qcAns" + i).value), cat: $("qcCat" + i).value.trim() });
+  }
+  const r = await api({ action: "seedQuickCalls", key: KEY, date: $("qcDate").value.trim(), payload: JSON.stringify({ questions: questions }) });
+  $("qcMsg").textContent = r.ok ? ("Seeded Quick Calls for " + r.seeded + ", " + r.questions + " calls.") : (r.error || "Seed failed. Check the desk key.");
+  if (r.ok) loadQcSets();
+});
+async function loadQcSets() {
+  if (!KEY) { $("qcMsg").textContent = "Save the desk key first."; return; }
+  const r = await api({ action: "listQuickSets", key: KEY });
+  if (!r.ok) { $("qcMsg").textContent = r.error || "Could not load sets. Check the desk key."; return; }
+  $("qcList").innerHTML = r.sets.length ? r.sets.map(x =>
+    '<div class="q"><b>' + x.date + '</b> &middot; finished scored runs: ' + x.finishedRuns + "</div>").join("")
+    : '<span class="note">No Quick Calls sets seeded yet.</span>';
+}
+$("btnQcList").addEventListener("click", loadQcSets);
+$("btnPoints").addEventListener("click", async () => {
+  const r = await api({ action: "standings" });
+  if (!r.ok || !r.standings.length) { $("pointsMsg").textContent = "No players yet."; return; }
+  $("pointsList").innerHTML = r.standings.map((x, i) =>
+    '<div class="q">' + (i + 1) + ". <b>" + x.name + "</b> &middot; " + x.rank + " &middot; <b>" + (x.points || 0) +
+    " points</b> &middot; week " + (x.weekPoints || 0) + " &middot; " + x.cred + " Word &middot; " + x.w + "-" + x.l + "</div>").join("");
+});
 $("btnPaReset").addEventListener("click", async () => {
   if (!KEY) { $("paMsg").textContent = "Save the desk key first."; return; }
   const r = await api({ action: "resetToken", key: KEY, name: $("paName").value.trim() });

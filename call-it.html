@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CALL IT: Say it. Stake it. Sealed.</title>
-<meta name="description" content="CALL IT is the mixed-media prediction board from Dog Park. TV, movies, music, money, weather and more. Say it, stake Word on it, sealed. Daily streak, call-out duels, Quick Word.">
+<meta name="description" content="CALL IT is the mixed-media prediction board from Dog Park. TV, movies, music, money, weather and more. Say it, stake Word on it, sealed. Daily streak, call-out duels, Quick Calls, points.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -102,6 +102,16 @@ tr.me td{background:rgba(242,193,78,.08)}
 .take:last-child{margin-bottom:0}
 .back{background:none; border:none; color:var(--gold); cursor:pointer; font-family:inherit; font-size:14px; font-weight:900; padding:0 0 10px}
 footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; line-height:1.6; font-weight:700}
+.qcprog{display:flex; gap:5px; margin:10px 0 12px}
+.qcprog span{flex:1; height:8px; border-radius:4px; background:#12151a; border:1px solid var(--line)}
+.qcprog span.right{background:var(--green); border-color:var(--green)}
+.qcprog span.wrong{background:var(--red); border-color:var(--red)}
+.qcprog span.now{border-color:var(--gold)}
+.pickbtns button.qcright{border-color:var(--green); background:rgba(47,191,113,.22); color:#fff}
+.pickbtns button.qcwrong{border-color:var(--red); background:rgba(255,82,82,.18); color:#fff}
+.qcverdict{text-align:center; font-family:Oswald,sans-serif; font-size:20px; letter-spacing:1px; margin:12px 0 4px}
+.qcverdict .won{color:var(--green)} .qcverdict .lost{color:var(--red)}
+.statbox.big .v{font-size:34px}
 @media (max-width:560px){
   .q{font-size:17px}
   th,td{padding:7px 5px} table{font-size:13px} th{font-size:10.5px; letter-spacing:.5px}
@@ -138,6 +148,8 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
   <div class="card" id="credCard" style="display:none">
     <div class="rankline">🏆 SCORE CARD · <b id="credName">@player</b></div>
     <div class="statgrid">
+      <div class="statbox big"><div class="v" id="credPoints">0</div><div class="lab">Points</div></div>
+      <div class="statbox"><div class="v" id="credWeek">0</div><div class="lab">Week Points</div></div>
       <div class="statbox"><div class="v" id="credBal">100</div><div class="lab">Word</div></div>
       <div class="statbox"><div class="v grn" id="credRank">Starter</div><div class="lab">Rank</div></div>
       <div class="statbox"><div class="v" id="credRec">0-0</div><div class="lab">W-L</div></div>
@@ -149,8 +161,8 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
   </div>
 
   <div class="card" id="quickCard">
-    <div class="qhead"><span>⚡ Quick Word</span><span>15 minutes &middot; 5 questions</span></div>
-    <div id="quickBody"><span class="note">Loading the round...</span></div>
+    <div class="qhead"><span>⚡ Quick Calls</span><span>10 rapid calls &middot; instant result</span></div>
+    <div id="quickBody"><span class="note">Loading today's calls...</span></div>
   </div>
 
   <p class="note" id="deskLink" style="display:none;text-align:center"><a href="call-it-admin.html" style="color:var(--gold)">You run this board. Open the desk.</a></p>
@@ -171,9 +183,11 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
   <div class="card">
     <p class="note"><b>How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; the pick lives on your page, where you can change the side or the stake any time before its deadline. At the deadline the pick seals for good. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
     <p class="note" style="margin-top:10px"><b>The daily streak.</b> One featured question a day, pinned at the top of the board, same for everybody, settling that night. Stake Word on it like any take. Call it right and your streak grows. Call it wrong, or miss the day, and the streak resets to zero.</p>
+    <p class="note" style="margin-top:10px"><b>Points.</b> Word is your stake money. Points are your record: they never get spent, they only climb, and standings sort by points. A right take pays <b>100 points</b>, plus a longshot bonus up to 50 when you called the unpopular side. A streak day right pays <b>50 points</b>, plus 10 for every day the streak runs, up to 50 more. A duel win pays <b>75 points</b>. Quick Calls pay <b>10 points</b> a right answer, 50 more for a perfect run. Wrong pays zero and costs nothing. Week points reset every Monday; season points keep climbing and carry your rank: Starter, Loudmouth at 500, Sharp at 1,500, Prophet at 3,000, Oracle at 6,000.</p>
+    <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word a right answer and 5 more for perfect, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast.</p>
   </div>
-  <footer>CALL IT build C1 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C2 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -409,6 +423,8 @@ function render() {
     $("credCard").style.display = "block";
     $("credName").textContent = me.name;
     $("credBal").textContent = me.cred;
+    $("credPoints").textContent = (me.points || 0).toLocaleString();
+    $("credWeek").textContent = (me.weekPoints || 0).toLocaleString();
     $("credRec").textContent = me.w + "-" + me.l;
     $("credWinPct").textContent = winPct(me.w, me.l);
     $("credRank").textContent = me.rank;
@@ -514,8 +530,9 @@ async function loadCast() {
     const r = await api({ action: "feed" });
     if (!r.ok || !r.feed || !r.feed.length) { $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes</span></div><span class="note">No stakes cast yet. The first one lands here.</span>'; return; }
     const qs = (BOARD && BOARD.questions) || [];
-    $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes and duels</span></div>' + r.feed.map(f => {
+    $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes, duels and points</span></div>' + r.feed.map(f => {
       if (f.type === "duel") return duelLine(f);
+      if (f.type === "points") return '<div class="take" style="border-left-color:var(--gold)">🏆 <b>' + esc(f.name) + "</b> banked <b>" + f.points + " points</b> &middot; " + esc(f.reason) + "</div>";
       const x = qs.find(q => q.id === f.qid);
       const cat = catOf(x ? x.cat : "");
       const sideLabel = x && x.outs ? (x.outs[f.side] || "") : "";
@@ -544,11 +561,11 @@ async function loadStandings() {
         '<div class="tblwrap"><table><tr><th>Player</th><th>Streak</th><th>Best</th></tr>' +
         streaks.map(s => '<tr data-player="' + esc(s.name) + '"><td><b>' + esc(s.name) + '</b></td><td style="color:var(--gold);font-weight:900">' + s.streak + " straight 🔥</td><td>" + (s.bestStreak || 0) + "</td></tr>").join("") +
         "</table></div>" : "") +
-      '<h2 class="sec">🏆 STANDINGS</h2><div class="tblwrap"><table>' +
-      "<tr><th># Player</th><th>Word</th><th>W-L</th><th>Win %</th><th>Streak</th></tr>" +
-      r.standings.map((s, i) =>
+      '<h2 class="sec">🏆 STANDINGS</h2><p class="note">Sorted by season points. Week points reset every Monday.</p><div class="tblwrap"><table>' +
+      "<tr><th># Player</th><th>Points</th><th>Week</th><th>Word</th><th>W-L</th><th>Win %</th><th>Streak</th></tr>" +
+      r.standings.slice().sort((a, b) => ((b.points || 0) - (a.points || 0)) || ((b.weekPoints || 0) - (a.weekPoints || 0))).map((s, i) =>
         '<tr data-player="' + esc(s.name) + '"' + (s.name === myName ? ' class="me"' : "") + "><td>" + (i + 1) + ". <b>" + esc(s.name) + "</b> &middot; " + esc(s.rank) + "</td>" +
-        "<td><b>" + s.cred + "</b></td><td>" + s.w + "-" + s.l + "</td><td>" + winPct(s.w, s.l) + "</td>" +
+        "<td><b>" + (s.points || 0).toLocaleString() + "</b></td><td>" + (s.weekPoints || 0).toLocaleString() + "</td><td>" + s.cred + "</td><td>" + s.w + "-" + s.l + "</td><td>" + winPct(s.w, s.l) + "</td>" +
         "<td>" + ((s.streak || 0) > 0 ? s.streak + " 🔥" : "0") + "</td></tr>").join("") +
       "</table></div>";
     document.querySelectorAll("[data-player]").forEach(el => el.addEventListener("click", () => loadPlayer(el.dataset.player)));
@@ -567,6 +584,8 @@ async function loadPlayer(name) {
       '<div class="rankline">🏆 SCORE CARD · <b>' + esc(p.name) + "</b></div>" +
       '<p class="note" style="margin-top:4px">Playing since ' + new Date(p.joined).toLocaleDateString() + "</p>" +
       '<div class="statgrid">' +
+      '<div class="statbox big"><div class="v">' + (p.points || 0).toLocaleString() + '</div><div class="lab">Points</div></div>' +
+      '<div class="statbox"><div class="v">' + (p.weekPoints || 0).toLocaleString() + '</div><div class="lab">Week Points</div></div>' +
       '<div class="statbox"><div class="v">' + p.cred + '</div><div class="lab">Word</div></div>' +
       '<div class="statbox"><div class="v grn">' + esc(p.rank) + '</div><div class="lab">Rank</div></div>' +
       '<div class="statbox"><div class="v">' + p.w + "-" + p.l + '</div><div class="lab">W-L</div></div>' +
@@ -575,7 +594,7 @@ async function loadPlayer(name) {
       '<div class="statbox"><div class="v">' + (p.bestStreak || 0) + '</div><div class="lab">Best Streak</div></div>' +
       '<div class="statbox"><div class="v">' + dw + "-" + (duels.length - dw) + '</div><div class="lab">Duels W-L</div></div>' +
       "</div>" +
-      (p.quick && p.quick.played ? '<p class="note" style="margin-top:10px">Quick Word: ' + p.quick.played + " rounds &middot; " + p.quick.correct + " of " + p.quick.possible + " right &middot; " + p.quick.earned + " Word earned" + (p.quick.pending ? " &middot; " + p.quick.pending + " in play" : "") + "</p>" : "") +
+      (p.quickCalls && p.quickCalls.played ? '<p class="note" style="margin-top:10px">⚡ Quick Calls: ' + p.quickCalls.played + " days played &middot; " + p.quickCalls.correct + " of " + p.quickCalls.possible + " right &middot; best run " + p.quickCalls.best + " of 10</p>" : "") +
       ((r.duels && r.duels.length) ? '<div class="qhead" style="margin-top:14px"><span>🥊 Call-out duels</span><span>Winner takes the pot</span></div>' + r.duels.slice().reverse().map(d => duelLine(d)).join("") : "") +
       '<h2 class="sec">🎯 TAKES</h2>' +
       (r.takes.length ? r.takes.slice().reverse().map(t => {
@@ -636,56 +655,113 @@ $("btnRec").addEventListener("click", async () => {
   }
 });
 
-/* ---- Quick Word: continuous 15-minute rounds on future questions.
-   The Brain keeps the clock, holds the answers until settle, and pays Word. ---- */
-let QUICK = null;
-const qAnswers = {};
-let qTimer = null;
-function quickStatsLine() {
-  const q = BOARD && BOARD.me && BOARD.me.quick;
+/* ---- Quick Calls: 10 rapid either/or, instant reveal, one scored run a day.
+   The Brain holds the answer key and checks every tap server-side. ---- */
+let QC = null; /* {date, questions, answers[], reveals[], replay, done, correct, points, word} */
+let qcBusy = false;
+function qcRecordLine() {
+  const q = BOARD && BOARD.me && BOARD.me.quickCalls;
   if (!q || !q.played) return "";
-  return '<p class="note" style="margin:8px 0 0">Your Quick Word record: ' + q.played + " rounds &middot; " + q.correct + " of " + q.possible + " right &middot; " + q.earned + " Word earned" + (q.pending ? " &middot; " + q.pending + " in play" : "") + "</p>";
+  return '<p class="note" style="margin:8px 0 0">Your Quick Calls record: ' + q.played + " days &middot; " + q.correct + " of " + q.possible + " right &middot; best run " + q.best + " of 10</p>";
+}
+function qcScoreText() {
+  return "I went " + QC.correct + " of 10 on today's CALL IT Quick Calls" +
+    (QC.correct === 10 ? ", a perfect run" : "") + " and banked " + QC.points + " points. Beat that: " +
+    location.origin + location.pathname;
+}
+async function qcShare() {
+  const text = qcScoreText();
+  const msg = $("qcShareMsg");
+  try {
+    if (navigator.share) { await navigator.share({ title: "CALL IT Quick Calls", text: text }); return; }
+    throw new Error("no share sheet");
+  } catch (e) {
+    try { await navigator.clipboard.writeText(text); if (msg) msg.textContent = "Score copied. Paste it anywhere."; }
+    catch (e2) { if (msg) msg.textContent = text; }
+  }
 }
 function quickRender() {
   const el = $("quickBody");
-  if (!token) { el.innerHTML = '<span class="note">Register above to play. Five future questions, fifteen minutes to answer, and the Brain pays Word when each round settles. It is how a player at zero keeps going.</span>'; return; }
-  if (!QUICK) { el.innerHTML = '<button class="btn gold" id="btnQuickStart">START A ROUND</button><div class="err" id="quickErr"></div>' + quickStatsLine(); $("btnQuickStart").addEventListener("click", quickStart); return; }
-  if (QUICK.in) {
-    el.innerHTML = '<span class="note">Your answers are in. ' + esc(QUICK.settleLabel) + '. The Brain grades from the source and pays Word then.</span><br><button class="btn gold" id="btnQuickNext">START THE NEXT ROUND</button><div class="err" id="quickErr"></div>' + quickStatsLine();
-    $("btnQuickNext").addEventListener("click", () => { QUICK = null; quickStart(); });
+  if (!token) { el.innerHTML = '<span class="note">Register above to play. Ten rapid either/or calls a day, instant right or wrong, 10 points a right answer and Word paid on the spot. It is how a player at zero keeps going.</span>'; return; }
+  if (!QC) {
+    el.innerHTML = '<p class="note" style="margin-top:0">Ten rapid either/or calls. Tap a side, see right or wrong on the spot. <b>10 points</b> a right answer, <b>+50</b> for a perfect run, plus Word paid instantly. One scored run a day.</p>' +
+      '<button class="btn gold" id="btnQcStart">START TODAY\'S CALLS</button><div class="err" id="quickErr"></div>' + qcRecordLine();
+    $("btnQcStart").addEventListener("click", () => qcStart(false));
     return;
   }
-  const left = Math.max(0, Math.floor((Date.parse(QUICK.started) + 15 * 60 * 1000 - Date.now()) / 1000));
-  const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, "0");
-  el.innerHTML = '<p class="note" style="margin-top:0">On the clock: <b style="color:var(--gold)">' + mm + ":" + ss + "</b>. " + esc(QUICK.settleLabel) + ". Each right answer pays 4 Word when the round settles; a perfect round pays 25.</p>" +
-    QUICK.questions.map((q, qi) => '<div style="margin:0 0 12px"><div class="q" style="font-size:16px">' + (qi + 1) + ". " + esc(q.q) + "</div>" +
-      '<div class="pickbtns">' + q.outs.map((o, oi) => '<button class="' + (qAnswers[qi] === oi ? "on" : "") + '" data-qq="' + qi + '" data-oi="' + oi + '">' + esc(o) + "</button>").join("") + "</div>" +
-      '<p class="src" style="margin:6px 0 0">Settled from: <a href="' + esc(q.sourceURL) + '" target="_blank" rel="noopener">' + esc(q.sourceLabel) + "</a></p></div>").join("") +
-    '<button class="btn" id="btnQuickSend">SEAL MY ANSWERS</button><div class="err" id="quickErr"></div>';
-  document.querySelectorAll("[data-qq]").forEach(b => b.addEventListener("click", () => { qAnswers[+b.dataset.qq] = +b.dataset.oi; quickRender(); }));
-  $("btnQuickSend").addEventListener("click", quickSubmit);
+  if (QC.done && !QC.replay) {
+    el.innerHTML = '<div class="qcverdict">' + (QC.correct === 10 ? '<span class="won">PERFECT RUN 🏆</span>' : "You went <b>" + QC.correct + " of 10</b>") + "</div>" +
+      '<p class="note" style="text-align:center">Banked <b>' + QC.points + " points</b> and <b>" + QC.word + " Word</b> on the spot. New set tomorrow.</p>" +
+      '<div class="callrow"><button class="btn gold" id="btnQcShare">SHARE MY SCORE</button>' +
+      '<button class="btn ghost" id="btnQcReplay">REPLAY FOR FUN</button></div>' +
+      '<div class="err" id="qcShareMsg" style="color:var(--gold)"></div>' + qcRecordLine();
+    $("btnQcShare").addEventListener("click", qcShare);
+    $("btnQcReplay").addEventListener("click", () => qcStart(true));
+    return;
+  }
+  const idx = QC.answers.findIndex(a => a < 0);
+  const cur = idx === -1 ? QC.questions.length : idx;
+  const prog = QC.questions.map((q, i) => {
+    const rv = QC.reveals[i];
+    return '<span class="' + (rv ? (rv.right ? "right" : "wrong") : (i === cur ? "now" : "")) + '"></span>';
+  }).join("");
+  let html = (QC.replay ? '<p class="note" style="margin-top:0"><b>Replay for fun, unscored.</b> Your scored run is already banked.</p>' : "") +
+    '<div class="qcprog">' + prog + "</div>";
+  if (QC.lastReveal && QC.lastIdx !== undefined && cur > QC.lastIdx) {
+    const lq = QC.questions[QC.lastIdx];
+    html += '<div class="qcverdict">' + (QC.lastReveal.right
+      ? '<span class="won">RIGHT ✅ ' + esc(lq.outs[QC.lastReveal.correctSide]) + "</span>"
+      : '<span class="lost">WRONG ❌ It was ' + esc(lq.outs[QC.lastReveal.correctSide]) + "</span>") + "</div>";
+  }
+  if (cur >= QC.questions.length) {
+    const right = QC.reveals.filter(r => r && r.right).length;
+    html += '<div class="qcverdict">Replay: <b>' + right + " of 10</b> right, unscored.</div>" +
+      '<div class="callrow"><button class="btn ghost" id="btnQcAgain">REPLAY AGAIN</button></div>';
+    el.innerHTML = html;
+    $("btnQcAgain").addEventListener("click", () => qcStart(true));
+    return;
+  }
+  const q = QC.questions[cur];
+  const cat = catOf(q.cat || "");
+  html += '<p class="note" style="margin-top:0">Call ' + (cur + 1) + " of 10" + (q.cat ? ' &middot; <span class="catpill" style="background:' + cat.color + '">' + cat.icon + " " + cat.label + "</span>" : "") + "</p>" +
+    '<div class="q">' + esc(q.q) + "</div>" +
+    '<div class="pickbtns">' + q.outs.map((o, oi) => '<button data-qc="' + oi + '">' + esc(o) + "</button>").join("") + "</div>" +
+    '<div class="err" id="quickErr"></div>';
+  el.innerHTML = html;
+  document.querySelectorAll("[data-qc]").forEach(b => b.addEventListener("click", () => qcAnswer(cur, +b.dataset.qc)));
 }
-async function quickStart() {
+async function qcStart(replay) {
   try {
-    const r = await api({ action: "quickStart", token: token });
-    if (!r.ok) { QUICK = null; quickRender(); $("quickErr").textContent = r.error || "No round would start."; return; }
-    QUICK = r;
-    Object.keys(qAnswers).forEach(k => delete qAnswers[k]);
+    const r = await api({ action: "quickCallStart", token: token, replay: replay ? 1 : 0 });
+    if (!r.ok) { QC = null; quickRender(); const e = $("quickErr"); if (e) e.textContent = r.error || "No calls would start."; return; }
+    if (r.done && !replay) {
+      QC = { date: r.date, questions: r.questions, answers: r.questions.map(() => 0), reveals: [], done: true, replay: false,
+        correct: r.correct, points: r.points, word: r.word };
+    } else {
+      QC = { date: r.date, questions: r.questions,
+        answers: replay ? r.questions.map(() => -1) : (r.answers || r.questions.map(() => -1)),
+        reveals: replay ? r.questions.map(() => null) : (r.reveals || []),
+        done: false, replay: !!replay };
+    }
     quickRender();
-    if (qTimer) clearInterval(qTimer);
-    qTimer = setInterval(quickRender, 1000);
   } catch (e) { const e2 = $("quickErr"); if (e2) e2.textContent = "The board is unreachable right now."; }
 }
-async function quickSubmit() {
-  const answers = QUICK.questions.map((q, i) => qAnswers[i] === undefined ? -1 : qAnswers[i]).join(",");
+async function qcAnswer(idx, side) {
+  if (qcBusy || !QC) return;
+  qcBusy = true;
   try {
-    const r = await api({ action: "quickSubmit", token: token, roundId: QUICK.roundId, answers: answers });
-    if (!r.ok) { $("quickErr").textContent = r.error || "The desk refused those answers."; return; }
-    if (qTimer) clearInterval(qTimer);
-    QUICK = { in: true, settleLabel: r.settleLabel };
-    await loadBoard();
+    const r = await api({ action: "quickCallAnswer", token: token, idx: idx, side: side });
+    if (!r.ok) { const e = $("quickErr"); if (e) e.textContent = r.error || "The desk refused that call."; return; }
+    QC.answers[idx] = side;
+    QC.reveals[idx] = { side: side, correctSide: r.correctSide, right: r.right };
+    QC.lastReveal = QC.reveals[idx]; QC.lastIdx = idx;
+    if (r.done && !QC.replay) {
+      QC.done = true; QC.correct = r.correct; QC.points = r.points; QC.word = r.word;
+      await loadBoard();
+    }
     quickRender();
-  } catch (e) { $("quickErr").textContent = "The board is unreachable right now."; }
+  } catch (e) { const e2 = $("quickErr"); if (e2) e2.textContent = "The board is unreachable right now."; }
+  finally { qcBusy = false; }
 }
 
 loadBoard();
