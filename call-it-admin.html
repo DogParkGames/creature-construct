@@ -26,12 +26,13 @@
 <body>
 <div class="wrap">
   <h1>CALL IT ADMIN DESK</h1>
-  <p class="note">Admin only, Shane @DogPark. Desktop access to reset the game and stats. Sign in with the desk key; it is kept for this browser session only and is never in the page source.</p>
+  <p class="note">Admin only, Shane @DogPark. Desktop access to reset the game and stats. Sign in with your signed-in @DogPark session from the game page, or with the desk key. Either one opens the desk. The desk key is kept for this browser session only and is never in the page source.</p>
   <p class="note">Your player page: <a href="https://dogparkgames.github.io/creature-construct/call-it.html?p=@DogPark" style="color:var(--gold)">CALL IT as @DogPark</a>. Your game page: <a href="https://dogparkgames.github.io/creature-construct/call-it.html" style="color:var(--gold)">the board</a>.</p>
 
   <div class="card" id="keyCard">
     <h2>Admin sign in</h2>
-    <input type="password" id="deskKey" placeholder="Desk key">
+    <p class="note" id="sessionNote">Checking for your @DogPark session from the game page...</p>
+    <input type="password" id="deskKey" placeholder="Desk key (or leave blank and use your @DogPark session)">
     <button class="gold" id="btnKey">SIGN IN AS ADMIN</button><button id="btnKeyOut">SIGN OUT</button>
     <div class="msg" id="keyMsg"></div>
   </div>
@@ -97,7 +98,7 @@
 
   <div class="card">
     <h2>Player access</h2>
-    <p class="note">Resetting a player's access kills their old token on the spot and issues a new one. Give the new token to that player privately; they enter it under RESTORE MY PAGE on the game page. Only the desk can do this.</p>
+    <p class="note">Resetting a player's access kills their old token on the spot and issues a new one. Give the new token to that player privately; they recover by email on the game page, or the desk can hand them this token privately.</p>
     <input id="paName" placeholder="@name (e.g. @DogPark)">
     <button class="gold" id="btnPaReset">RESET ACCESS TOKEN</button>
     <div class="msg" id="paMsg"></div>
@@ -133,26 +134,37 @@ const BRAIN = "https://script.google.com/macros/s/AKfycbzhMlqVkiLDUwfEyGGv-IH0Oa
 const $ = id => document.getElementById(id);
 localStorage.removeItem("callit_desk");
 let KEY = sessionStorage.getItem("callit_desk") || "";
+let TOKEN = localStorage.getItem("callit_token") || "";
+let SESSION_NAME = localStorage.getItem("callit_name") || "";
 if (KEY) $("deskKey").value = KEY;
+$("sessionNote").textContent = (TOKEN && SESSION_NAME === "@DogPark")
+  ? "Your @DogPark session from the game page is on this device. Tap SIGN IN AS ADMIN, no desk key needed."
+  : "No @DogPark session on this device. Recover your page on the game page first, or sign in with the desk key.";
 
 async function api(params) {
+  if ("key" in params) {
+    if (KEY) params.key = KEY;
+    else { delete params.key; if (TOKEN) params.token = TOKEN; }
+  }
   const u = BRAIN + "?" + new URLSearchParams(params).toString();
   const r = await fetch(u);
   return r.json();
 }
 $("btnKey").addEventListener("click", async () => {
   KEY = $("deskKey").value.trim();
-  if (!KEY) { $("keyMsg").textContent = "Enter the desk key."; return; }
+  TOKEN = localStorage.getItem("callit_token") || "";
+  SESSION_NAME = localStorage.getItem("callit_name") || "";
+  if (!KEY && !TOKEN) { $("keyMsg").textContent = "Recover your @DogPark page on the game page first, or enter the desk key."; return; }
   const r = await api({ action: "adminStats", key: KEY });
-  if (!r.ok) { KEY = ""; sessionStorage.removeItem("callit_desk"); $("keyMsg").textContent = "That key did not work. Check it and try again."; return; }
-  sessionStorage.setItem("callit_desk", KEY);
-  $("keyMsg").textContent = "Signed in as admin for this session.";
+  if (!r.ok) { KEY = ""; sessionStorage.removeItem("callit_desk"); $("keyMsg").textContent = "That did not open the desk. Use your signed-in @DogPark session or check the desk key."; return; }
+  if (KEY) sessionStorage.setItem("callit_desk", KEY);
+  $("keyMsg").textContent = KEY ? "Signed in as admin for this session." : "Signed in as admin with your @DogPark session.";
   renderCounts(r.counts);
   loadDue();
 });
 $("btnKeyOut").addEventListener("click", () => {
   KEY = ""; $("deskKey").value = ""; sessionStorage.removeItem("callit_desk");
-  $("keyMsg").textContent = "Signed out. Desk key cleared from this session.";
+  $("keyMsg").textContent = "Desk key cleared from this session. Your @DogPark game session is untouched.";
 });
 let lastCounts = null;
 function renderCounts(c) {
@@ -162,20 +174,20 @@ function renderCounts(c) {
   $("countsMsg").textContent = "Counts loaded.";
 }
 async function loadCounts() {
-  if (!KEY) { $("countsMsg").textContent = "Sign in as admin first."; return null; }
+  if (!KEY && !TOKEN) { $("countsMsg").textContent = "Sign in as admin first."; return null; }
   const r = await api({ action: "adminStats", key: KEY });
-  if (!r.ok) { $("countsMsg").textContent = r.error || "Counts failed. Check the desk key."; return null; }
+  if (!r.ok) { $("countsMsg").textContent = r.error || "Counts failed. Sign in as admin again."; return null; }
   renderCounts(r.counts);
   return r.counts;
 }
 $("btnCounts").addEventListener("click", loadCounts);
 
 async function loadDue() {
-  if (!KEY) { $("dueMsg").textContent = "Sign in as admin first."; return; }
+  if (!KEY && !TOKEN) { $("dueMsg").textContent = "Sign in as admin first."; return; }
   $("dueMsg").textContent = "";
   try {
     const r = await api({ action: "dueList", key: KEY });
-    if (!r.ok) { $("dueMsg").textContent = r.error || "Due queue failed. Check the desk key."; return; }
+    if (!r.ok) { $("dueMsg").textContent = r.error || "Due queue failed. Sign in as admin again."; return; }
     if (!r.due.length) { $("dueList").innerHTML = '<span class="note">Nothing due. Every past-deadline question is resolved.</span>'; return; }
     $("dueList").innerHTML = r.due.map(x => {
       const total = x.pool.reduce((a, b) => a + b, 0);
@@ -213,7 +225,7 @@ async function loadBoard() {
       const day = prompt("Streak day for " + b.dataset.streak + " (YYYY-MM-DD). Blank clears it.", new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }));
       if (day === null) return;
       const rr = await api({ action: "setStreak", key: KEY, qid: b.dataset.streak, streakDay: day.trim() });
-      $("boardMsg").textContent = rr.ok ? ("Streak day set: " + rr.qid + " " + (rr.streakDay || "cleared")) : (rr.error || "Set streak failed. Check the desk key.");
+      $("boardMsg").textContent = rr.ok ? ("Streak day set: " + rr.qid + " " + (rr.streakDay || "cleared")) : (rr.error || "Set streak failed. Sign in as admin again.");
       loadBoard();
     }));
     document.querySelectorAll("[data-settle]").forEach(b => b.addEventListener("click", async () => {
@@ -229,7 +241,7 @@ $("btnAdd").addEventListener("click", async () => {
   const r = await api({ action: "addQuestion", key: KEY, id: $("aqId").value.trim(), cat: $("aqCat").value.trim(), q: $("aqQ").value.trim(),
     outs: $("aqOuts").value.trim(), seed: $("aqSeed").value.trim(), settleISO: $("aqISO").value.trim(), settleLabel: $("aqLabel").value.trim(),
     sourceLabel: $("aqSrcLabel").value.trim(), sourceURL: $("aqSrcURL").value.trim(), streakDay: $("aqStreakDay").value.trim() });
-  $("addMsg").textContent = r.ok ? "Added " + r.added + "." : (r.error || "Add failed. Check the desk key.");
+  $("addMsg").textContent = r.ok ? "Added " + r.added + "." : (r.error || "Add failed. Sign in as admin again.");
   if (r.ok) loadBoard();
 });
 
@@ -240,7 +252,7 @@ const RESETS = {
 };
 let pendingReset = null;
 document.querySelectorAll("[data-reset]").forEach(b => b.addEventListener("click", async () => {
-  if (!KEY) { $("resetMsg").textContent = "Sign in as admin first."; return; }
+  if (!KEY && !TOKEN) { $("resetMsg").textContent = "Sign in as admin first."; return; }
   pendingReset = b.dataset.reset;
   const c = await loadCounts();
   $("resetTitle").textContent = RESETS[pendingReset].title;
@@ -255,7 +267,7 @@ $("btnResetGo").addEventListener("click", async () => {
   if (!pendingReset || $("resetType").value.trim() !== "RESET") return;
   $("btnResetGo").disabled = true;
   const r = await RESETS[pendingReset].run();
-  if (!r.ok) { $("resetModalMsg").textContent = r.error || "Reset failed. Check the desk key."; return; }
+  if (!r.ok) { $("resetModalMsg").textContent = r.error || "Reset failed. Sign in as admin again."; return; }
   $("resetModal").classList.remove("open");
   $("resetMsg").textContent = RESETS[pendingReset].title + " done.";
   pendingReset = null;
@@ -274,7 +286,7 @@ function qcRowsBuild() {
 qcRowsBuild();
 $("qcDate").value = new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 $("btnQcSeed").addEventListener("click", async () => {
-  if (!KEY) { $("qcMsg").textContent = "Save the desk key first."; return; }
+  if (!KEY && !TOKEN) { $("qcMsg").textContent = "Sign in as admin first."; return; }
   const questions = [];
   for (let i = 0; i < 10; i++) {
     const q = $("qcQ" + i).value.trim(), a = $("qcA" + i).value.trim(), b = $("qcB" + i).value.trim();
@@ -282,13 +294,13 @@ $("btnQcSeed").addEventListener("click", async () => {
     questions.push({ q: q, outs: [a, b], answer: Number($("qcAns" + i).value), cat: $("qcCat" + i).value.trim() });
   }
   const r = await api({ action: "seedQuickCalls", key: KEY, date: $("qcDate").value.trim(), payload: JSON.stringify({ questions: questions }) });
-  $("qcMsg").textContent = r.ok ? ("Seeded Quick Calls for " + r.seeded + ", " + r.questions + " calls.") : (r.error || "Seed failed. Check the desk key.");
+  $("qcMsg").textContent = r.ok ? ("Seeded Quick Calls for " + r.seeded + ", " + r.questions + " calls.") : (r.error || "Seed failed. Sign in as admin again.");
   if (r.ok) loadQcSets();
 });
 async function loadQcSets() {
-  if (!KEY) { $("qcMsg").textContent = "Save the desk key first."; return; }
+  if (!KEY && !TOKEN) { $("qcMsg").textContent = "Sign in as admin first."; return; }
   const r = await api({ action: "listQuickSets", key: KEY });
-  if (!r.ok) { $("qcMsg").textContent = r.error || "Could not load sets. Check the desk key."; return; }
+  if (!r.ok) { $("qcMsg").textContent = r.error || "Could not load sets. Sign in as admin again."; return; }
   $("qcList").innerHTML = r.sets.length ? r.sets.map(x =>
     '<div class="q"><b>' + x.date + '</b> &middot; finished scored runs: ' + x.finishedRuns + "</div>").join("")
     : '<span class="note">No Quick Calls sets seeded yet.</span>';
@@ -302,9 +314,9 @@ $("btnPoints").addEventListener("click", async () => {
     " points</b> &middot; week " + (x.weekPoints || 0) + " &middot; " + x.cred + " Word &middot; " + x.w + "-" + x.l + "</div>").join("");
 });
 $("btnPaReset").addEventListener("click", async () => {
-  if (!KEY) { $("paMsg").textContent = "Save the desk key first."; return; }
+  if (!KEY && !TOKEN) { $("paMsg").textContent = "Sign in as admin first."; return; }
   const r = await api({ action: "resetToken", key: KEY, name: $("paName").value.trim() });
-  $("paMsg").textContent = r.ok ? ("New token for " + r.name + ": " + r.token) : (r.error || "Reset failed. Check the desk key.");
+  $("paMsg").textContent = r.ok ? ("New token for " + r.name + ": " + r.token) : (r.error || "Reset failed. Sign in as admin again.");
 });
 window.__ADMIN__ = { api: api };
 </script>

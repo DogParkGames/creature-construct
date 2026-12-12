@@ -183,17 +183,20 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
 
   <div class="card" id="regCard" style="display:none">
     <div class="q" style="margin-bottom:8px">A @name and an email are required to play.</div>
-    <p class="note" style="margin-top:0">Your @name is your public name on the board and the standings. Your email stays with the desk. You start with 100 Word. Already playing? A taken @name cannot be registered again: use RESTORE MY PAGE below with a recovery token from the desk.</p>
+    <p class="note" style="margin-top:0">Your @name is your public name on the board and the standings. Your email stays with the desk. You start with 100 Word. Already playing? A taken @name cannot be registered again: recover it by email below.</p>
     <input type="text" id="regName" placeholder="@name (letters, numbers, underscores)">
     <input type="email" id="regEmail" placeholder="Email">
     <button class="btn gold" id="btnReg">ENTER THE BOARD</button>
     <div class="err" id="regErr" style="text-align:left"></div>
     <div style="border-top:1px dashed var(--line);margin-top:12px;padding-top:12px">
-      <p class="note" style="margin-top:0">Lost your device or cleared your browser? Only the desk can restore an account, and only the desk can hand out access. Ask the desk for a recovery token, then enter it here. Nobody can get into your account with just your @name and email.</p>
-      <input type="text" id="recName" placeholder="@name">
-      <input type="text" id="recToken" placeholder="Recovery token from the desk">
-      <button class="btn gold" id="btnRec">RESTORE MY PAGE</button>
+      <p class="note" style="margin-top:0"><b>Recover my page.</b> Lost your device or cleared your browser? Enter your @name and the email on your account. If they match, a one-time 6-digit code goes to that email. Your @name alone never opens your account, and your email alone never opens it either. Using the code signs this device in and signs every other device out.</p>
+      <input type="text" id="recName" placeholder="@name" autocomplete="username">
+      <input type="email" id="recEmail" placeholder="Email on your account" autocomplete="email">
+      <button class="btn gold" id="btnRecSend">EMAIL ME A CODE</button>
+      <input type="text" id="recCode" placeholder="6-digit code from your email" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <button class="btn gold" id="btnRec">RECOVER MY PAGE</button>
       <div class="err" id="recErr" style="text-align:left"></div>
+      <div class="note" id="recMsg" style="text-align:left"></div>
     </div>
   </div>
 
@@ -239,7 +242,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> Callouts live on your page, not on a board slot: make one from MY PAGE or any player page, on your sealed takes or any open two-sided question, pick your side, name a player, and put Word up. Open callouts broadcast at the top of the Active Board and on The Cast until they are answered or the deadline passes, so staking a question never makes the callout option disappear. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C10 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C11 &middot; December 12, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -839,28 +842,33 @@ $("btnReg").addEventListener("click", async () => {
   } catch (e) { $("regErr").textContent = "The board is unreachable right now."; }
 });
 
+$("btnRecSend").addEventListener("click", async () => {
+  const name = $("recName").value.trim();
+  const email = $("recEmail").value.trim();
+  $("recErr").textContent = ""; $("recMsg").textContent = "";
+  if (!name || !email) { $("recErr").textContent = "Enter your @name and the email on your account. Both are required."; return; }
+  try {
+    const r = await api({ action: "recoverRequest", name: name, email: email });
+    $("recMsg").textContent = (r && r.msg) || "If that @name and email match an account, a 6-digit code is on its way to that email. It works for 30 minutes.";
+  } catch (e) { $("recErr").textContent = "The board is unreachable right now."; }
+});
+
 $("btnRec").addEventListener("click", async () => {
   const name = $("recName").value.trim();
-  const rec = $("recToken").value.trim();
-  $("recErr").textContent = "";
-  if (!name || !rec) { $("recErr").textContent = "Enter your @name and the recovery token from the desk."; return; }
-  const oldToken = token, oldName = myName;
-  token = rec; myName = name;
+  const code = $("recCode").value.trim();
+  $("recErr").textContent = ""; $("recMsg").textContent = "";
+  if (!name || !/^\d{6}$/.test(code)) { $("recErr").textContent = "Enter your @name and the 6-digit code from your email."; return; }
   try {
-    await loadBoard();
-    if (!BOARD || !BOARD.me || BOARD.me.name !== name) {
-      token = oldToken; myName = oldName;
-      $("recErr").textContent = "That token does not open that @name. Check both and try again, or ask the desk.";
-      await loadBoard();
-      return;
-    }
+    const r = await api({ action: "recoverVerify", name: name, code: code });
+    if (!r.ok) { $("recErr").textContent = r.error || "That code does not work."; return; }
+    token = r.token; myName = r.name;
     localStorage.setItem("callit_token", token);
     localStorage.setItem("callit_name", myName);
+    $("recCode").value = "";
+    await loadBoard();
     quickRender();
-  } catch (e) {
-    token = oldToken; myName = oldName;
-    $("recErr").textContent = "The board is unreachable right now.";
-  }
+    if (myName === "@DogPark") $("recMsg").textContent = "Recovered. You are signed in as @DogPark, the ADMIN DESK button is on this page.";
+  } catch (e) { $("recErr").textContent = "The board is unreachable right now."; }
 });
 
 /* ---- Quick Calls: 10 rapid either/or, instant reveal, one scored run a day.
