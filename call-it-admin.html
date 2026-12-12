@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CALL IT Desk (admin)</title>
+<title>CALL IT Admin Desk (@DogPark)</title>
 <style>
   :root { --gold:#c9a44a; --ink:#e8e4da; --dim:#9aa1a9; --bg:#14161a; --panel:#1d2026; --line:#33373f; --red:#c0554a; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font-family:Georgia,serif; }
-  .wrap { max-width:680px; margin:0 auto; padding:18px 14px 60px; }
+  .wrap { max-width:1100px; margin:0 auto; padding:18px 14px 60px; }
   h1 { font-size:24px; letter-spacing:3px; color:var(--gold); margin:10px 0 4px; }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin:0 0 14px; }
   .note { color:var(--dim); font-size:13.5px; line-height:1.55; }
@@ -19,22 +19,32 @@
   .q { padding:10px 0; border-bottom:1px solid var(--line); font-size:14.5px; }
   .q:last-child { border-bottom:none; }
   .msg { min-height:18px; font-size:13.5px; color:var(--gold); margin-top:6px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:820px){ .grid{grid-template-columns:1fr;} } .counts { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; } .count { background:#101216; border:1px solid var(--line); border-radius:8px; padding:12px; text-align:center; } .count b { display:block; font-size:26px; color:var(--gold); } .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.75); z-index:50; align-items:center; justify-content:center; padding:18px; } .modal.open { display:flex; } .modalBox { background:var(--panel); border:2px solid var(--red); border-radius:12px; max-width:560px; width:100%; padding:22px; } button:disabled { opacity:.4; cursor:not-allowed; }
   h2 { font-size:15px; letter-spacing:2px; color:var(--gold); text-transform:uppercase; margin:6px 0 10px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>CALL IT DESK</h1>
-  <p class="note">Admin only. This page is not linked from the game. The desk key stays on this device; it is never in the page source.</p>
+  <h1>CALL IT ADMIN DESK</h1>
+  <p class="note">Admin only, Shane @DogPark. Desktop access to reset the game and stats. Sign in with the desk key; it is kept for this browser session only and is never in the page source.</p>
   <p class="note">Your player page: <a href="https://dogparkgames.github.io/creature-construct/call-it.html?p=@DogPark" style="color:var(--gold)">CALL IT as @DogPark</a>. Your game page: <a href="https://dogparkgames.github.io/creature-construct/call-it.html" style="color:var(--gold)">the board</a>.</p>
 
   <div class="card" id="keyCard">
-    <h2>Desk key</h2>
+    <h2>Admin sign in</h2>
     <input type="password" id="deskKey" placeholder="Desk key">
-    <button class="gold" id="btnKey">SAVE KEY</button>
+    <button class="gold" id="btnKey">SIGN IN AS ADMIN</button><button id="btnKeyOut">SIGN OUT</button>
     <div class="msg" id="keyMsg"></div>
   </div>
 
+  <div class="card" id="countsCard">
+    <h2>Current counts</h2>
+    <p class="note">Live totals before any reset. Sign in, then load counts.</p>
+    <button class="gold" id="btnCounts">LOAD COUNTS</button>
+    <div class="counts" id="countsList" style="margin-top:10px"><span class="note">Not loaded.</span></div>
+    <div class="msg" id="countsMsg"></div>
+  </div>
+
+  <div class="grid">
   <div class="card">
     <h2>Board</h2>
     <button id="btnLoad">LOAD BOARD</button>
@@ -85,12 +95,27 @@
     <div class="msg" id="paMsg"></div>
   </div>
 
-  <div class="card">
-    <h2>Reset, for testing only</h2>
-    <p class="note">Reset players and takes wipes every player, every take, and reopens every question. Word and records start over. Reset everything also deletes all questions. Neither can be undone.</p>
-    <button class="danger" id="btnResetPT">RESET PLAYERS AND TAKES</button>
-    <button class="danger" id="btnResetAll">RESET EVERYTHING</button>
+  <div class="card" id="resetCard">
+    <h2>Reset game and stats</h2>
+    <p class="note">Every reset opens a confirm box. Type RESET to arm the button. Nothing runs on one tap, and none of this can be undone.</p>
+    <div class="q"><b>Reset stats only</b><br><span class="note">Clears points, W-L, streaks, Quick Calls runs and Quick Word attempts. Keeps players, Word, questions, takes and duels.</span><br><button class="danger" data-reset="stats">RESET STATS ONLY</button></div>
+    <div class="q"><b>Reset game and stats</b><br><span class="note">Clears every player, take, duel, point, Quick Calls run and attempt, and reopens every question. Questions and Quick Calls sets stay.</span><br><button class="danger" data-reset="game">RESET GAME AND STATS</button></div>
+    <div class="q"><b>Wipe questions too</b><br><span class="note">Everything above, plus deletes all questions. Separate on purpose. The board will be empty until new questions are added.</span><br><button class="danger" data-reset="wipe">RESET AND WIPE QUESTIONS</button></div>
     <div class="msg" id="resetMsg"></div>
+  </div>
+  </div>
+</div>
+
+<div class="modal" id="resetModal" role="dialog" aria-modal="true">
+  <div class="modalBox">
+    <h2 id="resetTitle">Confirm reset</h2>
+    <p class="note" id="resetWhat"></p>
+    <p class="note" id="resetCounts"></p>
+    <p class="note">Type <b>RESET</b> to confirm. This cannot be undone.</p>
+    <input id="resetType" placeholder="Type RESET" autocomplete="off">
+    <button class="danger" id="btnResetGo" disabled>DO THE RESET</button>
+    <button id="btnResetCancel">CANCEL</button>
+    <div class="msg" id="resetModalMsg"></div>
   </div>
 </div>
 
@@ -98,7 +123,8 @@
 "use strict";
 const BRAIN = "https://script.google.com/macros/s/AKfycbzhMlqVkiLDUwfEyGGv-IH0Oaqze5V59eYPs_IN5V7PYmxr7Mj5jQPfEvGg162LDWjb/exec";
 const $ = id => document.getElementById(id);
-let KEY = localStorage.getItem("callit_desk") || "";
+localStorage.removeItem("callit_desk");
+let KEY = sessionStorage.getItem("callit_desk") || "";
 if (KEY) $("deskKey").value = KEY;
 
 async function api(params) {
@@ -106,11 +132,34 @@ async function api(params) {
   const r = await fetch(u);
   return r.json();
 }
-$("btnKey").addEventListener("click", () => {
+$("btnKey").addEventListener("click", async () => {
   KEY = $("deskKey").value.trim();
-  localStorage.setItem("callit_desk", KEY);
-  $("keyMsg").textContent = KEY ? "Key saved on this device." : "Key cleared.";
+  if (!KEY) { $("keyMsg").textContent = "Enter the desk key."; return; }
+  const r = await api({ action: "adminStats", key: KEY });
+  if (!r.ok) { KEY = ""; sessionStorage.removeItem("callit_desk"); $("keyMsg").textContent = "That key did not work. Check it and try again."; return; }
+  sessionStorage.setItem("callit_desk", KEY);
+  $("keyMsg").textContent = "Signed in as admin for this session.";
+  renderCounts(r.counts);
 });
+$("btnKeyOut").addEventListener("click", () => {
+  KEY = ""; $("deskKey").value = ""; sessionStorage.removeItem("callit_desk");
+  $("keyMsg").textContent = "Signed out. Desk key cleared from this session.";
+});
+let lastCounts = null;
+function renderCounts(c) {
+  lastCounts = c;
+  const labels = [["players","Players"],["questions","Questions"],["openQuestions","Open questions"],["settledQuestions","Settled"],["takes","Takes"],["duels","Duels"],["pointsRows","Points rows"],["quickSets","Quick sets"],["quickRuns","Quick runs"],["attempts","Attempts"]];
+  $("countsList").innerHTML = labels.map(([k,lab]) => '<div class="count"><b>' + (c[k] ?? 0) + '</b>' + lab + '</div>').join("");
+  $("countsMsg").textContent = "Counts loaded.";
+}
+async function loadCounts() {
+  if (!KEY) { $("countsMsg").textContent = "Sign in as admin first."; return null; }
+  const r = await api({ action: "adminStats", key: KEY });
+  if (!r.ok) { $("countsMsg").textContent = r.error || "Counts failed. Check the desk key."; return null; }
+  renderCounts(r.counts);
+  return r.counts;
+}
+$("btnCounts").addEventListener("click", loadCounts);
 
 async function loadBoard() {
   $("boardMsg").textContent = "";
@@ -148,12 +197,34 @@ $("btnAdd").addEventListener("click", async () => {
   if (r.ok) loadBoard();
 });
 
-async function doReset(wipeQ, el) {
-  if (!KEY) { $(el).textContent = "Save the desk key first."; return; }
-  const r = await api({ action: "resetAll", key: KEY, wipeQuestions: wipeQ ? "1" : "0" });
-  $(el).textContent = r.ok ? "Reset done." : (r.error || "Reset failed. Check the desk key.");
-  if (r.ok) loadBoard();
-}
+const RESETS = {
+  stats: { title: "Reset stats only", what: "Clears points, W-L, streaks, Quick Calls runs and Quick Word attempts. Keeps players, Word, questions, takes and duels.", run: () => api({ action: "resetStats", key: KEY }) },
+  game: { title: "Reset game and stats", what: "Clears every player, take, duel, point, Quick Calls run and attempt, and reopens every question. Questions and Quick Calls sets stay.", run: () => api({ action: "resetAll", key: KEY, wipeQuestions: "0" }) },
+  wipe: { title: "Reset and wipe questions", what: "Clears every player, take, duel, point, Quick Calls run and attempt, and deletes all questions. The board will be empty.", run: () => api({ action: "resetAll", key: KEY, wipeQuestions: "1" }) }
+};
+let pendingReset = null;
+document.querySelectorAll("[data-reset]").forEach(b => b.addEventListener("click", async () => {
+  if (!KEY) { $("resetMsg").textContent = "Sign in as admin first."; return; }
+  pendingReset = b.dataset.reset;
+  const c = await loadCounts();
+  $("resetTitle").textContent = RESETS[pendingReset].title;
+  $("resetWhat").textContent = RESETS[pendingReset].what;
+  $("resetCounts").textContent = c ? ("Right now: " + c.players + " players, " + c.questions + " questions, " + c.takes + " takes, " + c.pointsRows + " points rows, " + c.quickRuns + " Quick Calls runs.") : "Counts could not load.";
+  $("resetType").value = ""; $("btnResetGo").disabled = true; $("resetModalMsg").textContent = "";
+  $("resetModal").classList.add("open"); $("resetType").focus();
+}));
+$("resetType").addEventListener("input", () => { $("btnResetGo").disabled = $("resetType").value.trim() !== "RESET"; });
+$("btnResetCancel").addEventListener("click", () => { $("resetModal").classList.remove("open"); pendingReset = null; });
+$("btnResetGo").addEventListener("click", async () => {
+  if (!pendingReset || $("resetType").value.trim() !== "RESET") return;
+  $("btnResetGo").disabled = true;
+  const r = await RESETS[pendingReset].run();
+  if (!r.ok) { $("resetModalMsg").textContent = r.error || "Reset failed. Check the desk key."; return; }
+  $("resetModal").classList.remove("open");
+  $("resetMsg").textContent = RESETS[pendingReset].title + " done.";
+  pendingReset = null;
+  loadCounts(); loadBoard();
+});
 function qcRowsBuild() {
   $("qcRows").innerHTML = Array.from({ length: 10 }, (_, i) =>
     '<div class="q"><b>Call ' + (i + 1) + '</b>' +
@@ -199,8 +270,6 @@ $("btnPaReset").addEventListener("click", async () => {
   const r = await api({ action: "resetToken", key: KEY, name: $("paName").value.trim() });
   $("paMsg").textContent = r.ok ? ("New token for " + r.name + ": " + r.token) : (r.error || "Reset failed. Check the desk key.");
 });
-$("btnResetPT").addEventListener("click", () => doReset(false, "resetMsg"));
-$("btnResetAll").addEventListener("click", () => doReset(true, "resetMsg"));
 window.__ADMIN__ = { api: api };
 </script>
 </body>

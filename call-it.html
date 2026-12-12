@@ -165,7 +165,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <div id="quickBody"><span class="note">Loading today's calls...</span></div>
   </div>
 
-  <p class="note" id="deskLink" style="display:none;text-align:center"><a href="call-it-admin.html" style="color:var(--gold)">You run this board. Open the desk.</a></p>
+  <div id="deskLink" style="display:none;text-align:center;margin:0 0 14px"><a class="btn gold" href="call-it-admin.html" style="display:inline-block;text-decoration:none;padding:12px 22px;font-weight:bold">🛠 ADMIN DESK</a><p class="note">Admin only, @DogPark. Reset game and stats from the desk. Best on desktop.</p></div>
 
   <nav class="cats" id="catNav" aria-label="Active Board categories"></nav>
   <nav class="views" aria-label="CALL IT screens">
@@ -187,7 +187,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C4 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C5 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -580,6 +580,7 @@ async function loadPlayer(name) {
     const dw = duels.filter(d => d.winner === p.name).length;
     $("playerCard").innerHTML = '<h2 class="sec" style="margin-top:0">' + (p.name === myName ? "🐾 MY PAGE" : "🐾 PLAYER PAGE") + "</h2>" +
       '<p class="note">' + (p.name === myName ? "Your Score Card, takes and duels. Pick new questions on the ACTIVE BOARD." : "Another player record. Pick questions on the ACTIVE BOARD.") + "</p>" +
+      (p.name === "@DogPark" && p.name === myName ? '<p style="text-align:center"><a class="btn gold" id="adminDeskBtn" href="call-it-admin.html" style="display:inline-block;text-decoration:none;padding:12px 22px;font-weight:bold">🛠 ADMIN DESK</a></p><p class="note" style="text-align:center">You are admin. Reset game and stats from the desk, best on desktop.</p>' : "") +
       '<button class="back" id="btnBack">&larr; Back to standings</button>' +
       '<div class="rankline">🏆 SCORE CARD · <b>' + esc(p.name) + "</b></div>" +
       '<p class="note" style="margin-top:4px">Playing since ' + new Date(p.joined).toLocaleDateString() + "</p>" +
