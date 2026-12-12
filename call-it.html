@@ -187,7 +187,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C5 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C6 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -411,7 +411,7 @@ function questionCard(x, me, banner) {
 
 function boardHead() {
   const label = catFilter === "ALL" ? "All categories" : catOf(catFilter).label + " only";
-  return '<h2 class="sec">🎯 ACTIVE BOARD</h2><p class="note">Open questions to pick. Showing: <b>' + esc(label) + '</b>. Your sealed picks live on MY PAGE.</p>';
+  return '<h2 class="sec">🎯 ACTIVE BOARD</h2><p class="note">Rotating open questions, refilled as you pick. Showing: <b>' + esc(label) + '</b>. Your sealed picks live on MY PAGE.</p>';
 }
 function render() {
   const me = BOARD.me;
@@ -447,7 +447,29 @@ function render() {
   const openQs = qs.filter(x => isOpenQ(x) && !myTake(x.id) && (!streakQ || x.id !== streakQ.id))
     .filter(x => catFilter === "ALL" || x.cat === catFilter)
     .sort((a, b) => Date.parse(a.settleISO) - Date.parse(b.settleISO));
-  const boardQs = openQs.slice(0, 6);
+  /* Rotating board: ALL interleaves categories so no category buries the rest.
+     A staked question leaves and the next bench question rotates in. */
+  let boardQs;
+  if (catFilter === "ALL") {
+    const byCat = {};
+    openQs.forEach(x => { (byCat[x.cat] = byCat[x.cat] || []).push(x); });
+    boardQs = [];
+    let round = 0;
+    while (boardQs.length < 6) {
+      let added = false;
+      const order = CATS.slice(1);
+      const off = (BOARD.mine || []).length % order.length;
+      const rotated = order.slice(off).concat(order.slice(0, off));
+      for (const c of rotated) {
+        const list = byCat[c.key] || [];
+        if (list[round]) { boardQs.push(list[round]); added = true; if (boardQs.length >= 6) break; }
+      }
+      if (!added) break;
+      round++;
+    }
+  } else {
+    boardQs = openQs.slice(0, 6);
+  }
   let boardHtml = "";
   if (showStreak) boardHtml += questionCard(streakQ, me, streakQ.streakDay === today ? "Today's streak question" : "Next streak question, " + streakQ.streakDay);
   if (!boardQs.length && !showStreak) {
