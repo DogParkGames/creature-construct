@@ -123,6 +123,11 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
   .stepper .mval{font-size:34px; min-width:64px}
 }
 
+.badge{border:3px solid var(--gold);border-radius:20px;padding:20px;background:linear-gradient(145deg,#241a02,#12151a 45%,#062417);box-shadow:0 12px 34px rgba(0,0,0,.45),inset 0 0 0 2px rgba(53,208,127,.35);text-align:center;margin:14px 0}
+.badge .bname{font-family:Oswald,sans-serif;font-size:34px;color:var(--gold);overflow-wrap:anywhere}
+.badge .brank{display:inline-block;background:var(--green);color:#08130c;font-weight:900;border-radius:999px;padding:5px 16px;margin:6px 0}
+.badge .bpoints{font-family:Oswald,sans-serif;font-size:52px;line-height:1;color:#fff}
+.badge .statgrid{text-align:center}
 /* Desktop theme fit (Shane, Dec 11): blog gold/green on dark, mobile unchanged.
    Every rule below is min-width gated, so phone layout is untouched. */
 @media (min-width:900px){
@@ -245,7 +250,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <p class="note" style="margin-top:10px"><b>Quick Calls.</b> At the top of the Active Board. Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> Callouts live on your page, not on a board slot: make one from MY PAGE or any player page, on your sealed takes or any open two-sided question, pick your side, name a player, and put Word up. Open callouts broadcast at the top of the Active Board and on The Cast until they are answered or the deadline passes, so staking a question never makes the callout option disappear. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C14 &middot; December 12, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C15 &middot; December 12, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -255,6 +260,7 @@ const $ = id => document.getElementById(id);
 let token = localStorage.getItem("callit_token") || "";
 let myName = localStorage.getItem("callit_name") || "";
 let BOARD = null;
+let CARD = null;
 const pick = {};
 const stakePick = {};
 const chgPick = {};
@@ -293,6 +299,7 @@ function show(view) {
   ["viewBoard", "viewMine", "viewStand", "viewPlayer"].forEach(v => $(v).style.display = "none");
   ["tabBoard", "tabMine", "tabStand", "tabPage"].forEach(t => $(t).classList.remove("on"));
   $(view).style.display = "block";
+  $("credCard").style.display = (view === "viewPlayer" || !(BOARD && BOARD.me)) ? "none" : "block";
   if (view === "viewBoard") $("tabBoard").classList.add("on");
   if (view === "viewMine") $("tabMine").classList.add("on");
   if (view === "viewStand") $("tabStand").classList.add("on");
@@ -784,6 +791,54 @@ async function loadStandings() {
   } catch (e) { $("standings").innerHTML = '<span class="note">Standings are unreachable right now.</span>'; }
 }
 
+
+function badgeHtml(p, dw, dl) {
+  CARD = { name:p.name, points:p.points||0, weekPoints:p.weekPoints||0, cred:p.cred, rank:p.rank, w:p.w, l:p.l, winPct:winPct(p.w,p.l), streak:p.streak||0, bestStreak:p.bestStreak||0, duels:dw+"-"+dl, quick:p.quickCalls||null, joined:p.joined };
+  const q = p.quickCalls && p.quickCalls.played ? p.quickCalls.best + "/10 best" : "No run yet";
+  return '<div class="badge" id="scoreBadge"><div class="note">🏆 CALL IT SCORE CARD</div><div class="bname">' + esc(p.name) + '</div><div class="brank">' + esc(p.rank) + '</div><div class="bpoints">' + (p.points||0).toLocaleString() + '</div><div class="lab">POINTS</div>' +
+  '<div class="statgrid">' +
+  '<div class="statbox"><div class="v">' + (p.weekPoints||0).toLocaleString() + '</div><div class="lab">Week Points</div></div>' +
+  '<div class="statbox"><div class="v">' + p.cred + '</div><div class="lab">Word</div></div>' +
+  '<div class="statbox"><div class="v">' + p.w + "-" + p.l + '</div><div class="lab">W-L</div></div>' +
+  '<div class="statbox"><div class="v">' + winPct(p.w,p.l) + '</div><div class="lab">Win %</div></div>' +
+  '<div class="statbox"><div class="v">' + (p.streak||0) + ((p.streak||0)>0?" 🔥":"") + '</div><div class="lab">Streak</div></div>' +
+  '<div class="statbox"><div class="v">' + (p.bestStreak||0) + '</div><div class="lab">Best Streak</div></div>' +
+  '<div class="statbox"><div class="v">' + dw + "-" + dl + '</div><div class="lab">Duels W-L</div></div>' +
+  '<div class="statbox"><div class="v">' + q + '</div><div class="lab">Quick Calls</div></div></div>' +
+  '<p class="note">Playing since ' + new Date(p.joined).toLocaleDateString() + ' · Say it. Stake it. Sealed.</p>' +
+  (p.name === myName ? '<button class="btn gold" id="btnCardTag">SHARE MY CARD TAG</button><div class="note" id="cardTagMsg"></div>' : "") + '</div>';
+}
+async function shareCardTag() {
+  if (!CARD) return;
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1080;
+  const x = c.getContext("2d");
+  const g = x.createLinearGradient(0,0,1080,1080); g.addColorStop(0,"#241a02"); g.addColorStop(.5,"#12151a"); g.addColorStop(1,"#062417");
+  x.fillStyle = g; x.fillRect(0,0,1080,1080);
+  x.strokeStyle = "#f7b500"; x.lineWidth = 14; x.strokeRect(28,28,1024,1024);
+  x.strokeStyle = "#35d07f"; x.lineWidth = 4; x.strokeRect(54,54,972,972);
+  x.textAlign = "center"; x.fillStyle = "#f7b500"; x.font = "900 64px Arial"; x.fillText("CALL IT",540,150);
+  x.fillStyle = "#fff"; x.font = "700 34px Arial"; x.fillText("SCORE CARD",540,205);
+  x.fillStyle = "#f7b500"; x.font = "900 76px Arial"; x.fillText(CARD.name,540,310);
+  x.fillStyle = "#35d07f"; x.font = "900 44px Arial"; x.fillText(CARD.rank.toUpperCase(),540,380);
+  x.fillStyle = "#fff"; x.font = "900 130px Arial"; x.fillText(CARD.points.toLocaleString(),540,530);
+  x.font = "700 34px Arial"; x.fillText("POINTS",540,580);
+  const rows = [["Week",CARD.weekPoints],["Word",CARD.cred],["W-L",CARD.w+"-"+CARD.l],["Win %",CARD.winPct],["Streak",CARD.streak],["Best",CARD.bestStreak],["Duels",CARD.duels],["Quick Calls",CARD.quick&&CARD.quick.played?CARD.quick.best+"/10 best":"No run yet"]];
+  rows.forEach((r,i)=>{ const col=i%4,row=Math.floor(i/4),cx=165+col*250,cy=700+row*150;
+    x.fillStyle="#fff"; x.font="900 46px Arial"; x.fillText(String(r[1]),cx,cy);
+    x.fillStyle="#f7b500"; x.font="700 26px Arial"; x.fillText(r[0].toUpperCase(),cx,cy+42); });
+  x.fillStyle = "#35d07f"; x.font = "700 34px Arial"; x.fillText("Say it. Stake it. Sealed.",540,1010);
+  const blob = await new Promise(r => c.toBlob(r,"image/png"));
+  const file = new File([blob], "call-it-card-tag.png", { type:"image/png" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files:[file] })) { await navigator.share({ files:[file], title:"CALL IT Score Card", text:CARD.name + " on CALL IT" }); return; }
+    throw new Error("no file share");
+  } catch(e) {
+    if (e && e.name === "AbortError") return;
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="call-it-card-tag.png"; a.click();
+    const m=$("cardTagMsg"); if(m)m.textContent="Card Tag image downloaded. Post it to Instagram or Facebook from your photos.";
+  }
+}
+
 async function loadPlayer(name) {
   try {
     const r = await api({ action: "player", name: name });
@@ -798,20 +853,7 @@ async function loadPlayer(name) {
       '<p class="note">' + (p.name === myName ? "Your Score Card, takes and duels. Make callouts from here, pick new questions on the ACTIVE BOARD." : "Another player record. Call them out below, or pick questions on the ACTIVE BOARD.") + "</p>" +
       (p.name === "@DogPark" && p.name === myName ? '<p style="text-align:center"><a class="btn gold" id="adminDeskBtn" href="call-it-admin.html" style="display:inline-block;text-decoration:none;padding:12px 22px;font-weight:bold">🛠 ADMIN DESK</a></p><p class="note" style="text-align:center">You are admin. Reset game and stats from the desk, best on desktop.</p>' : "") +
       '<button class="back" id="btnBack">&larr; Back to standings</button>' +
-      '<div class="rankline">🏆 SCORE CARD · <b>' + esc(p.name) + "</b></div>" +
-      '<p class="note" style="margin-top:4px">Playing since ' + new Date(p.joined).toLocaleDateString() + "</p>" +
-      '<div class="statgrid">' +
-      '<div class="statbox big"><div class="v">' + (p.points || 0).toLocaleString() + '</div><div class="lab">Points</div></div>' +
-      '<div class="statbox"><div class="v">' + (p.weekPoints || 0).toLocaleString() + '</div><div class="lab">Week Points</div></div>' +
-      '<div class="statbox"><div class="v">' + p.cred + '</div><div class="lab">Word</div></div>' +
-      '<div class="statbox"><div class="v grn">' + esc(p.rank) + '</div><div class="lab">Rank</div></div>' +
-      '<div class="statbox"><div class="v">' + p.w + "-" + p.l + '</div><div class="lab">W-L</div></div>' +
-      '<div class="statbox"><div class="v">' + winPct(p.w, p.l) + '</div><div class="lab">Win %</div></div>' +
-      '<div class="statbox"><div class="v">' + (p.streak || 0) + ((p.streak || 0) > 0 ? " 🔥" : "") + '</div><div class="lab">Streak</div></div>' +
-      '<div class="statbox"><div class="v">' + (p.bestStreak || 0) + '</div><div class="lab">Best Streak</div></div>' +
-      '<div class="statbox"><div class="v">' + dw + "-" + (duels.length - dw) + '</div><div class="lab">Duels W-L</div></div>' +
-      "</div>" +
-      (p.quickCalls && p.quickCalls.played ? '<p class="note" style="margin-top:10px">⚡ Quick Calls: ' + p.quickCalls.played + " days played &middot; " + p.quickCalls.correct + " of " + p.quickCalls.possible + " right &middot; best run " + p.quickCalls.best + " of 10</p>" : "") +
+      badgeHtml(p, dw, duels.length - dw) +
       ((r.duels && r.duels.length) ? '<div class="qhead" style="margin-top:14px"><span>🥊 Call-out duels</span><span>Winner takes the pot</span></div>' + r.duels.slice().reverse().map(d => duelLine(d)).join("") : "") +
       '<h2 class="sec">🎯 TAKES</h2>' +
       (r.takes.length ? dedupeTakes(r.takes, t => t.qid).slice().reverse().map(t => {
@@ -830,6 +872,7 @@ async function loadPlayer(name) {
     show("viewPlayer");
     if (p.name === myName) $("tabPage").classList.add("on"); else $("tabStand").classList.add("on");
     $("btnBack").addEventListener("click", () => { show("viewStand"); loadStandings(); });
+    const bct = $("btnCardTag"); if (bct) bct.addEventListener("click", shareCardTag);
   } catch (e) {}
 }
 
