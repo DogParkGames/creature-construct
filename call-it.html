@@ -119,6 +119,24 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
   .pickbtns button{font-size:15px}
   .stepper .mval{font-size:34px; min-width:64px}
 }
+
+/* Desktop dimensions (Shane, Dec 11): wider room on big screens, mobile unchanged. */
+@media (min-width:900px){
+ .wrap{max-width:1100px;padding:0 24px 70px}
+ body{font-size:17px}
+ .logo{font-size:54px}
+ .card{padding:22px}
+ #viewBoard{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+ #viewBoard>*{grid-column:1/-1;min-width:0}
+ #viewBoard>.card{grid-column:auto;margin:0}
+ table{width:100%;font-size:15px}
+ .tblwrap{width:100%}
+ .statgrid{grid-template-columns:repeat(5,1fr)}
+}
+@media (min-width:1100px){
+ .wrap{max-width:1200px}
+ .q{font-size:22px}
+}
 </style>
 </head>
 <body>
@@ -181,13 +199,13 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
   <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="duelCard" style="display:none"><div class="qhead"><span>🥊 Call-Out Duels</span><span>Winner takes the pot</span></div><div id="myDuels"></div></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>🎯 My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
 
   <div class="card">
-    <p class="note"><b>How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; the pick lives on your page, where you can change the side or the stake any time before its deadline. At the deadline the pick seals for good. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
+    <p class="note"><b>How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; One pick per player per question, never a repeat: the pick lives on your page, where you can change that same pick, side or stake, any time before its deadline. At the deadline the pick seals for good, no late picks, and the question resolves from its named source. Past-deadline questions leave the board until they resolve. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
     <p class="note" style="margin-top:10px"><b>The daily streak.</b> One featured question a day, pinned at the top of the board, same for everybody, settling that night. Stake Word on it like any take. Call it right and your streak grows. Call it wrong, or miss the day, and the streak resets to zero.</p>
     <p class="note" style="margin-top:10px"><b>Points.</b> Word is your stake money. Points are your record: they never get spent, they only climb, and standings sort by points. A right take pays <b>100 points</b>, plus a longshot bonus up to 50 when you called the unpopular side. A streak day right pays <b>50 points</b>, plus 10 for every day the streak runs, up to 50 more. A duel win pays <b>75 points</b> for your first win against that opponent each day, once you have 5 settled takes. Repeat wins the same day still take the Word pot, just no points. Quick Calls pay <b>10 points</b> a right answer, 50 more for a perfect run. Wrong pays zero and costs nothing. Week points reset every Monday; season points keep climbing and carry your rank: Starter, Loudmouth at 2,500, Sharp at 7,500, Prophet at 15,000, Oracle at 30,000.</p>
     <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C6 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C8 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -249,11 +267,29 @@ async function loadBoard() {
     render();
   } catch (e) { $("boardMsg").textContent = "The board is unreachable right now."; }
 }
-function myTake(qid) { return BOARD && BOARD.mine ? BOARD.mine.find(t => t.qid === qid) : null; }
+/* One pick per player per question: if repeat rows ever appear, latest wins. */
+function dedupeTakes(list, keyFn) {
+  const best = {};
+  (list || []).forEach(t => {
+    const k = keyFn(t);
+    if (!best[k] || Date.parse(t.ts) > Date.parse(best[k].ts)) best[k] = t;
+  });
+  return (list || []).filter(t => best[keyFn(t)] === t);
+}
+function myTake(qid) {
+  if (!BOARD || !BOARD.mine) return null;
+  return dedupeTakes(BOARD.mine, t => t.qid).find(t => t.qid === qid) || null;
+}
 function todayPT() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
-function isOpenQ(x) { return x.status === "open" && Date.now() < Date.parse(x.settleISO); }
+function isDueQ(x) {
+  if (x.status !== "open") return false;
+  if (x.due) return true;
+  const ms = Date.parse(x.settleISO);
+  return isNaN(ms) || Date.now() >= ms;
+}
+function isOpenQ(x) { return x.status === "open" && !isDueQ(x); }
 
 function renderCatNav() {
   const qs = (BOARD && BOARD.questions) || [];
@@ -357,7 +393,7 @@ function questionCard(x, me, banner) {
   const total = x.pool.reduce((a, b) => a + b, 0);
   const mine = myTake(x.id);
   const settled = x.status === "settled";
-  const closed = !settled && Date.now() >= Date.parse(x.settleISO);
+  const closed = !settled && isDueQ(x);
   const cat = catOf(x.cat);
   const outs = x.outs.map((o, i) => {
     const pct = total ? Math.round(100 * x.pool[i] / total) : 0;
@@ -398,7 +434,7 @@ function questionCard(x, me, banner) {
   }
   let status = "";
   if (settled) status = '<div class="mine">Settled: <b>' + esc(x.outs[x.outcome]) + "</b>.</div>";
-  else if (closed) status = '<div class="mine">Closed. The desk settles this from the source.</div>';
+  else if (closed) status = '<div class="mine">DUE. Deadline passed, picks sealed. Resolving from the named source.</div>';
   const head = banner
     ? '<span style="color:var(--gold)">🔥 ' + esc(banner) + "</span>"
     : '<span class="catpill" style="background:' + cat.color + '">' + cat.icon + " " + cat.label + "</span>";
@@ -481,13 +517,13 @@ function render() {
   }
   $("viewBoard").innerHTML = boardHead() + boardHtml;
   renderMyDuels();
-  const mineList = (BOARD.mine || []).slice().reverse();
+  const mineList = dedupeTakes(BOARD.mine || [], t => t.qid).slice().reverse();
   $("myTakes").innerHTML = mineList.length ? mineList.map(t => {
     const x = qs.find(q => q.id === t.qid) || { q: t.qid, outs: [], status: "settled", settleISO: "2000-01-01T00:00:00Z", settleLabel: "" };
     const cat = catOf(x.cat);
-    const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + "</span>" : '<span class="lost">Lost ' + t.stake + "</span>";
+    const st = t.status === "open" ? (isDueQ(x) ? "DUE, resolving" : "Open") : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + "</span>" : '<span class="lost">Lost ' + t.stake + "</span>";
     let chg = "";
-    const canChange = t.status === "open" && x.status === "open" && Date.now() < Date.parse(x.settleISO) && me;
+    const canChange = t.status === "open" && isOpenQ(x) && me;
     if (canChange) {
       if (chgPick[t.qid] === undefined) chgPick[t.qid] = t.side;
       if (chgStake[t.qid] === undefined) chgStake[t.qid] = t.stake;
@@ -498,7 +534,7 @@ function render() {
         '<div class="err" id="chgerr-' + t.qid + '"></div>' +
         '<p class="note" style="text-align:center">Change it any time before the deadline (' + esc(x.settleLabel) + "). At the deadline it seals for good.</p></div>";
     } else if (t.status === "open") {
-      chg = '<br><span class="note">Deadline passed. This pick is sealed for good.</span>';
+      chg = '<br><span class="note">DUE. Deadline passed, this pick is sealed for good and resolving from the named source.</span>';
     }
     let proj = "";
     if (t.status === "open" && x.pool) {
@@ -524,24 +560,36 @@ function render() {
     render();
   }));
 }
+const inFlight = {};
 async function changePick(qid) {
+  if (inFlight["chg" + qid]) return;
   const err = $("chgerr-" + qid);
+  const q = BOARD && BOARD.questions ? BOARD.questions.find(x => x.id === qid) : null;
+  if (q && !isOpenQ(q)) { err.textContent = "The deadline has passed. That pick is sealed for good and resolves now."; await loadBoard(); return; }
+  inFlight["chg" + qid] = true;
   try {
     const r = await api({ action: "changeTake", token: token, qid: qid, side: chgPick[qid], stake: clampStake(chgStake[qid] === undefined ? 20 : chgStake[qid]) });
     if (!r.ok) { err.textContent = r.error || "The desk refused that change."; return; }
     await loadBoard();
     if (myName) await loadPlayer(myName);
   } catch (e) { err.textContent = "The board is unreachable right now."; }
+  finally { delete inFlight["chg" + qid]; }
 }
 async function seal(qid) {
+  if (inFlight["seal" + qid]) return;
   const err = $("err-" + qid);
   const side = pick[qid];
   if (side === undefined) { err.textContent = "Pick a side first."; return; }
+  if (myTake(qid)) { err.textContent = "You already have a pick on that question. One pick per player. Change it on your page."; return; }
+  const q = BOARD && BOARD.questions ? BOARD.questions.find(x => x.id === qid) : null;
+  if (q && !isOpenQ(q)) { err.textContent = "That question is closed. The deadline passed and it resolves now. No late picks."; await loadBoard(); return; }
+  inFlight["seal" + qid] = true;
   try {
     const r = await api({ action: "take", token: token, qid: qid, side: side, stake: stakeOf(qid) });
     if (!r.ok) { err.textContent = r.error || "The desk refused that take."; return; }
     await loadBoard();
   } catch (e) { err.textContent = "The board is unreachable right now."; }
+  finally { delete inFlight["seal" + qid]; }
 }
 
 async function loadCast() {
@@ -550,7 +598,9 @@ async function loadCast() {
     const r = await api({ action: "feed" });
     if (!r.ok || !r.feed || !r.feed.length) { $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes</span></div><span class="note">No stakes cast yet. The first one lands here.</span>'; return; }
     const qs = (BOARD && BOARD.questions) || [];
-    $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes, duels and points</span></div>' + r.feed.map(f => {
+    const feedDeduped = dedupeTakes(r.feed.filter(f => f.type === "take"), f => f.name + "|" + f.qid);
+    const feedRows = r.feed.filter(f => f.type !== "take" || feedDeduped.indexOf(f) >= 0);
+    $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes, duels and points</span></div>' + feedRows.map(f => {
       if (f.type === "duel") return duelLine(f);
       if (f.type === "points") return '<div class="take" style="border-left-color:var(--gold)">🏆 <b>' + esc(f.name) + "</b> banked <b>" + f.points + " points</b> &middot; " + esc(f.reason) + "</div>";
       const x = qs.find(q => q.id === f.qid);
@@ -620,7 +670,7 @@ async function loadPlayer(name) {
       (p.quickCalls && p.quickCalls.played ? '<p class="note" style="margin-top:10px">⚡ Quick Calls: ' + p.quickCalls.played + " days played &middot; " + p.quickCalls.correct + " of " + p.quickCalls.possible + " right &middot; best run " + p.quickCalls.best + " of 10</p>" : "") +
       ((r.duels && r.duels.length) ? '<div class="qhead" style="margin-top:14px"><span>🥊 Call-out duels</span><span>Winner takes the pot</span></div>' + r.duels.slice().reverse().map(d => duelLine(d)).join("") : "") +
       '<h2 class="sec">🎯 TAKES</h2>' +
-      (r.takes.length ? r.takes.slice().reverse().map(t => {
+      (r.takes.length ? dedupeTakes(r.takes, t => t.qid).slice().reverse().map(t => {
         const st = t.status === "open" ? "Open" : t.status === "won" ? '<span class="won">Won +' + (t.payout - t.stake) + "</span>" : '<span class="lost">Lost ' + t.stake + "</span>";
         let proj = "";
         const bq = (BOARD && BOARD.questions) ? BOARD.questions.find(q => q.id === t.qid) : null;
