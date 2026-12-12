@@ -74,6 +74,9 @@ nav.views button.on{border-color:var(--gold); color:var(--gold)}
 .duelrow{display:flex; gap:8px; margin-top:12px; align-items:stretch; flex-wrap:wrap}
 .duelrow input{flex:1; min-width:160px; width:auto; margin:0}
 .duelrow .btn{margin-top:0}
+select{width:100%; padding:11px; border-radius:10px; border:2px solid var(--line); background:#12151a; color:var(--ink); font-size:15px; font-weight:700; font-family:inherit; margin:0 0 10px}
+.card.broadcast{border:2px solid var(--red)}
+.broadcast .take{border-left-color:var(--red)}
 input[type=text], input[type=email]{width:100%; padding:11px; border-radius:10px; border:2px solid var(--line); background:#12151a; color:var(--ink); font-size:15px; font-weight:700; font-family:inherit; margin:0 0 10px}
 .mine{border-left:3px solid var(--gold); padding:10px 12px; background:#12151a; border-radius:0 10px 10px 0; margin-top:12px; font-size:14.5px; font-weight:700; overflow-wrap:break-word}
 .mine .in{font-family:Oswald,sans-serif; letter-spacing:1px; color:var(--green); font-size:13px}
@@ -141,7 +144,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
  #viewBoard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
  #viewBoard>*{grid-column:1/-1;min-width:0}
  #viewBoard>.card{grid-column:auto;margin:0;height:100%;display:flex;flex-direction:column}
- #viewBoard>.card.streakcard{grid-column:1/-1}
+ #viewBoard>.card.streakcard,#viewBoard>.card.broadcast{grid-column:1/-1}
  #viewBoard .pickbox{margin-top:auto}
  .q{line-height:1.4}
  .pickbtns button{min-height:58px}
@@ -227,16 +230,16 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
   <div id="viewBoard"><h2 class="sec">🎯 ACTIVE BOARD</h2><p class="note">Open questions to pick. The category tabs above filter this board.</p><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div>
   <div id="viewMine" style="display:none"><div class="card" id="castFeed"><span class="note">Loading the cast...</span></div></div>
   <div id="viewStand" style="display:none"><div class="card" id="standings"><span class="note">Loading standings...</span></div></div>
-  <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="duelCard" style="display:none"><div class="qhead"><span>🥊 Call-Out Duels</span><span>Winner takes the pot</span></div><div id="myDuels"></div></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>🎯 My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
+  <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="duelCard" style="display:none"><div class="qhead"><span>🥊 Call-Out Duels</span><span>Winner takes the pot</span></div><div id="myDuels"></div></div><div class="card" id="calloutCard" style="display:none"><div class="qhead"><span>🥊 Make a Call-Out</span><span>From your page, any time before the deadline</span></div><div id="calloutComposer"></div></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>🎯 My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
 
   <div class="card">
     <p class="note"><b>How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; One pick per player per question, never a repeat: the pick lives on your page, where you can change that same pick, side or stake, any time before its deadline. At the deadline the pick seals for good, no late picks, and the question resolves from its named source. Past-deadline questions leave the board until they resolve. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
     <p class="note" style="margin-top:10px"><b>The daily streak.</b> One featured question a day, pinned at the top of the board, same for everybody, settling that night. Stake Word on it like any take. Call it right and your streak grows. Call it wrong, or miss the day, and the streak resets to zero.</p>
     <p class="note" style="margin-top:10px"><b>Points.</b> Word is your stake money. Points are your record: they never get spent, they only climb, and standings sort by points. A right take pays <b>100 points</b>, plus a longshot bonus up to 50 when you called the unpopular side. A streak day right pays <b>50 points</b>, plus 10 for every day the streak runs, up to 50 more. A duel win pays <b>75 points</b> for your first win against that opponent each day, once you have 5 settled takes. Repeat wins the same day still take the Word pot, just no points. Quick Calls pay <b>10 points</b> a right answer, 50 more for a perfect run. Wrong pays zero and costs nothing. Week points reset every Monday; season points keep climbing and carry your rank: Starter, Loudmouth at 2,500, Sharp at 7,500, Prophet at 15,000, Oracle at 30,000.</p>
     <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
-    <p class="note" style="margin-top:10px"><b>Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
+    <p class="note" style="margin-top:10px"><b>Call-out duels.</b> Callouts live on your page, not on a board slot: make one from MY PAGE or any player page, on your sealed takes or any open two-sided question, pick your side, name a player, and put Word up. Open callouts broadcast at the top of the Active Board and on The Cast until they are answered or the deadline passes, so staking a question never makes the callout option disappear. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C9 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C10 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -251,6 +254,9 @@ const stakePick = {};
 const chgPick = {};
 const chgStake = {};
 const duelOpp = {};
+/* Page-based callout composer state. Persists across board refills: staking a
+   question clears its board slot, never the callout option. */
+let coOpp = "", coQid = "", coSide = 0, coStake = 20;
 let catFilter = "ALL";
 
 /* Dog Park style category menu. CALL IT is mixed media; SPORTS is a guest. */
@@ -362,43 +368,127 @@ function duelLine(d) {
   else if (d.status === "withdrawn") st = esc(d.challenger) + " withdrew the call-out. Stake returned.";
   else if (d.status === "expired") st = "Expired unanswered. Stake returned.";
   else if (d.status === "settled") st = '<span class="won">' + esc(d.winner) + " took the " + pot + " Word pot.</span>";
+  if ((d.status === "pending" || d.status === "accepted") && d.settleLabel) st += " Answer by: " + esc(d.settleLabel) + ".";
   return '<div class="take" style="border-left-color:var(--red)"><b>' + esc(d.challenger) + "</b> called out <b>" + esc(d.opponent) + "</b>: " + d.stake + " Word on <b>" + esc(d.sideLabel) + "</b> against <b>" + esc(d.oppSideLabel) + "</b>.<br><span class=\"note\">" + esc(d.q) + "<br>" + st + "</span></div>";
+}
+function openCallouts() {
+  /* Brain v1.9 broadcasts every live callout. Fall back to my duels on an
+     older Brain so nothing breaks before deploy. */
+  const list = (BOARD && BOARD.callouts) || (BOARD && BOARD.duels) || [];
+  return list.filter(d => d.status === "pending" || d.status === "accepted");
+}
+function duelButtons(d, ctx) {
+  let btns = "";
+  if (d.status === "pending" && myName && d.opponent === myName)
+    btns = '<div class="callrow" style="justify-content:flex-start"><button class="btn gold small" data-duel-accept="' + d.id + '">ANSWER IT: ' + d.stake + " WORD ON " + esc(String(d.oppSideLabel).toUpperCase()) + "</button>" +
+      '<button class="btn ghost small" data-duel-decline="' + d.id + '">DECLINE</button></div>';
+  if (d.status === "pending" && myName && d.challenger === myName)
+    btns = '<div class="callrow" style="justify-content:flex-start"><button class="btn ghost small" data-duel-withdraw="' + d.id + '">WITHDRAW CALL-OUT</button></div>';
+  if (btns) btns += '<div class="err" id="duelerr-' + ctx + "-" + d.id + '"></div>';
+  return btns;
+}
+function bindDuelButtons() {
+  document.querySelectorAll("[data-duel-accept]").forEach(b => { if (!b.dataset.bound) { b.dataset.bound = "1"; b.addEventListener("click", () => duelRespond(b.dataset.duelAccept, 1)); } });
+  document.querySelectorAll("[data-duel-decline]").forEach(b => { if (!b.dataset.bound) { b.dataset.bound = "1"; b.addEventListener("click", () => duelRespond(b.dataset.duelDecline, 0)); } });
+  document.querySelectorAll("[data-duel-withdraw]").forEach(b => { if (!b.dataset.bound) { b.dataset.bound = "1"; b.addEventListener("click", () => duelCancel(b.dataset.duelWithdraw)); } });
+}
+function broadcastHtml(ctx) {
+  const list = openCallouts();
+  if (!list.length) return "";
+  return '<div class="card broadcast"><div class="qhead"><span>📣 Open Call-Outs</span><span>Broadcast until answered or the deadline</span></div>' +
+    list.map(d => duelLine(d) + duelButtons(d, ctx)).join("") + "</div>";
+}
+function calloutQuestions() {
+  /* Sealed takes first, then every open two-sided question. The list comes
+     from the full question set, so a staked question stays callable. */
+  const qs = ((BOARD && BOARD.questions) || []).filter(x => isOpenQ(x) && x.outs.length === 2);
+  const mineIds = dedupeTakes((BOARD && BOARD.mine) || [], t => t.qid)
+    .filter(t => t.status === "open").map(t => t.qid);
+  return qs.slice().sort((a, b) =>
+    (mineIds.indexOf(b.id) >= 0) - (mineIds.indexOf(a.id) >= 0) ||
+    Date.parse(a.settleISO) - Date.parse(b.settleISO));
+}
+function renderComposer() {
+  const card = $("calloutCard");
+  if (!card) return;
+  if (!myName || !token || !BOARD || !BOARD.me) { card.style.display = "none"; return; }
+  const list = calloutQuestions();
+  card.style.display = "block";
+  if (!list.length) { $("calloutComposer").innerHTML = '<span class="note">No open two-sided questions to call out on right now. New questions land continually.</span>'; return; }
+  if (!list.some(x => x.id === coQid)) {
+    const firstMine = list.find(x => myTake(x.id));
+    coQid = (firstMine || list[0]).id;
+    const mt = myTake(coQid);
+    if (mt) { coSide = mt.side; coStake = clampStake(mt.stake); }
+  }
+  const q = list.find(x => x.id === coQid);
+  const mineIds = dedupeTakes(BOARD.mine || [], t => t.qid).filter(t => t.status === "open").map(t => t.qid);
+  $("calloutComposer").innerHTML =
+    '<p class="note" style="margin-top:0">Your sealed takes are listed first. The callout broadcasts on the Active Board and The Cast until answered or the deadline. They must take the other side for the same Word, or decline in public.</p>' +
+    '<input type="text" id="coOpp" placeholder="Call out a player, @name" value="' + esc(coOpp) + '">' +
+    '<select id="coQ">' + list.map(x =>
+      '<option value="' + esc(x.id) + '"' + (x.id === coQid ? " selected" : "") + ">" +
+      (mineIds.indexOf(x.id) >= 0 ? "★ Your take: " : "") + esc(x.q) + " (settles " + esc(x.settleLabel) + ")</option>").join("") + "</select>" +
+    '<div class="pickbtns">' + q.outs.map((o, i) =>
+      '<button class="' + (coSide === i ? "on" : "") + '" data-coside="' + i + '">' + esc(o) + " WINS</button>").join("") + "</div>" +
+    stepperHtml("composer", coStake, "co") +
+    '<div class="pickread">Your call-out: <b>' + esc(q.outs[coSide]) + "</b> for " + coStake + " Word" +
+      (coOpp ? " against <b>" + esc(coOpp.charAt(0) === "@" ? coOpp : "@" + coOpp) + "</b>" : "") + "</div>" +
+    '<div class="callrow"><button class="btn gold" id="btnCallout">🥊 SEND THE CALL-OUT</button></div>' +
+    '<div class="err" id="coErr"></div>';
+  $("coOpp").addEventListener("input", e => { coOpp = e.target.value; });
+  $("coQ").addEventListener("change", e => {
+    coQid = e.target.value;
+    const mt = myTake(coQid);
+    if (mt) { coSide = mt.side; coStake = clampStake(mt.stake); }
+    renderComposer();
+  });
+  document.querySelectorAll("[data-coside]").forEach(b => b.addEventListener("click", () => { coSide = +b.dataset.coside; renderComposer(); }));
+  document.querySelectorAll('[data-step="co"]').forEach(b => b.addEventListener("click", () => { coStake = clampStake(coStake + (+b.dataset.d)); renderComposer(); }));
+  $("btnCallout").addEventListener("click", sendCallout);
+}
+async function sendCallout() {
+  const err = $("coErr");
+  const opp = ($("coOpp") ? $("coOpp").value : coOpp).trim();
+  coOpp = opp;
+  if (!opp) { err.textContent = "Name the player you are calling out."; return; }
+  if (inFlight.callout) return;
+  inFlight.callout = true;
+  try {
+    const r = await api({ action: "duelCreate", token: token, opponent: opp, qid: coQid, side: coSide, stake: coStake });
+    if (!r.ok) { err.textContent = r.error || "The desk refused that call-out."; return; }
+    await loadBoard();
+    if (myName) await loadPlayer(myName);
+  } catch (e) { err.textContent = "The board is unreachable right now."; }
+  finally { delete inFlight.callout; }
 }
 function renderMyDuels() {
   const duels = (BOARD && BOARD.duels) || [];
   const card = $("duelCard");
   if (!myName || !token) { card.style.display = "none"; return; }
   card.style.display = "block";
-  if (!duels.length) { $("myDuels").innerHTML = '<span class="note">No duels yet. Pick a side on a two-sided question, name a player, and call them out.</span>'; return; }
-  $("myDuels").innerHTML = duels.slice().reverse().map(d => {
-    let btns = "";
-    if (d.status === "pending" && d.opponent === myName)
-      btns = '<div class="callrow" style="justify-content:flex-start"><button class="btn gold small" data-duel-accept="' + d.id + '">ANSWER IT: ' + d.stake + " WORD ON " + esc(String(d.oppSideLabel).toUpperCase()) + "</button>" +
-        '<button class="btn ghost small" data-duel-decline="' + d.id + '">DECLINE</button></div><div class="err" id="duelerr-' + d.id + '"></div>';
-    if (d.status === "pending" && d.challenger === myName)
-      btns = '<div class="callrow" style="justify-content:flex-start"><button class="btn ghost small" data-duel-withdraw="' + d.id + '">WITHDRAW CALL-OUT</button></div><div class="err" id="duelerr-' + d.id + '"></div>';
-    return duelLine(d) + btns;
-  }).join("");
-  document.querySelectorAll("[data-duel-accept]").forEach(b => b.addEventListener("click", () => duelRespond(b.dataset.duelAccept, 1)));
-  document.querySelectorAll("[data-duel-decline]").forEach(b => b.addEventListener("click", () => duelRespond(b.dataset.duelDecline, 0)));
-  document.querySelectorAll("[data-duel-withdraw]").forEach(b => b.addEventListener("click", () => duelCancel(b.dataset.duelWithdraw)));
+  if (!duels.length) { $("myDuels").innerHTML = '<span class="note">No duels yet. Make a call-out below, from your sealed takes or any open two-sided question.</span>'; return; }
+  $("myDuels").innerHTML = duels.slice().reverse().map(d => duelLine(d) + duelButtons(d, "mine")).join("");
+  bindDuelButtons();
 }
 async function duelRespond(id, accept) {
-  const err = $("duelerr-" + id);
+  const err = document.querySelector('[id^="duelerr-"][id$="-' + id + '"]');
   try {
     const r = await api({ action: "duelRespond", token: token, duelId: id, accept: accept });
-    if (!r.ok) { if (err) err.textContent = r.error || "The desk refused that answer."; await loadBoard(); return; }
+    if (!r.ok) { await loadBoard(); const e2 = document.querySelector('[id^="duelerr-"][id$="-' + id + '"]'); if (e2) e2.textContent = r.error || "The desk refused that answer."; return; }
     await loadBoard();
-    if (myName) await loadPlayer(myName);
+    if (myName && $("viewPlayer").style.display !== "none") await loadPlayer(myName);
+    if ($("viewMine").style.display !== "none") await loadCast();
   } catch (e) { if (err) err.textContent = "The board is unreachable right now."; }
 }
 async function duelCancel(id) {
-  const err = $("duelerr-" + id);
+  const err = document.querySelector('[id^="duelerr-"][id$="-' + id + '"]');
   try {
     const r = await api({ action: "duelCancel", token: token, duelId: id });
     if (!r.ok) { if (err) err.textContent = r.error || "The desk refused that withdrawal."; return; }
     await loadBoard();
-    if (myName) await loadPlayer(myName);
+    if (myName && $("viewPlayer").style.display !== "none") await loadPlayer(myName);
+    if ($("viewMine").style.display !== "none") await loadCast();
   } catch (e) { if (err) err.textContent = "The board is unreachable right now."; }
 }
 async function duelCreate(qid) {
@@ -456,9 +546,7 @@ function questionCard(x, me, banner) {
       stepperHtml(x.id, stake, "stake") + read +
       '<div class="callrow"><button class="btn" data-seal="' + x.id + '">MAKE THE CALL</button></div>';
     if (x.outs.length === 2)
-      action += '<div class="duelrow"><input type="text" id="duelopp-' + x.id + '" placeholder="Call out a player, @name" value="' + esc(duelOpp[x.id] || "") + '">' +
-        '<button class="btn gold" data-duel="' + x.id + '">🥊 CALL OUT</button></div>' +
-        '<p class="note" style="text-align:center;margin-top:8px">A duel uses your picked side and stake. They must take the other side for the same Word, or decline in public.</p>';
+      action += '<p class="note" style="text-align:center;margin-top:8px">Want a duel on this one? Callouts are made from MY PAGE or a player page, so they never disappear when a question leaves the board.</p>';
     action += '<div class="err" id="err-' + x.id + '"></div></div>';
   } else {
     action = '<div class="pickbox"><div class="pickbtns">' + outs + "</div></div>";
@@ -546,8 +634,10 @@ function render() {
   } else {
     boardHtml += boardQs.map(x => questionCard(x, me, "")).join("");
   }
-  $("viewBoard").innerHTML = boardHead() + boardHtml;
+  $("viewBoard").innerHTML = boardHead() + broadcastHtml("board") + boardHtml;
+  bindDuelButtons();
   renderMyDuels();
+  renderComposer();
   const mineList = dedupeTakes(BOARD.mine || [], t => t.qid).slice().reverse();
   $("myTakes").innerHTML = mineList.length ? mineList.map(t => {
     const x = qs.find(q => q.id === t.qid) || { q: t.qid, outs: [], status: "settled", settleISO: "2000-01-01T00:00:00Z", settleLabel: "" };
@@ -574,17 +664,26 @@ function render() {
       const net = pay - t.stake;
       proj = '<br><span class="note">If <b>' + esc(x.outs[t.side] || "") + '</b> wins as the pools stand: <b style="color:var(--gold)">you get ' + pay + " Word</b> (net " + (net >= 0 ? "+" : "") + net + "). It moves as others stake.</span>";
     }
+    const coBtn = (t.status === "open" && isOpenQ(x) && x.outs.length === 2 && me)
+      ? '<div class="callrow" style="justify-content:flex-start"><button class="btn gold small" data-callout-take="' + t.qid + '">🥊 CALL OUT ON THIS TAKE</button></div>' : "";
     return '<div class="take" style="border-left-color:' + cat.color + '"><span class="catpill" style="background:' + cat.color + '">' + cat.icon + " " + cat.label + "</span> " +
       "<b>" + esc(x.outs[t.side] || "") + "</b> for " + t.stake + " Word &middot; " + st +
-      '<br><span class="note">' + esc(x.q) + "<br>Last set " + new Date(t.ts).toLocaleString() + "</span>" + proj + chg + "</div>";
+      '<br><span class="note">' + esc(x.q) + "<br>Last set " + new Date(t.ts).toLocaleString() + "</span>" + proj + coBtn + chg + "</div>";
   }).join("") : '<span class="note">No takes yet. Pick a side on the board and put Word on it.</span>';
   document.querySelectorAll(".pickbtns button[data-q]").forEach(b => b.addEventListener("click", () => { pick[b.dataset.q] = +b.dataset.i; render(); }));
   document.querySelectorAll("[data-seal]").forEach(b => b.addEventListener("click", () => seal(b.dataset.seal)));
-  document.querySelectorAll("[data-duel]").forEach(b => b.addEventListener("click", () => duelCreate(b.dataset.duel)));
-  document.querySelectorAll("[id^='duelopp-']").forEach(inp => inp.addEventListener("input", () => { duelOpp[inp.id.slice(8)] = inp.value; }));
   document.querySelectorAll("[data-chgq]").forEach(b => b.addEventListener("click", () => { chgPick[b.dataset.chgq] = +b.dataset.chgi; render(); }));
   document.querySelectorAll("[data-change]").forEach(b => b.addEventListener("click", () => changePick(b.dataset.change)));
+  document.querySelectorAll("[data-callout-take]").forEach(b => b.addEventListener("click", () => {
+    const t = myTake(b.dataset.calloutTake);
+    coQid = b.dataset.calloutTake;
+    if (t) { coSide = t.side; coStake = clampStake(t.stake); }
+    renderComposer();
+    $("calloutCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    const inp = $("coOpp"); if (inp) inp.focus();
+  }));
   document.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.step === "co") return;
     const qid = b.dataset.q, d = +b.dataset.d;
     if (b.dataset.step === "chg") chgStake[qid] = clampStake((chgStake[qid] === undefined ? 20 : chgStake[qid]) + d);
     else stakePick[qid] = clampStake(stakeOf(qid) + d);
@@ -630,8 +729,10 @@ async function loadCast() {
     if (!r.ok || !r.feed || !r.feed.length) { $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes</span></div><span class="note">No stakes cast yet. The first one lands here.</span>'; return; }
     const qs = (BOARD && BOARD.questions) || [];
     const feedDeduped = dedupeTakes(r.feed.filter(f => f.type === "take"), f => f.name + "|" + f.qid);
-    const feedRows = r.feed.filter(f => f.type !== "take" || feedDeduped.indexOf(f) >= 0);
-    $("castFeed").innerHTML = '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes, duels and points</span></div>' + feedRows.map(f => {
+    const feedRows = r.feed.filter(f => (f.type !== "take" || feedDeduped.indexOf(f) >= 0) &&
+      !(f.type === "duel" && (f.status === "pending" || f.status === "accepted")));
+    $("castFeed").innerHTML = broadcastHtml("cast") +
+      '<div class="qhead"><span>🎙️ The Cast</span><span>Latest stakes, duels and points</span></div>' + feedRows.map(f => {
       if (f.type === "duel") return duelLine(f);
       if (f.type === "points") return '<div class="take" style="border-left-color:var(--gold)">🏆 <b>' + esc(f.name) + "</b> banked <b>" + f.points + " points</b> &middot; " + esc(f.reason) + "</div>";
       const x = qs.find(q => q.id === f.qid);
@@ -649,6 +750,7 @@ async function loadCast() {
         "<b>" + esc(f.name) + "</b> put " + f.stake + " Word on <b>" + esc(sideLabel) + "</b> &middot; " + st + proj +
         '<br><span class="note">' + esc(qtext) + "<br>" + new Date(f.ts).toLocaleString() + "</span></div>";
     }).join("");
+    bindDuelButtons();
   } catch (e) { $("castFeed").innerHTML = '<span class="note">The cast is unreachable right now.</span>'; }
 }
 
@@ -679,10 +781,12 @@ async function loadPlayer(name) {
     if (!r.ok) return;
     const p = r.player;
     $("myTakesCard").style.display = (p.name === myName && token) ? "block" : "none";
+    if (p.name !== myName && token) coOpp = p.name;
+    renderComposer();
     const duels = (r.duels || []).filter(d => d.status === "settled");
     const dw = duels.filter(d => d.winner === p.name).length;
     $("playerCard").innerHTML = '<h2 class="sec" style="margin-top:0">' + (p.name === myName ? "🐾 MY PAGE" : "🐾 PLAYER PAGE") + "</h2>" +
-      '<p class="note">' + (p.name === myName ? "Your Score Card, takes and duels. Pick new questions on the ACTIVE BOARD." : "Another player record. Pick questions on the ACTIVE BOARD.") + "</p>" +
+      '<p class="note">' + (p.name === myName ? "Your Score Card, takes and duels. Make callouts from here, pick new questions on the ACTIVE BOARD." : "Another player record. Call them out below, or pick questions on the ACTIVE BOARD.") + "</p>" +
       (p.name === "@DogPark" && p.name === myName ? '<p style="text-align:center"><a class="btn gold" id="adminDeskBtn" href="call-it-admin.html" style="display:inline-block;text-decoration:none;padding:12px 22px;font-weight:bold">🛠 ADMIN DESK</a></p><p class="note" style="text-align:center">You are admin. Reset game and stats from the desk, best on desktop.</p>' : "") +
       '<button class="back" id="btnBack">&larr; Back to standings</button>' +
       '<div class="rankline">🏆 SCORE CARD · <b>' + esc(p.name) + "</b></div>" +
