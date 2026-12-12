@@ -120,22 +120,53 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
   .stepper .mval{font-size:34px; min-width:64px}
 }
 
-/* Desktop dimensions (Shane, Dec 11): wider room on big screens, mobile unchanged. */
+/* Desktop theme fit (Shane, Dec 11): blog gold/green on dark, mobile unchanged.
+   Every rule below is min-width gated, so phone layout is untouched. */
 @media (min-width:900px){
- .wrap{max-width:1100px;padding:0 24px 70px}
- body{font-size:17px}
- .logo{font-size:54px}
- .card{padding:22px}
- #viewBoard{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+ :root{--gold:#f7b500; --green:#35d07f}
+ body{font-size:17px;background-image:radial-gradient(1100px 420px at 50% -80px,rgba(247,181,0,.13),transparent 65%),radial-gradient(900px 380px at 85% 0,rgba(53,208,127,.10),transparent 60%),repeating-linear-gradient(0deg,transparent,transparent 47px,rgba(255,255,255,.014) 48px)}
+ .wrap{max-width:1100px;padding:0 28px 72px}
+ header.top{padding:30px 10px 2px}
+ .logo{font-size:64px;letter-spacing:4px;text-shadow:0 2px 24px rgba(247,181,0,.25)}
+ .tagline{font-size:17px;letter-spacing:.4px}
+ .banner{max-height:300px;object-fit:cover;object-position:center 38%;border:2px solid rgba(247,181,0,.45);border-radius:20px;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+ nav.cats{flex-wrap:nowrap;gap:7px;margin:22px 0 8px}
+ nav.cats button{flex:1 1 0;min-width:0;padding:11px 4px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ nav.cats button .cnt{min-width:18px;margin-left:4px;padding:0 4px}
+ nav.views{flex-wrap:nowrap;gap:10px;margin:8px 0 18px}
+ nav.views button{flex:1 1 0;min-width:0;padding:11px 6px;font-size:15px;white-space:nowrap}
+ nav.views button.on{background:rgba(247,181,0,.12);box-shadow:inset 0 0 0 1px rgba(247,181,0,.35)}
+ .card{padding:22px 24px;border-radius:18px;margin-bottom:18px;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+ .card.streakcard{grid-column:1/-1;border-color:var(--gold);background:linear-gradient(180deg,rgba(247,181,0,.10),var(--panel))}
+ #viewBoard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
  #viewBoard>*{grid-column:1/-1;min-width:0}
- #viewBoard>.card{grid-column:auto;margin:0}
- table{width:100%;font-size:15px}
- .tblwrap{width:100%}
- .statgrid{grid-template-columns:repeat(5,1fr)}
+ #viewBoard>.card{grid-column:auto;margin:0;height:100%;display:flex;flex-direction:column}
+ #viewBoard>.card.streakcard{grid-column:1/-1}
+ #viewBoard .pickbox{margin-top:auto}
+ .q{line-height:1.4}
+ .pickbtns button{min-height:58px}
+ #credCard .statgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #credCard .statbox{min-height:86px;display:flex;flex-direction:column;justify-content:center}
+ .statbox .v{font-size:27px}
+ .statbox.big .v{font-size:38px}
+ .tblwrap{width:100%;overflow-x:visible}
+ table{width:100%;min-width:0;font-size:15px;table-layout:auto}
+ th,td{padding:10px 8px}
+ h2.sec{font-size:24px;margin:24px 0 6px;color:var(--gold)}
+ #viewMine .take,#viewPlayer .take{font-size:15.5px;padding:13px 15px}
+ footer{border-top:1px solid rgba(247,181,0,.35);padding-top:18px;margin-top:34px}
 }
 @media (min-width:1100px){
- .wrap{max-width:1200px}
+ .wrap{max-width:1200px;padding:0 32px 76px}
+ .logo{font-size:72px}
+ .banner{max-height:340px}
  .q{font-size:22px}
+ nav.cats button,nav.views button{font-size:16px}
+ #credCard .statgrid{grid-template-columns:repeat(9,minmax(0,1fr));gap:7px}
+ #credCard .statbox{padding:12px 4px}
+ #credCard .statbox .v{font-size:24px}
+ #credCard .statbox.big .v{font-size:32px}
+ #credCard .statbox .lab{font-size:9.5px;letter-spacing:1px}
 }
 </style>
 </head>
@@ -205,7 +236,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C8 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C9 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
