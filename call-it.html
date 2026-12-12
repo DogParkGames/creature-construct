@@ -141,11 +141,11 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
  nav.views button.on{background:rgba(247,181,0,.12);box-shadow:inset 0 0 0 1px rgba(247,181,0,.35)}
  .card{padding:22px 24px;border-radius:18px;margin-bottom:18px;box-shadow:0 10px 28px rgba(0,0,0,.28)}
  .card.streakcard{grid-column:1/-1;border-color:var(--gold);background:linear-gradient(180deg,rgba(247,181,0,.10),var(--panel))}
- #viewBoard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
- #viewBoard>*{grid-column:1/-1;min-width:0}
- #viewBoard>.card{grid-column:auto;margin:0;height:100%;display:flex;flex-direction:column}
- #viewBoard>.card.streakcard,#viewBoard>.card.broadcast{grid-column:1/-1}
- #viewBoard .pickbox{margin-top:auto}
+ #boardContent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+ #boardContent>*{grid-column:1/-1;min-width:0}
+ #boardContent>.card{grid-column:auto;margin:0;height:100%;display:flex;flex-direction:column}
+ #boardContent>.card.streakcard,#boardContent>.card.broadcast{grid-column:1/-1}
+ #boardContent .pickbox{margin-top:auto}
  .q{line-height:1.4}
  .pickbtns button{min-height:58px}
  #credCard .statgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
@@ -223,11 +223,6 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     </div>
   </div>
 
-  <div class="card" id="quickCard">
-    <div class="qhead"><span>⚡ Quick Calls</span><span>10 rapid calls &middot; instant result</span></div>
-    <div id="quickBody"><span class="note">Loading today's calls...</span></div>
-  </div>
-
   <div id="deskLink" style="display:none;text-align:center;margin:0 0 14px"><a class="btn gold" href="call-it-admin.html" style="display:inline-block;text-decoration:none;padding:12px 22px;font-weight:bold">🛠 ADMIN DESK</a><p class="note">Admin only, @DogPark. Reset game and stats from the desk. Best on desktop.</p></div>
 
   <nav class="cats" id="catNav" aria-label="Active Board categories"></nav>
@@ -238,7 +233,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <button id="tabPage">MY PAGE</button>
   </nav>
 
-  <div id="viewBoard"><h2 class="sec">🎯 ACTIVE BOARD</h2><p class="note">Open questions to pick. The category tabs above filter this board.</p><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div>
+  <div id="viewBoard"><h2 class="sec">🎯 ACTIVE BOARD</h2><div class="card" id="quickCard"><div class="qhead"><span>⚡ Quick Calls</span><span>10 rapid calls &middot; instant result</span></div><div id="quickBody"><span class="note">Loading today's calls...</span></div></div><div id="boardContent"><p class="note">Open questions to pick. The category tabs above filter this board.</p><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div></div>
   <div id="viewMine" style="display:none"><div class="card" id="castFeed"><span class="note">Loading the cast...</span></div></div>
   <div id="viewStand" style="display:none"><div class="card" id="standings"><span class="note">Loading standings...</span></div></div>
   <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="duelCard" style="display:none"><div class="qhead"><span>🥊 Call-Out Duels</span><span>Winner takes the pot</span></div><div id="myDuels"></div></div><div class="card" id="calloutCard" style="display:none"><div class="qhead"><span>🥊 Make a Call-Out</span><span>From your page, any time before the deadline</span></div><div id="calloutComposer"></div></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>🎯 My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
@@ -247,10 +242,10 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <p class="note"><b>How CALL IT runs.</b> Every question has a settle date, a plain statement of what counts, and a named source: the highest issuing authority for that fact, the league, the bureau, the board itself. Decide with that source; the desk settles from that source and no other. You stake Word on a side. A question you have picked leaves your board and a fresh question takes its place; One pick per player per question, never a repeat: the pick lives on your page, where you can change that same pick, side or stake, any time before its deadline. At the deadline the pick seals for good, no late picks, and the question resolves from its named source. Past-deadline questions leave the board until they resolve. Winners split the whole pool in proportion to their stake. There is no house cut. Your record is public and permanent, and new questions land on the board continually.</p>
     <p class="note" style="margin-top:10px"><b>The daily streak.</b> One featured question a day, pinned at the top of the board, same for everybody, settling that night. Stake Word on it like any take. Call it right and your streak grows. Call it wrong, or miss the day, and the streak resets to zero.</p>
     <p class="note" style="margin-top:10px"><b>Points.</b> Word is your stake money. Points are your record: they never get spent, they only climb, and standings sort by points. A right take pays <b>100 points</b>, plus a longshot bonus up to 50 when you called the unpopular side. A streak day right pays <b>50 points</b>, plus 10 for every day the streak runs, up to 50 more. A duel win pays <b>75 points</b> for your first win against that opponent each day, once you have 5 settled takes. Repeat wins the same day still take the Word pot, just no points. Quick Calls pay <b>10 points</b> a right answer, 50 more for a perfect run. Wrong pays zero and costs nothing. Week points reset every Monday; season points keep climbing and carry your rank: Starter, Loudmouth at 2,500, Sharp at 7,500, Prophet at 15,000, Oracle at 30,000.</p>
-    <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
+    <p class="note" style="margin-top:10px"><b>Quick Calls.</b> At the top of the Active Board. Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> Callouts live on your page, not on a board slot: make one from MY PAGE or any player page, on your sealed takes or any open two-sided question, pick your side, name a player, and put Word up. Open callouts broadcast at the top of the Active Board and on The Cast until they are answered or the deadline passes, so staking a question never makes the callout option disappear. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C12 &middot; December 12, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C13 &middot; December 12, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -577,7 +572,7 @@ function questionCard(x, me, banner) {
 
 function boardHead() {
   const label = catFilter === "ALL" ? "All categories" : catOf(catFilter).label + " only";
-  return '<h2 class="sec">🎯 ACTIVE BOARD</h2><p class="note">Rotating open questions, refilled as you pick. Showing: <b>' + esc(label) + '</b>. Your sealed picks live on MY PAGE.</p>';
+  return '<p class="note">Rotating open questions, refilled as you pick. Showing: <b>' + esc(label) + '</b>. Your sealed picks live on MY PAGE.</p>';
 }
 function render() {
   const me = BOARD.me;
@@ -604,7 +599,7 @@ function render() {
   $("deskLink").style.display = (me && me.name === "@DogPark") ? "block" : "none";
   renderCatNav();
   const qs = BOARD.questions || [];
-  if (!qs.length) { $("viewBoard").innerHTML = boardHead() + '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
+  if (!qs.length) { $("boardContent").innerHTML = boardHead() + '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
   const today = todayPT();
   const streakQs = qs.filter(x => x.streakDay && isOpenQ(x))
     .sort((a, b) => a.streakDay.localeCompare(b.streakDay));
@@ -645,7 +640,7 @@ function render() {
   } else {
     boardHtml += boardQs.map(x => questionCard(x, me, "")).join("");
   }
-  $("viewBoard").innerHTML = boardHead() + broadcastHtml("board") + boardHtml;
+  $("boardContent").innerHTML = boardHead() + broadcastHtml("board") + boardHtml;
   bindDuelButtons();
   renderMyDuels();
   renderComposer();
