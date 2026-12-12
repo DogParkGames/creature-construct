@@ -167,15 +167,15 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
 
   <p class="note" id="deskLink" style="display:none;text-align:center"><a href="call-it-admin.html" style="color:var(--gold)">You run this board. Open the desk.</a></p>
 
-  <nav class="cats" id="catNav"></nav>
-  <nav class="views">
-    <button id="tabBoard" class="on">THE BOARD</button>
+  <nav class="cats" id="catNav" aria-label="Active Board categories"></nav>
+  <nav class="views" aria-label="CALL IT screens">
+    <button id="tabBoard" class="on">ACTIVE BOARD</button>
     <button id="tabMine">THE CAST</button>
     <button id="tabStand">STANDINGS</button>
     <button id="tabPage">MY PAGE</button>
   </nav>
 
-  <div id="viewBoard"><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div>
+  <div id="viewBoard"><h2 class="sec">🎯 ACTIVE BOARD</h2><p class="note">Open questions to pick. The category tabs above filter this board.</p><div class="card"><span class="note" id="boardMsg">Loading the board...</span></div></div>
   <div id="viewMine" style="display:none"><div class="card" id="castFeed"><span class="note">Loading the cast...</span></div></div>
   <div id="viewStand" style="display:none"><div class="card" id="standings"><span class="note">Loading standings...</span></div></div>
   <div id="viewPlayer" style="display:none"><div class="card" id="playerCard"></div><div class="card" id="duelCard" style="display:none"><div class="qhead"><span>🥊 Call-Out Duels</span><span>Winner takes the pot</span></div><div id="myDuels"></div></div><div class="card" id="myTakesCard" style="display:none"><div class="qhead"><span>🎯 My Takes</span><span>Change a pick any time before its deadline</span></div><div id="myTakes"><span class="note">No takes sealed yet.</span></div></div></div>
@@ -187,7 +187,7 @@ footer{text-align:center; color:var(--mut); font-size:12.5px; margin-top:26px; l
     <p class="note" style="margin-top:10px"><b>Quick Calls.</b> Ten rapid either/or calls, a new set every day, instant right or wrong on every tap. One scored run a day: 10 points a right answer, 50 more for perfect, plus 1 Word for every 2 right answers and 5 more for perfect, 10 Word max, paid on the spot. Replay after your scored run is for fun and clearly marked unscored.</p>
     <p class="note" style="margin-top:10px"><b>Call-out duels.</b> On any two-sided question, pick your side, name a player, and put Word up. Your stake is held on the spot. They answer by taking the other side for the same stake, or they decline in public. No answer by the deadline and your stake comes back. Winner takes the whole pot, and the result posts to The Cast. Duel points pay once per opponent per day and start after your first 5 settled takes, so farming one player cannot farm the board.</p>
   </div>
-  <footer>CALL IT build C3 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
+  <footer>CALL IT build C4 &middot; December 11, 2026<br>Say it. Stake it. Sealed.</footer>
 </div>
 
 <script>
@@ -235,7 +235,7 @@ function show(view) {
   if (view === "viewBoard") $("tabBoard").classList.add("on");
   if (view === "viewMine") $("tabMine").classList.add("on");
   if (view === "viewStand") $("tabStand").classList.add("on");
-  if (view === "viewPlayer") $("tabPage").classList.add("on");
+  /* viewPlayer highlight is set by loadPlayer: MY PAGE for your own page, STANDINGS for another player. */
 }
 $("tabBoard").addEventListener("click", () => show("viewBoard"));
 $("tabMine").addEventListener("click", () => { show("viewMine"); loadCast(); });
@@ -262,14 +262,8 @@ function renderCatNav() {
     const n = c.key === "ALL" ? open.length : open.filter(x => x.cat === c.key).length;
     return '<button data-cat="' + c.key + '"' + (catFilter === c.key ? ' class="on"' : "") + '>' + c.icon + " " + c.label +
       '<span class="cnt">' + n + "</span></button>";
-  }).join("") + '<button data-cat="MY PAGE"' + (catFilter === "MY PAGE" ? ' class="on"' : "") + ">🐾 MY PAGE</button>";
+  }).join("");
   document.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => {
-    if (b.dataset.cat === "MY PAGE") {
-      catFilter = "MY PAGE"; renderCatNav();
-      if (myName) { loadPlayer(myName); $("tabPage").classList.add("on"); }
-      else { show("viewBoard"); window.scrollTo(0, 0); }
-      return;
-    }
     catFilter = b.dataset.cat;
     show("viewBoard");
     render();
@@ -415,6 +409,10 @@ function questionCard(x, me, banner) {
     poolBar(x) + action + mineHtml + status + "</div>";
 }
 
+function boardHead() {
+  const label = catFilter === "ALL" ? "All categories" : catOf(catFilter).label + " only";
+  return '<h2 class="sec">🎯 ACTIVE BOARD</h2><p class="note">Open questions to pick. Showing: <b>' + esc(label) + '</b>. Your sealed picks live on MY PAGE.</p>';
+}
 function render() {
   const me = BOARD.me;
   if (me) {
@@ -440,14 +438,14 @@ function render() {
   $("deskLink").style.display = (me && me.name === "@DogPark") ? "block" : "none";
   renderCatNav();
   const qs = BOARD.questions || [];
-  if (!qs.length) { $("viewBoard").innerHTML = '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
+  if (!qs.length) { $("viewBoard").innerHTML = boardHead() + '<div class="card"><span class="note">The board is empty. New questions land continually; check back.</span></div>'; return; }
   const today = todayPT();
   const streakQs = qs.filter(x => x.streakDay && isOpenQ(x))
     .sort((a, b) => a.streakDay.localeCompare(b.streakDay));
   const streakQ = streakQs.find(x => x.streakDay === today) || streakQs.find(x => x.streakDay > today) || null;
   const showStreak = streakQ && (catFilter === "ALL" || catFilter === streakQ.cat);
   const openQs = qs.filter(x => isOpenQ(x) && !myTake(x.id) && (!streakQ || x.id !== streakQ.id))
-    .filter(x => catFilter === "ALL" || catFilter === "MY PAGE" || x.cat === catFilter)
+    .filter(x => catFilter === "ALL" || x.cat === catFilter)
     .sort((a, b) => Date.parse(a.settleISO) - Date.parse(b.settleISO));
   const boardQs = openQs.slice(0, 6);
   let boardHtml = "";
@@ -459,7 +457,7 @@ function render() {
   } else {
     boardHtml += boardQs.map(x => questionCard(x, me, "")).join("");
   }
-  $("viewBoard").innerHTML = boardHtml;
+  $("viewBoard").innerHTML = boardHead() + boardHtml;
   renderMyDuels();
   const mineList = (BOARD.mine || []).slice().reverse();
   $("myTakes").innerHTML = mineList.length ? mineList.map(t => {
@@ -580,7 +578,9 @@ async function loadPlayer(name) {
     $("myTakesCard").style.display = (p.name === myName && token) ? "block" : "none";
     const duels = (r.duels || []).filter(d => d.status === "settled");
     const dw = duels.filter(d => d.winner === p.name).length;
-    $("playerCard").innerHTML = '<button class="back" id="btnBack">&larr; Back to standings</button>' +
+    $("playerCard").innerHTML = '<h2 class="sec" style="margin-top:0">' + (p.name === myName ? "🐾 MY PAGE" : "🐾 PLAYER PAGE") + "</h2>" +
+      '<p class="note">' + (p.name === myName ? "Your Score Card, takes and duels. Pick new questions on the ACTIVE BOARD." : "Another player record. Pick questions on the ACTIVE BOARD.") + "</p>" +
+      '<button class="back" id="btnBack">&larr; Back to standings</button>' +
       '<div class="rankline">🏆 SCORE CARD · <b>' + esc(p.name) + "</b></div>" +
       '<p class="note" style="margin-top:4px">Playing since ' + new Date(p.joined).toLocaleDateString() + "</p>" +
       '<div class="statgrid">' +
@@ -611,7 +611,7 @@ async function loadPlayer(name) {
           "<b>" + esc(t.sideLabel) + "</b> for " + t.stake + " Word &middot; " + st + '<br><span class="note">' + esc(t.q) + "</span>" + proj + "</div>";
       }).join("") : '<span class="note">No takes yet.</span>');
     show("viewPlayer");
-    if (p.name === myName) $("tabPage").classList.add("on");
+    if (p.name === myName) $("tabPage").classList.add("on"); else $("tabStand").classList.add("on");
     $("btnBack").addEventListener("click", () => { show("viewStand"); loadStandings(); });
   } catch (e) {}
 }
