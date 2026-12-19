@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE GUILD HALL · The Sunken Bell · Quest v2</title>
+<style>
+  :root{
+    --parch:#f3e5c3; --parch2:#e8d5a8; --ink:#2a1d10; --red:#7a1f1f; --green:#2e4a2a;
+    --ochre:#b8862e; --gold:#c9a227; --goldlt:#ffd75e; --card:#f8efD2;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:#241a0e; color:var(--ink); font-family:Georgia,'Times New Roman',serif;}
+  #wrap{max-width:560px; margin:0 auto; padding:10px 10px 30px;}
+  h1{font-size:22px; text-align:center; color:var(--goldlt); letter-spacing:2px; margin:8px 0 2px; text-shadow:0 2px 0 #000;}
+  .sub{text-align:center; color:#d8c690; font-size:13px; margin-bottom:10px;}
+  .panel{background:linear-gradient(180deg,var(--parch),var(--parch2)); border:3px solid var(--ochre); border-radius:10px; padding:12px; margin-bottom:12px; box-shadow:0 4px 10px rgba(0,0,0,.5);}
+  .panel.dark{background:#171208; color:#e9d9ac; border-color:var(--gold);}
+  .card{background:var(--card); border:2px solid var(--ink); border-radius:8px; padding:10px; margin:8px 0;}
+  .card .nm{font-weight:bold; font-size:18px; letter-spacing:1px;}
+  .card .cls{color:var(--red); font-size:13px; font-weight:bold;}
+  .mark{float:right; width:44px; height:44px; border:2px solid var(--gold); border-radius:50%; background:var(--green); color:var(--goldlt); display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:bold;}
+  .stat{display:flex; align-items:center; gap:6px; font-size:14px; margin:2px 0;}
+  .stat .sn{width:58px; font-weight:bold;}
+  .stat .sv{width:26px; text-align:right;}
+  .bar{flex:1; height:9px; background:#d9c48d; border:1px solid #8a6d2f; border-radius:5px; overflow:hidden;}
+  .bar i{display:block; height:100%; background:var(--red);}
+  .hpbar{height:14px; background:#5a1a1a; border:1px solid #000; border-radius:6px; overflow:hidden;}
+  .hpbar i{display:block; height:100%; background:#3f7a2e; transition:width .3s;}
+  button{display:block; width:100%; margin:7px 0; padding:13px 10px; font-family:inherit; font-size:16px; font-weight:bold;
+    background:linear-gradient(180deg,#8a2b20,#671d15); color:#ffe9b0; border:2px solid var(--gold); border-radius:8px; cursor:pointer;}
+  button.alt{background:linear-gradient(180deg,#33512e,#22391e);}
+  button.gold{background:linear-gradient(180deg,#a07d1c,#7c5f12); color:#fff8dd;}
+  button.small{padding:9px; font-size:14px;}
+  button:disabled{opacity:.45;}
+  button.door{text-align:left;}
+  button.door small{display:block; font-weight:normal; font-size:12.5px; color:#f3d9a0;}
+  .log{background:#12100a; color:#e9d9ac; border:2px solid var(--gold); border-radius:10px; padding:10px 12px; height:170px; overflow-y:auto; font-size:14.5px; line-height:1.55;}
+  .log div{margin-bottom:5px;}
+  .lootitem{border:1px dashed var(--ochre); border-radius:6px; padding:5px 8px; margin:4px 0; font-size:14px; background:#fff6da;}
+  .band{font-weight:bold; padding:1px 7px; border-radius:8px; color:#fff; font-size:12px;}
+  .bCommon{background:#6b6b6b;} .bGood{background:#2e6b2e;} .bRare{background:#5b2a86;} .bSignature{background:#a07d1c;}
+  .flag{display:inline-block; background:var(--green); color:#ffe9b0; border-radius:8px; padding:1px 8px; margin:2px 2px; font-size:12.5px;}
+  .flag.bad{background:var(--red);}
+  .block{background:#5a1414; color:#ffd9d9; border:2px solid #ff8a8a; border-radius:8px; padding:9px; font-size:14px; margin-top:8px;}
+  .pins{display:flex; gap:8px; justify-content:space-between; margin:12px 0;}
+  .pin{flex:1; text-align:center;}
+  .track{position:relative; height:150px; background:#3a2c15; border:2px solid var(--gold); border-radius:8px; overflow:hidden;}
+  .zone{position:absolute; left:0; right:0; top:0; height:18%; background:rgba(255,215,94,.55); border-bottom:2px dashed var(--goldlt);}
+  .marker{position:absolute; left:8%; right:8%; height:16px; background:var(--goldlt); border:2px solid #7c5f12; border-radius:5px; bottom:0;}
+  .pin.locked .track{background:#274a22;}
+  .pin.locked .marker{background:#7dd87d;}
+  .duelstage{display:flex; gap:8px;}
+  .duelstage .card{flex:1;}
+  .center{text-align:center;}
+  .small{font-size:13px;}
+  footer{text-align:center; color:#9a865e; font-size:12px; margin-top:14px;}
+  .vs{font-size:20px; font-weight:bold; color:var(--red); text-align:center;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>THE GUILD HALL</h1>
+  <div class="sub">The Sunken Bell · an NPC quest · Tier 1</div>
+
+  <div class="panel" id="heroPanel"></div>
+  <div id="view"></div>
+  <div class="log" id="log"></div>
+
+  <footer>THE GUILD HALL · Quest System v2 · Build GHQ-V2-1 · demo build, local state only</footer>
+</div>
+<script>
+"use strict";
+/* ============ core math (locked Dec 7 mechanics) ============ */
+var STATS = ["Might","Agility","Arcana","Grit","Charm"];
+var ANSWER = { Might:"Grit", Agility:"Agility", Arcana:"Arcana", Grit:"Agility", Charm:"Grit" };
+var RING = ["Might","Grit","Arcana","Agility","Charm"];
+function d(n){ return 1 + Math.floor(Math.random()*n); }
+function dice(n,s){ var t=0; for(var i=0;i<n;i++) t+=d(s); return t; }
+function mod(stat){ return Math.floor((stat-50)/10); }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function ratio(diff){
+  if(diff>=25) return [1.5,"devastating"]; if(diff>=10) return [1.25,"super effective"];
+  if(diff<=-25) return [0.25,"hard countered"]; if(diff<=-10) return [0.5,"not very effective"];
+  return [1,"clean"];
+}
+function ratioStep(r, steps){
+  var bands=[0.25,0.5,1,1.25,1.5]; var i=bands.indexOf(r);
+  i=clamp(i+steps,0,bands.length-1); return bands[i];
+}
+function flowRide(prev, cur){
+  if(prev===null||prev===undefined) return [0,"opening"];
+  var a=RING.indexOf(prev), b=RING.indexOf(cur);
+  if(b===(a+1)%5) return [1,"Smooth +1"];
+  if(b===(a+4)%5) return [-1,"Clash -1"];
+  return [0, prev===cur?"Heavy 0":"Strained 0"];
+}
+function powerOf(stats){ return STATS.reduce(function(t,k){return t+stats[k];},0); }
+
+/* ============ characters ============ */
+function makeChar(name, cls, stats, hp, sigStat, sigName, mark, temper, want, secret){
+  var c = { name:name, cls:cls, stats:stats, maxHp:hp, hp:hp, sigStat:sigStat, sigName:sigName,
+    mark:mark, temper:temper, want:want, secret:secret, memory:"No dealings with Kael yet.",
+    energy:{}, exposed:false, read:{}, comboStep:0, lastStat:null, risen:0, sigUsed:0 };
+  STATS.forEach(function(k){ c.energy[k]=0; });
+  c.pattern = STATS.slice().sort(function(x,y){return stats[y]-stats[x];}).slice(0,3);
+  c.power = powerOf(stats);
+  return c;
+}
+var HERO = makeChar("KAEL THE WALL","Fighter",{Might:76,Agility:36,Arcana:34,Grit:82,Charm:42},90,"Might","DOOR SLAM","K","steady","Get the Sunken Bell back for the Bell Keeper.","None. Kael is what he appears to be.");
+var NPCS = {
+  pip: makeChar("PIP THE RUNNER","Rogue",{Might:25,Agility:78,Arcana:40,Grit:45,Charm:62},83,"Agility","ALREADY GONE","P","scared",
+    "Deliver every satchel and never be the one holding the blame.",
+    "Pip carried the Keeper's purchase receipt, and knows the bell was never stolen from the chapel, it was sold."),
+  marrow: makeChar("MARROW THE FENCE","Rogue",{Might:44,Agility:58,Arcana:62,Grit:52,Charm:54},90,"Charm","SMALL PRINT","M","greedy",
+    "Buy low, sell the Sunken Bell high, and never hold anything hot for long.",
+    "Marrow bought the bell fair and square, from the Bell Keeper himself, and has the bill of sale to prove it."),
+  keeper: makeChar("THE BELL KEEPER","Cleric",{Might:60,Agility:38,Arcana:55,Grit:62,Charm:25},80,"Grit","TOLL OF THE BELL","B","proud",
+    "Get his bell back before the chapel audit, and keep his name clean.",
+    "The Keeper stole the bell first: he sold it to Marrow, spent the coin, and now needs it back before the audit finds it gone.")
+};
+
+/* ============ drop tables ============ */
+var TABLES = {
+  pip: {
+    Common:[{n:"Gold",gold:[5,15]},{n:"Iron Rations"},{n:"Candle Stub"},{n:"Bandages"}],
+    Good:[{n:"Smoked Glass"},{n:"Shine",shine:[5,10]},{n:"Runner's Map Piece"},{n:"Swift Cord (Agility class item)"}],
+    Rare:[{n:"Runner's Second Wind (named: rise once at +2 in this quest line)"},{n:"Shine",shine:[15,25]}],
+    Signature:[{n:"Pip's Brass Whistle (SIGNATURE)"}] },
+  marrow: {
+    Common:[{n:"Gold",gold:[5,15]},{n:"Iron Rations"},{n:"Candle Stub"},{n:"Bandages"}],
+    Good:[{n:"Smoked Glass"},{n:"Shine",shine:[5,10]},{n:"Fence's Map Piece"},{n:"Ledger Charm (Charm class item)"}],
+    Rare:[{n:"The Fence's Ledger (named: read any one NPC secret)"},{n:"Shine",shine:[15,25]}],
+    Signature:[{n:"Marrow's Black Key (SIGNATURE)"}] },
+  keeper: {
+    Common:[{n:"Gold",gold:[5,15]},{n:"Iron Rations"},{n:"Candle Stub"},{n:"Bandages"}],
+    Good:[{n:"Smoked Glass"},{n:"Shine",shine:[5,10]},{n:"Chapel Map Piece"},{n:"Bell Ringer's Gloves (Might class item)"}],
+    Rare:[{n:"Bell Rope (named: +2 on last stands in the Sunken Bell quest line)"},{n:"Shine",shine:[15,25]}],
+    Signature:[{n:"The Bell Keeper's Knocker (SIGNATURE)"}] }
+};
+var BANDS = ["Common","Good","Rare","Signature"];
+function rollBand(kind){
+  var r = Math.random()*100;
+  if(kind==="gift"){ if(r<49) return "Common"; if(r<87) return "Good"; if(r<98) return "Rare"; return "Signature"; }
+  if(r<59) return "Common"; if(r<89) return "Good"; if(r<98) return "Rare"; return "Signature";
+}
+function bandDown(b){ var i=BANDS.indexOf(b); return BANDS[Math.max(0,i-1)]; }
+
+/* ============ quest state ============ */
+var S = null;
+function newQuest(){
+  S = { gold:40, shine:0, goldEarned:0, shineEarned:0, loot:[], flags:{}, encountersDone:0,
+    gpEncounters:0, hasBell:false, resolved:false, stage:"intro", alerted:{}, debts:[] };
+  HERO.hp = HERO.maxHp; STATS.forEach(function(k){HERO.energy[k]=0;});
+  Object.keys(NPCS).forEach(function(k){ var n=NPCS[k]; n.hp=n.maxHp; STATS.forEach(function(s2){n.energy[s2]=0;}); n.risen=0; n.sigUsed=0; });
+}
+function log(msg){
+  var el=document.getElementById("log"); var div=document.createElement("div"); div.textContent=msg;
+  el.appendChild(div); el.scrollTop=el.scrollHeight;
+}
+function setFlag(f){ S.flags[f]=true; renderHero(); }
+function hasFlag(f){ return !!S.flags[f]; }
+function addDebt(to, amount){ S.debts.push({to:to, amount:amount}); setFlag("debt"); }
+function debtTotal(){ return S.debts.reduce(function(t,x){return t+x.amount;},0); }
+
+function grantDrop(npcKey, kind, fixedBand){
+  var band = fixedBand || rollBand(kind);
+  if(kind==="steal") band = bandDown(band);
+  var table = TABLES[npcKey][band];
+  var item = JSON.parse(JSON.stringify(table[Math.floor(Math.random()*table.length)]));
+  var rollShown = Math.round(Math.random()*100);
+  var label = item.n;
+  if(item.gold){ var g = item.gold[0] + Math.floor(Math.random()*(item.gold[1]-item.gold[0]+1));
+    g = Math.min(g, Math.max(0, 60 - S.goldEarned)); S.gold += g; S.goldEarned += g; label = g + " Gold"; item.n = label; }
+  if(item.shine){ var sh = item.shine[0] + Math.floor(Math.random()*(item.shine[1]-item.shine[0]+1));
+    sh = Math.min(sh, Math.max(0, 40 - S.shineEarned)); S.shine += sh; S.shineEarned += sh; label = sh + " Shine"; item.n = label; }
+  item.band = band; item.from = NPCS[npcKey].name;
+  S.loot.push(item);
+  log("DROP ROLL " + rollShown + " vs " + NPCS[npcKey].name + " (" + kind + " table): " + band + " band: " + label + ".");
+  return item;
+}
+function bestBandSeen(){
+  var best=-1; S.loot.forEach(function(it){ best=Math.max(best, BANDS.indexOf(it.band)); }); return best;
+}
+
+/* ============ rendering: hero panel + character pages ============ */
+function statRows(c){
+  return STATS.map(function(k){
+    return '<div class="stat"><span class="sn">'+k+'</span><span class="sv">'+c.stats[k]+'</span><span class="bar"><i style="width:'+c.stats[k]+'%"></i></span><span class="small">MOD '+(mod(c.stats[k])>=0?"+":"")+mod(c.stats[k])+'</span></div>';
+  }).join("");
+}
+function charCard(c, withCallout, npcKey){
+  var h = '<div class="card"><div class="mark">'+c.mark+'</div><div class="nm">'+c.name+'</div>'+
+    '<div class="cls">'+c.cls+' · Power '+c.power+' · Health '+c.maxHp+'</div>'+ statRows(c) +
+    '<div class="small"><b>Pattern:</b> '+c.pattern.join(" &gt; ")+' · <b>Signature:</b> '+c.sigName+' ('+c.sigStat+')</div>'+
+    '<div class="small"><b>Want:</b> '+c.want+'</div>'+
+    '<div class="small"><b>Temper:</b> '+c.temper+' · <b>Record:</b> '+c.memory+'</div>';
+  if(npcKey && S && S["known_"+npcKey]) h += '<div class="small"><b>Known drops:</b> '+BANDS.map(function(b){return TABLES[npcKey][b].map(function(i){return i.n;}).join(", ");}).join(" | ")+'</div>';
+  if(withCallout) h += '<button class="gold" onclick="startDuel(\''+npcKey+'\')">CALL OUT · duel '+c.name+'</button>';
+  return h + '</div>';
+}
+function renderHero(){
+  var el = document.getElementById("heroPanel");
+  var flags = Object.keys(S.flags).filter(function(f){return S.flags[f];});
+  var bad = {wounded:1, wanted:1, debt:1, hush_money:1, keeper_exposed:0};
+  var h = '<b>KAEL THE WALL</b> · Fighter · Health <span id="heroHp">'+HERO.hp+'</span>/'+HERO.maxHp+
+    ' · Gold '+S.gold+' · Shine '+S.shine+'<div class="hpbar"><i style="width:'+clamp(HERO.hp/HERO.maxHp*100,0,100)+'%"></i></div>';
+  h += '<div class="small">Loot bag ('+S.loot.length+'): '+(S.loot.length? "" : "empty")+'</div>';
+  S.loot.forEach(function(it){ h += '<div class="lootitem"><span class="band b'+it.band+'">'+it.band+'</span> '+it.n+' <span class="small">from '+it.from+'</span></div>'; });
+  if(flags.length) h += '<div>'+flags.map(function(f){ return '<span class="flag'+(bad[f]?" bad":"")+'">'+f+'</span>'; }).join("")+'</div>';
+  if(S.debts.length){
+    h += '<div class="block">QUEST BLOCK: Kael owes '+debtTotal()+' Gold ('+S.debts.map(function(x){return x.amount+" to "+x.to;}).join(", ")+
+      '). Unpaid debts BLOCK new quests from that NPC and their faction until paid.</div>';
+  }
+  el.innerHTML = h;
+}
+function view(html){ document.getElementById("view").innerHTML = html; renderHero(); }
+/* ============ quest flow ============ */
+function startQuest(){
+  newQuest();
+  log("THE SUNKEN BELL. The Bell Keeper posts on the Tavern Board: 'My bell is stolen. Bring it back. Reward paid, no questions.'");
+  view('<div class="panel"><h3>The Tavern Board</h3><p><b>THE BELL KEEPER</b> posts: <i>"My bell is stolen. Bring it back before the chapel audit. Reward paid, no questions."</i></p>'+
+    '<p class="small">Stated reward: 20 Gold on return of the bell. This is a story quest: talk, bargain, sneak, pick locks, or call characters out from their pages. There is no mission score, only what you do and what drops.</p>'+
+    charCard(NPCS.keeper,false,"keeper")+
+    '<button onclick="goPip()">Accept the quest · find Pip the Runner first</button></div>');
+}
+function resolvedEncounter(npcKey, how){
+  S.encountersDone++; S.gpEncounters++;
+  NPCS[npcKey].memory = "Kael resolved their meeting by: " + how + ".";
+  S["known_"+npcKey]=true;
+}
+/* ---- Encounter 1: Pip ---- */
+function goPip(){
+  S.stage="pip";
+  var n=NPCS.pip;
+  log("PIP THE RUNNER waits by the chapel gate, hugging a locked courier satchel. Scared temper. He carried something for the Keeper last week.");
+  view('<div class="panel"><h3>Encounter 1 · Pip the Runner</h3><p>Pip hugs a locked courier satchel. <i>"I only carry things. I never look. Looking is how runners get blamed."</i></p>'+
+    charCard(n,true,"pip")+
+    '<button class="door" onclick="pipTalk()">TALK<small>Dialogue. His temper is scared: kindness opens him, pressure makes him bolt.</small></button>'+
+    '<button class="door" onclick="pipBargain()">BARGAIN<small>Pay 10 Gold, or owe Pip a 10 Gold debt, for what he knows and carries.</small></button>'+
+    '<button class="door" onclick="startLockpick(\'pip\')">SNEAK · LOCKPICK his satchel<small>Agility skill game. Success steals a drop. A loud fail alerts him.</small></button>'+
+    '<p class="small">Or CALL OUT from his card above and duel him for the satchel.</p></div>');
+}
+function pipTalk(){
+  view('<div class="panel"><h3>Talk · Pip</h3><p><i>"The Keeper? He... he paid me to carry a receipt to Marrow. Runners are not supposed to read receipts."</i></p>'+
+    '<button class="door" onclick="pipKind()">"You are not in trouble, Pip. Tell me straight."<small>Kind. Fits his scared temper.</small></button>'+
+    '<button class="door" onclick="pipPress()">"Runners who hide things hang with thieves. Talk."<small>Pressure. He will bolt, and Kael will have to move fast.</small></button></div>');
+}
+function pipKind(){
+  setFlag("keeper_secret"); setFlag("ally_pip");
+  log("Pip talks: the receipt says the Keeper SOLD the bell to Marrow the Fence. It was never stolen from the chapel. Flag: keeper_secret. Pip is an ally.");
+  resolvedEncounter("pip","kind talk; Pip shared the Keeper's secret and became an ally");
+  grantDrop("pip","gift");
+  view('<div class="panel"><h3>Pip talks</h3><p>The receipt Pip carried says it plain: <b>the Bell Keeper sold the bell to Marrow the Fence himself.</b> The theft story is a cover for the chapel audit.</p><p>Pip presses his spare token into Kael\'s hand, relieved. He will remember being treated fair.</p><button onclick="goMarrow()">On to Marrow the Fence</button></div>');
+}
+function pipPress(){
+  setFlag("wounded");
+  HERO.hp = Math.max(1, HERO.hp-6);
+  log("Pip bolts. Kael catches the satchel strap at the gate and wrenches his shoulder doing it: 6 damage, flag wounded. The satchel lock snaps open in the scuffle.");
+  resolvedEncounter("pip","pressure; Pip bolted and Kael was wounded grabbing the satchel");
+  grantDrop("pip","loot");
+  view('<div class="panel"><h3>Pip bolts</h3><p>He runs. Kael catches the satchel strap, wrenches his shoulder (6 damage), and the lock snaps in the scuffle. Inside: a copy of the receipt. <b>The Keeper sold the bell to Marrow himself.</b></p><button onclick="setFlag(\'keeper_secret\');goMarrow()">Read it and go to Marrow</button></div>');
+}
+function pipBargain(){
+  var canPay = S.gold>=10;
+  view('<div class="panel"><h3>Bargain · Pip</h3><p><i>"Knowing things is heavy, ser. Heavy things cost."</i></p>'+
+    (canPay?'<button onclick="pipPay()">Pay 10 Gold</button>':"")+
+    '<button onclick="pipDebt()">Owe Pip 10 Gold (debt, recorded on both pages)</button>'+
+    '<button class="alt" onclick="goPip()">Step back</button></div>');
+}
+function pipPay(){ S.gold-=10; pipSecret("paid 10 Gold"); }
+function pipDebt(){ addDebt("Pip the Runner",10); log("Debt recorded: Kael owes Pip the Runner 10 Gold. Unpaid debts block Pip's faction quests."); pipSecret("took on a 10 Gold debt"); }
+function pipSecret(how){
+  setFlag("keeper_secret");
+  resolvedEncounter("pip","bargain; Pip "+how+" and shared the secret");
+  grantDrop("pip","gift");
+  view('<div class="panel"><h3>The receipt</h3><p>It says the Keeper <b>sold</b> the bell to Marrow the Fence. The theft is a story for the audit.</p><button onclick="goMarrow()">On to Marrow the Fence</button></div>');
+}
+/* ---- Encounter 2: Marrow ---- */
+function goMarrow(){
+  S.stage="marrow";
+  var alerted = S.alerted.marrow;
+  log("MARROW THE FENCE keeps a stall behind the chapel. The Sunken Bell sits under a cloth, price tag already written. Greedy temper."+(alerted?" Marrow is ALERTED and watching Kael.":""));
+  view('<div class="panel"><h3>Encounter 2 · Marrow the Fence</h3><p>Under a cloth on Marrow\'s stall: <b>the Sunken Bell</b>. <i>"Everything has a price, ser. Even other people\'s bells. Especially those."</i></p>'+
+    charCard(NPCS.marrow,true,"marrow")+
+    '<button class="door" onclick="marrowTalk()">TALK<small>Dialogue. What you already know changes what Marrow will say.</small></button>'+
+    '<button class="door" onclick="marrowBargain()">BARGAIN<small>Buy the bell for 30 Gold, or owe Marrow 30 Gold.</small></button>'+
+    '<button class="door" onclick="startLockpick(\'marrow\')">SKILL · LOCKPICK the stall strongbox<small>Agility skill game. Success steals the bell. A loud fail alerts Marrow.</small></button>'+
+    '<p class="small">Or CALL OUT from his card above and duel him for the bell.</p></div>');
+}
+function marrowTalk(){
+  if(hasFlag("keeper_secret")){
+    view('<div class="panel"><h3>Talk · Marrow</h3><p>Kael lays the receipt copy on the stall. Marrow reads it, and smiles like a man repricing everything.</p><p><i>"So you know. The Keeper sold it, spent it, and cried theft. My bill of sale is clean, ser. His story is not. I will sell you the bell for 30, or sell the AUDIT his bill of sale for... also 30. Your choice of weapon."</i></p>'+
+    '<button onclick="marrowBargain()">Bargain for the bell (30 Gold or debt)</button>'+
+    '<button onclick="marrowBuySecret()">Buy the bill of sale instead (20 Gold): the exposure weapon</button>'+
+    '<button class="alt" onclick="goMarrow()">Step back</button></div>');
+  } else {
+    view('<div class="panel"><h3>Talk · Marrow</h3><p><i>"A bell? I sell many bells. That one is spoken for, ser, and questions cost extra."</i> Without proof, Marrow gives nothing away.</p><button onclick="goMarrow()">Step back</button></div>');
+  }
+}
+function marrowBuySecret(){
+  if(S.gold<20){ view('<div class="panel"><p>Not enough Gold. Marrow shrugs.</p><button onclick="goMarrow()">Step back</button></div>'); return; }
+  S.gold-=20; setFlag("bill_of_sale"); setFlag("keeper_secret");
+  log("Kael buys the Keeper's own bill of sale from Marrow for 20 Gold. Flag: bill_of_sale. The exposure ending is armed.");
+  grantDrop("marrow","gift");
+  view('<div class="panel"><h3>The bill of sale</h3><p>Signed in the Keeper\'s own hand: one bell, sold to Marrow, coin received. Kael still needs the bell itself, or another way to close this.</p><button onclick="goMarrow()">Back to Marrow for the bell</button></div>');
+}
+function marrowBargain(){
+  view('<div class="panel"><h3>Bargain · Marrow</h3><p><i>"Thirty. The bell, the cloth, and my silence about who is asking."</i></p>'+
+    (S.gold>=30?'<button onclick="marrowBuy()">Pay 30 Gold for the bell</button>':"")+
+    '<button onclick="marrowDebt()">Owe Marrow 30 Gold (debt, recorded on both pages)</button>'+
+    '<button class="alt" onclick="goMarrow()">Step back</button></div>');
+}
+function marrowBuy(){ S.gold-=30; getBell("bought the bell clean from Marrow for 30 Gold","gift"); }
+function marrowDebt(){ addDebt("Marrow the Fence",30); log("Debt recorded: Kael owes Marrow the Fence 30 Gold. Unpaid debts block Marrow's faction quests."); getBell("took the bell on a 30 Gold debt to Marrow","gift"); }
+function getBell(how, kind){
+  S.hasBell=true; setFlag("has_bell");
+  if(!S.marrowDone){ S.marrowDone=true; resolvedEncounter("marrow",how); }
+  log("Kael has the Sunken Bell. "+how+".");
+  grantDrop("marrow", kind);
+  view('<div class="panel"><h3>The bell is yours</h3><p>Kael wraps the Sunken Bell in the cloth. Heavy, cold, and very real. Now the Keeper, and whatever story Kael chooses to tell him.</p><button onclick="goKeeper()">Take the bell to the Bell Keeper</button></div>');
+}
+/* ---- Encounter 3: The Bell Keeper ---- */
+function goKeeper(){
+  S.stage="keeper";
+  log("THE BELL KEEPER waits in the chapel doorway, hands folded, audit papers on the desk behind him. Proud temper.");
+  view('<div class="panel"><h3>Encounter 3 · The Bell Keeper</h3><p><i>"You have the look of a man who found something, ser."</i> Behind him: the chapel audit, tomorrow morning.</p>'+
+    charCard(NPCS.keeper,true,"keeper")+
+    (S.hasBell?'<button class="door" onclick="keeperReturn()">TALK · Return the bell, no questions<small>The clean road, if Kael\'s hands are clean.</small></button>':"")+
+    (hasFlag("keeper_secret")||hasFlag("bill_of_sale")?'<button class="door" onclick="keeperConfront()">TALK · Confront him with what you know<small>Exposure. His secret, said out loud, in his own chapel.</small></button>':"")+
+    '<button class="door" onclick="keeperBargain()">BARGAIN<small>'+(S.hasBell?"Sell his own bell back to him: hush money, 20 Gold, and silence.":"No bell? Offer to settle: pay the Keeper 25 Gold compensation, or owe it.")+'</small></button>'+
+    '<p class="small">Or CALL OUT from his card above and duel the Keeper himself.</p>'+
+    (!S.hasBell?'<button class="alt" onclick="goMarrow()">Go back to Marrow first</button>':"")+'</div>');
+}
+function keeperReturn(){
+  resolvedEncounter("keeper","returned the bell with no questions asked");
+  S.gold+=20; log("The Keeper pays the stated 20 Gold reward, hands shaking with relief.");
+  finishQuest("return");
+}
+function keeperConfront(){
+  setFlag("keeper_exposed");
+  resolvedEncounter("keeper","confronted the Keeper with his own secret in his chapel");
+  log("Kael says it out loud: the sale, the receipt, the spent coin. The Keeper's pride breaks in his own doorway. Flag: keeper_exposed.");
+  finishQuest("expose");
+}
+function keeperBargain(){
+  if(S.hasBell){
+    view('<div class="panel"><h3>Bargain · The Keeper</h3><p><i>"Name it, then."</i></p><button onclick="keeperHush()">Take 20 Gold hush money and hand over the bell, saying nothing, ever</button><button class="alt" onclick="goKeeper()">Step back</button></div>');
+  } else {
+    view('<div class="panel"><h3>Bargain · The Keeper</h3><p>No bell to return. The Keeper will take 25 Gold compensation and write the loss off himself.</p>'+
+    (S.gold>=25?'<button onclick="keeperSettle()">Pay 25 Gold compensation</button>':"")+
+    '<button onclick="keeperSettleDebt()">Owe the Keeper 25 Gold</button><button class="alt" onclick="goKeeper()">Step back</button></div>');
+  }
+}
+function keeperHush(){ S.gold+=20; setFlag("hush_money"); resolvedEncounter("keeper","sold the Keeper his own bell back for hush money"); finishQuest("hush"); }
+function keeperSettle(){ S.gold-=25; resolvedEncounter("keeper","paid compensation for the missing bell"); finishQuest("settle"); }
+function keeperSettleDebt(){ addDebt("The Bell Keeper",25); resolvedEncounter("keeper","owed compensation for the missing bell"); finishQuest("settle"); }
+/* ---- endings ---- */
+function finishQuest(route){
+  S.resolved=true;
+  var floorFired=false;
+  if(bestBandSeen()<1){ /* floor rule: at least one Good or better across the run */
+    S.loot.push({n:"Ferryman's Gift: Smoked Glass", band:"Good", from:"The Floor Rule"});
+    floorFired=true; log("FLOOR RULE: the run dropped no Good or better, so the Ferryman's Gift (Smoked Glass, Good) is granted. Nobody finishes empty handed.");
+  }
+  var clean = !hasFlag("wounded") && !hasFlag("debt") && !hasFlag("wanted") && !hasFlag("hush_money");
+  var ending, title;
+  if(hasFlag("keeper_exposed")){ ending="exposure"; title="ENDING · EXPOSURE"; }
+  else if(clean){ ending="clean"; title="ENDING · CLEAN"; }
+  else { ending="dirty"; title="ENDING · DIRTY"; }
+  var gp = Math.min(9, S.gpEncounters + 3 + (ending==="clean"?2:0));
+  var story = {
+    clean:"The bell hangs again before the audit, the Keeper keeps his name, and nobody in the chapel ever learns how close it came. Kael walks out paid, whole, and owed nothing by anyone.",
+    dirty:"The bell business is closed, but it cost Kael something real on the way: blood, coin, a debt, or a silence he sold. The Hall remembers the price as well as the result.",
+    exposure:"The Keeper's theft is said out loud in his own chapel, with his own signature behind it. The audit will find a bell, and a story. The Keeper will remember Kael's name the way debtors remember bailiffs."
+  }[ending];
+  if(route==="hush") story = "The bell goes back, the coin changes hands, and two men agree without words never to speak of it. Closed, and dirty, and both of them know it.";
+  if(route==="settle") story = "No bell, but compensation paid and a loss written off in the Keeper's own hand. The audit passes over an empty hook and a balanced book.";
+  var flags = Object.keys(S.flags).filter(function(f){return S.flags[f];});
+  view('<div class="panel"><h3>'+title+'</h3><p>'+story+'</p>'+
+    '<p><b>Grade Points: '+gp+' of 9</b> ('+S.gpEncounters+' encounters resolved +1 each, +3 resolving the Keeper\'s want'+(ending==="clean"?", +2 clean ending":"") +')</p>'+
+    '<p class="small"><b>Flags set:</b> '+(flags.length?flags.join(", "):"none")+'</p>'+
+    '<p class="small"><b>Loot dropped this run:</b></p>'+ S.loot.map(function(it){return '<div class="lootitem"><span class="band b'+it.band+'">'+it.band+'</span> '+it.n+' <span class="small">from '+it.from+'</span></div>';}).join("")+
+    (floorFired?'<p class="small">The floor rule fired this run: at least one Good or better is guaranteed.</p>':"")+
+    '<p class="small">Gold earned this quest: '+S.goldEarned+' of the 60 cap · Shine earned: '+S.shineEarned+' of the 40 cap · Final purse: '+S.gold+' Gold, '+S.shine+' Shine</p>'+
+    (S.debts.length?'<div class="block">QUEST BLOCK: Kael owes '+debtTotal()+' Gold ('+S.debts.map(function(x){return x.amount+" to "+x.to;}).join(", ")+'). New quests from that NPC and their faction are BLOCKED until this debt is paid.</div>':"")+
+    '<button onclick="startQuest()">Run the quest again</button></div>');
+  log(title+". Grade Points "+gp+". Loot: "+S.loot.map(function(i){return i.n;}).join(", ")+".");
+}
+/* ============ LOCKPICK skill game (Agility) ============ */
+var LP = null;
+function startLockpick(npcKey){
+  var tier=1, seqLen = 3 + tier; /* 4 pins at tier 1 */
+  var agiMod = mod(HERO.stats.Agility);
+  var speedFactor = 1 - agiMod*0.05; /* spec formula: higher Agility MOD slows the pins */
+  LP = { npc:npcKey, pins:seqLen, locked:0, noise:0, speedFactor:speedFactor, period:1700/speedFactor, raf:null, start:performance.now(), phase:Math.random()*6 }; /* speed factor scales velocity, so the travel period divides by it: a higher Agility MOD means slower pins */
+  log("LOCKPICK: "+NPCS[npcKey].name+"'s lock. "+seqLen+" pins. Tap each pin while its bar rides in the gold zone at the top. Kael's Agility "+HERO.stats.Agility+" (MOD "+(agiMod>=0?"+":"")+agiMod+") sets pin speed x"+speedFactor.toFixed(2)+". One missed pin restarts the lock. Two loud misses and "+NPCS[npcKey].name+" is alerted.");
+  view('<div class="panel"><h3>Lockpick · '+NPCS[npcKey].name+'</h3><p class="small">Tap the pins in order, 1 to '+seqLen+', while each bar is in the gold zone. Locked: <b id="lpCount">0</b>/'+seqLen+' · Noise: <b id="lpNoise">0</b>/2</p>'+
+    '<div class="pins" id="lpPins">'+ Array.from({length:seqLen},function(_,i){ return '<div class="pin" id="pin'+i+'"><div class="track"><div class="zone"></div><div class="marker"></div></div><button class="small" onclick="tapPin('+i+')">PIN '+(i+1)+'</button></div>'; }).join("") +'</div>'+
+    '<button class="alt" onclick="stopLockpick(); '+(npcKey==="pip"?"goPip()":"goMarrow()")+'">Step back (walk away, take another door)</button></div>');
+  lpLoop();
+}
+function lpPos(t){
+  var frac = ((t - LP.start) % LP.period) / LP.period; /* 0..1 */
+  var tri = frac<0.5 ? frac*2 : 2 - frac*2; /* triangle wave 0 bottom -> 1 top */
+  return tri;
+}
+function lpLoop(){
+  if(!LP) return;
+  var pinsEl = document.getElementById("lpPins"); if(!pinsEl){ LP=null; return; }
+  for(var i=0;i<LP.pins;i++){
+    var pinEl=document.getElementById("pin"+i); if(!pinEl) continue;
+    var marker=pinEl.querySelector(".marker");
+    var offset = i*0.37; /* pins out of phase */
+    var pos = lpPos(performance.now() + offset*LP.period);
+    marker.style.bottom = (pos*82)+"%";
+    if(i<LP.locked) pinEl.classList.add("locked");
+  }
+  LP.raf = requestAnimationFrame(lpLoop);
+}
+function stopLockpick(){ if(LP && LP.raf) cancelAnimationFrame(LP.raf); }
+function tapPin(i){
+  if(!LP) return;
+  if(i!==LP.locked){ log("That pin is not next. The pick scrapes: work the pins in order."); return; }
+  var pos = lpPos(performance.now() + i*0.37*LP.period);
+  if(pos>=0.82){ /* in the gold zone (top 18%) */
+    LP.locked++;
+    document.getElementById("lpCount").textContent = LP.locked;
+    log("Pin "+LP.locked+" sets with a soft click.");
+    if(LP.locked>=LP.pins){ var npc=LP.npc; stopLockpick(); LP=null; lockpickSuccess(npc); }
+  } else {
+    LP.locked=0; LP.noise++;
+    var nc=document.getElementById("lpCount"); if(nc) nc.textContent=0;
+    var nn=document.getElementById("lpNoise"); if(nn) nn.textContent=LP.noise;
+    document.querySelectorAll(".pin").forEach(function(p){p.classList.remove("locked");});
+    log("The pin slips and the lock CLICKS, loud. The lock restarts. Noise "+LP.noise+"/2.");
+    if(LP.noise>=2){ var npc2=LP.npc; stopLockpick(); LP=null; lockpickLoudFail(npc2); }
+  }
+}
+function lockpickSuccess(npcKey){
+  if(npcKey==="pip"){
+    setFlag("keeper_secret");
+    resolvedEncounter("pip","sneak; picked the satchel lock and stole a drop, and read the receipt inside");
+    log("The satchel opens silent. Inside: the receipt. The Keeper SOLD the bell to Marrow. Kael takes a drop at one band lower, plus the knowledge.");
+    grantDrop("pip","steal");
+    view('<div class="panel"><h3>Picked clean</h3><p>The satchel lock gives. The receipt inside proves the Keeper sold the bell himself. Pip never knew Kael was there.</p><button onclick="goMarrow()">On to Marrow the Fence</button></div>');
+  } else {
+    S.alerted.marrow=false;
+    log("The strongbox gives. The Sunken Bell is inside, wrapped in its cloth.");
+    getBell("picked Marrow's strongbox lock and took the bell unseen","steal");
+  }
+}
+function lockpickLoudFail(npcKey){
+  S.alerted[npcKey]=true;
+  if(npcKey==="pip"){
+    setFlag("wanted");
+    log("Second loud click. Pip wakes the whole gate yard shouting about thieves. Flag: wanted. The encounter continues, on worse terms.");
+    view('<div class="panel"><h3>LOUD. Pip is alerted</h3><p>Pip is awake and shouting. He will still talk, for a price, or fight for the satchel. The quest goes on, dirtier.</p><button onclick="pipBargain()">Bargain with an alerted Pip</button><button onclick="startDuel(\'pip\')">Duel Pip for the satchel</button></div>');
+  } else {
+    setFlag("wanted");
+    log("Second loud click. Marrow's hand closes over Kael's wrist. 'Ser. My box.' Flag: wanted. Duel at a toll, or pay for the insult.");
+    view('<div class="panel"><h3>LOUD. Marrow is alerted</h3><p>Marrow caught the pick in his lock. He offers terms: duel him for the bell, or pay a 15 Gold insult toll and bargain like a customer.</p><button onclick="marrowToll()">Pay the 15 Gold toll, then bargain</button><button onclick="startDuel(\'marrow\')">Duel Marrow for the bell</button></div>');
+  }
+}
+function marrowToll(){
+  if(S.gold>=15){ S.gold-=15; log("Kael pays Marrow's 15 Gold insult toll."); }
+  else { addDebt("Marrow the Fence",15); log("Kael cannot pay the toll, so it becomes a 15 Gold debt to Marrow."); }
+  goMarrow();
+}
+
+/* ============ DUEL engine (locked mechanics, compact presentation) ============ */
+var DUEL=null;
+function cm(c, stat){ return mod(c.stats[stat]) + clamp(c.energy[stat],-3,3) + ((stat==="Grit" && c.hp<=c.maxHp*0.25 && c.hp>0)?1:0); }
+function startDuel(npcKey){
+  var foe = NPCS[npcKey];
+  foe.hp = foe.maxHp; STATS.forEach(function(k){foe.energy[k]=0;}); foe.risen=0; foe.sigUsed=0; foe.comboStep=0; foe.lastStat=null; foe.exposed=false; foe.read={};
+  HERO.hp = Math.max(HERO.hp, 1); STATS.forEach(function(k){HERO.energy[k]=0;}); HERO.risen=0; HERO.sigUsed=0; HERO.comboStep=0; HERO.lastStat=null; HERO.exposed=false; HERO.read={};
+  var stakes = { pip:"Win: the satchel, its drop, and the clean path. Lose: Pip keeps the satchel, Kael pays a 10 Gold toll (or owes it), and the road gets dirty.",
+    marrow:"Win: the Sunken Bell and a loot drop, clean path. Lose: Marrow keeps the bell, Kael pays a 15 Gold toll (or owes it), dirty path.",
+    keeper:"Win: the Keeper yields, the bell business closes on Kael's terms, exposure. Lose: Kael pays 15 Gold in chapel damages (or owes it) and still must settle the bell." }[npcKey];
+  DUEL = { foe:foe, key:npcKey, round:0, over:false, candleUsed:false };
+  log("CALL OUT. Kael calls out "+foe.name+" in The Sunken Bell. Stakes shown before the first roll.");
+  view('<div class="panel"><h3>Call Out · '+foe.name+'</h3><p><b>Stakes:</b> '+stakes+'</p><p class="small">Duel math: opposed d20 + MOD + 2 offense edge, per-stat Energy -3 to +3, patterns and the Flow Ring, signatures at Yellow or Red, last stands on the count. 12 rounds, then the Book decides by health share.</p><button onclick="duelRoundView()">Begin the duel</button><button class="alt" onclick="cancelDuel()">Back down (no duel)</button></div>');
+}
+function cancelDuel(){ var k=DUEL.key; DUEL=null; if(k==="pip")goPip(); else if(k==="marrow")goMarrow(); else goKeeper(); }
+function duelStage(){
+  function half(c, tag){
+    return '<div class="card"><div class="nm" style="font-size:15px">'+c.name+'</div><div class="small">'+tag+' · HP '+Math.max(0,c.hp)+'/'+c.maxHp+'</div><div class="hpbar"><i style="width:'+clamp(c.hp/c.maxHp*100,0,100)+'%"></i></div><div class="small">Pattern: '+c.pattern.join(" &gt; ")+'<br>Energy: '+STATS.map(function(k){return k.slice(0,3)+" "+(c.energy[k]>=0?"+":"")+c.energy[k];}).join(" · ")+'</div></div>';
+  }
+  return '<div class="duelstage">'+half(HERO,"KAEL")+'<div class="vs">VS</div>'+half(DUEL.foe,"FOE")+'</div>';
+}
+function duelRoundView(){
+  if(!DUEL || DUEL.over) return;
+  DUEL.round++;
+  if(DUEL.round>12){ bookDecision(); return; }
+  var foe=DUEL.foe;
+  var nextStep = HERO.pattern[HERO.comboStep%3];
+  var buttons = STATS.map(function(k){
+    var ans = ANSWER[k];
+    var ride = flowRide(HERO.lastStat, k);
+    var note = (k===nextStep)? "PATTERN step "+(HERO.comboStep+1)+" · rides "+ride[1] : "freelance · rides "+ride[1];
+    return '<button class="door" onclick="duelAttack(\''+k+'\')">'+k+' '+HERO.stats[k]+' (MOD '+(cm(HERO,k)>=0?"+":"")+cm(HERO,k)+')<small>answered by '+ans+' '+foe.stats[ans]+' · '+note+'</small></button>';
+  }).join("");
+  var sigReady = foe.hp<=foe.maxHp*0.5 || HERO.lastCrit;
+  view('<div class="panel"><h3>Duel · Round '+DUEL.round+' of 12</h3>'+duelStage()+
+    '<p class="small">Your move, Kael. The gold road is your pattern: '+HERO.pattern.join(" &gt; ")+'.</p>'+buttons+
+    (sigReady?'<button class="gold" onclick="duelAttack(\''+HERO.sigStat+'\',true)">SIGNATURE · '+HERO.sigName+' ('+HERO.sigStat+')</button>':"")+
+    (S.loot.some(function(i){return i.n==="Candle Stub";}) && !DUEL.candleUsed ? '<p class="small">Candle Stub in the bag: after one clean miss you may burn it to reroll that attack.</p>':"")+'</div>');
+}
+function resolveAttack(att, dfd, stat, isSig, isCpu){
+  var ans = ANSWER[stat];
+  var ride = flowRide(att.lastStat, stat);
+  var onPattern = att.pattern[att.comboStep%3]===stat;
+  var payoff = onPattern && att.comboStep>=2;
+  var aRoll = d(20), dRoll = d(20);
+  var aTot = aRoll + cm(att,stat) + 2 + (onPattern?ride[0]:0) + (payoff?2:0);
+  var dTot = dRoll + cm(dfd,ans) + (dfd.exposed?-2:0) + (dfd.read[stat]?2:0);
+  var crit = aRoll===20, whiff = aRoll===1;
+  var hit = crit || (!whiff && (isSig ? (aTot-dTot>=4) : (aTot>dTot)));
+  var out = { hit:hit, crit:crit, whiff:whiff, stat:stat, ans:ans, aRoll:aRoll, aTot:aTot, dTot:dTot, payoff:payoff, onPattern:onPattern, ride:ride };
+  if(hit){
+    var rr = ratio(att.stats[stat]-dfd.stats[ans]); var r = payoff? ratioStep(rr[0],1) : rr[0];
+    var dmg = Math.max(1, Math.floor((dice(isSig?4:2,8)*(crit?2:1) + (isSig?mod(att.stats[stat]):cm(att,stat))) * r));
+    if(isSig) dmg = Math.max(1, Math.floor((dice(4,8)*(crit?2:1) + mod(att.stats[stat])) * r));
+    dfd.hp -= dmg; out.dmg=dmg; out.ratioName=rr[1];
+    att.energy[stat]=clamp(att.energy[stat]+1,-3,3);
+    if(ride[1].indexOf("Clash")===0) att.energy[stat]=clamp(att.energy[stat]+1,-3,3);
+    if(payoff) att.energy[stat]=clamp(att.energy[stat]+1,-3,3);
+    if(isSig) att.energy[stat]=clamp(att.energy[stat]+1,-3,3);
+    dfd.exposed=false;
+    if(onPattern) att.comboStep++; else att.comboStep=0;
+    log(att.name+" hits "+dfd.name+" with "+stat+" ("+aRoll+"+"+cm(att,stat)+"+2 = "+aTot+" vs "+dTot+") for "+dmg+" ("+rr[1]+(payoff?", PAYOFF":"")+"). "+dfd.name+" at "+Math.max(0,dfd.hp)+" HP.");
+  } else {
+    log(att.name+"'s "+stat+" is held by "+dfd.name+" ("+aTot+" vs "+dTot+")"+(whiff?" · WHIFF":"")+".");
+    if(onPattern) att.comboStep=0;
+    if(whiff){ att.exposed=true; att.energy[stat]=clamp(att.energy[stat]-1,-3,3); }
+    if(isSig){ att.exposed=true; att.energy[stat]=clamp(att.energy[stat]-1,-3,3); dfd.energy[ans]=clamp(dfd.energy[ans]+1,-3,3); }
+    /* counter check */
+    var cRoll=d(20), cTot=cRoll+cm(dfd,ans), cTarget=16+mod(att.stats[stat])-(payoff?4:0);
+    if(cTot>=cTarget){
+      var full = cRoll===20;
+      var cr = ratio(dfd.stats[ans]-att.stats[ANSWER[ans]])[0];
+      var cdmg = Math.max(full?1:0, Math.floor((dice(full?3:2,8) + 2*cm(dfd,ans)) * cr));
+      att.hp -= cdmg; out.counterDmg=cdmg; out.counterFull=full;
+      dfd.energy[ans]=clamp(dfd.energy[ans]+(full?2:1),-3,3);
+      att.energy[stat]=clamp(att.energy[stat]-1,-3,3);
+      if(full) att.exposed=true;
+      log("COUNTER: "+dfd.name+" answers for "+cdmg+(full?" · FULL COUNTER":"")+". "+att.name+" at "+Math.max(0,att.hp)+" HP.");
+      out.counterDown = att.hp<=0; out.counterKind = full?"fullcounter":"counter";
+    }
+    if(onPattern && !whiff){ dfd.read[stat]=(dfd.read[stat]||0)+1; if(dfd.read[stat]>=2) dfd.read[stat]=2; }
+    out.down = dfd.hp<=0; out.kind = isSig?"signature":(crit?"crit":"normal");
+  }
+  att.lastStat = stat;
+  if(att===HERO) HERO.lastCrit = crit;
+  return out;
+}
+function lastStand(c, kind, overshoot){
+  var base = {normal:8, counter:8, signature:12, fullcounter:12, critsig:14}[kind]||8;
+  var need = base + (overshoot>=25?2:0) + c.risen*3;
+  var roll = d(20), tot = roll + mod(c.stats.Grit) + (c.risen>0?1:0);
+  log("THE COUNT on "+c.name+": needs "+need+", rolls "+roll+" + Grit "+mod(c.stats.Grit)+(c.risen>0?" +1 desperation":"")+" = "+tot+".");
+  if(tot>=need){ c.hp = Math.max(4, Math.ceil(c.maxHp/4)); c.risen++; log(c.name+" RISES at "+c.hp+" HP."); return true; }
+  log(c.name+" stays down. The duel is over."); return false;
+}
+function duelAttack(stat, isSig){
+  var foe=DUEL.foe;
+  var out = resolveAttack(HERO, foe, stat, !!isSig, false);
+  if(foe.hp<=0){ if(lastStand(foe, isSig?(out.crit?"critsig":"signature"):"normal", -foe.hp)){ duelCpuTurn(); return; } duelWin(); return; }
+  if(out.counterDown){ if(lastStand(HERO, out.counterKind, -HERO.hp)){ duelCpuTurn(); return; } duelLose(); return; }
+  if(HERO.hp<=0){ if(lastStand(HERO,"normal",-HERO.hp)){ duelCpuTurn(); return; } duelLose(); return; }
+  /* candle stub reroll offer on a clean miss */
+  if(!out.hit && !out.counterDmg && S.loot.some(function(i){return i.n==="Candle Stub";}) && !DUEL.candleUsed){
+    view('<div class="panel"><h3>The candle flares</h3>'+duelStage()+'<p>That '+stat+' was held clean. Burn the Candle Stub to reroll it, fresh dice, same stat?</p><button onclick="DUEL.candleUsed=true; removeItem(\'Candle Stub\'); duelAttack(\''+stat+'\')">Burn the Candle Stub and reroll</button><button class="alt" onclick="duelCpuTurn()">Let it stand</button></div>');
+    return;
+  }
+  duelCpuTurn();
+}
+function removeItem(n){ var i=S.loot.findIndex(function(x){return x.n===n;}); if(i>=0) S.loot.splice(i,1); }
+function duelCpuTurn(){
+  if(!DUEL || DUEL.over) return;
+  var foe=DUEL.foe;
+  var stat = foe.pattern[foe.comboStep%3];
+  if(Math.random()<0.25) stat = STATS[Math.floor(Math.random()*5)];
+  var useSig = foe.hp>0 && HERO.hp<=HERO.maxHp*0.25 && foe.sigUsed<2 && Math.random()<0.5;
+  if(useSig){ foe.sigUsed++; stat=foe.sigStat; }
+  var out = resolveAttack(foe, HERO, stat, useSig, true);
+  if(HERO.hp<=0){ if(lastStand(HERO, useSig?(out.crit?"critsig":"signature"):"normal", -HERO.hp)){ duelRoundView(); return; } duelLose(); return; }
+  if(out.counterDown){ if(lastStand(foe, out.counterKind, -foe.hp)){ duelRoundView(); return; } duelWin(); return; }
+  if(foe.hp<=0){ if(lastStand(foe,"normal",-foe.hp)){ duelRoundView(); return; } duelWin(); return; }
+  duelRoundView();
+}
+function bookDecision(){
+  var hShare=HERO.hp/HERO.maxHp, fShare=DUEL.foe.hp/DUEL.foe.maxHp;
+  log("12 rounds. THE BOOK decides by health share: Kael "+Math.round(hShare*100)+" vs "+DUEL.foe.name+" "+Math.round(fShare*100)+".");
+  if(hShare>fShare) duelWin(); else duelLose();
+}
+function duelWin(){
+  var key=DUEL.key, foe=DUEL.foe; DUEL.over=true;
+  foe.memory="Kael called them out in The Sunken Bell and WON. They remember it.";
+  log("DUEL WON. Kael beats "+foe.name+".");
+  if(key==="pip"){
+    setFlag("keeper_secret");
+    resolvedEncounter("pip","duel; called Pip out from his page and won the satchel");
+    grantDrop("pip","loot");
+    view('<div class="panel"><h3>The satchel is Kael\'s</h3><p>Pip, beaten fair, spills everything anyway: the receipt, the sale, the Keeper\'s lie. Beaten NPCs remember. Pip will.</p><button onclick="goMarrow()">On to Marrow the Fence</button></div>');
+  } else if(key==="marrow"){
+    getBell("won Marrow's bell in a called-out duel","loot");
+  } else {
+    setFlag("keeper_exposed");
+    resolvedEncounter("keeper","duel; called the Keeper out in his own chapel and won, exposure by force");
+    finishQuest("duel");
+  }
+  DUEL=null;
+}
+function duelLose(){
+  var key=DUEL.key, foe=DUEL.foe; DUEL.over=true;
+  foe.memory="Kael called them out in The Sunken Bell and LOST. They remember it.";
+  HERO.hp = Math.max(1, Math.ceil(HERO.maxHp/4)); setFlag("wounded");
+  log("DUEL LOST. "+foe.name+" wins. Kael rises at quarter health, wounded. The quest continues on the dirty path.");
+  if(key==="pip"){
+    payToll("Pip the Runner",10);
+    resolvedEncounter("pip","duel lost; paid the toll and Pip, gloating, let the receipt slip anyway");
+    setFlag("keeper_secret");
+    view('<div class="panel"><h3>Beaten, and billed</h3><p>Pip dances, toll in hand, and lets the receipt "slip" where Kael can read it: the Keeper sold the bell himself. Even losing taught Kael the truth.</p><button onclick="goMarrow()">On to Marrow the Fence</button></div>');
+  } else if(key==="marrow"){
+    payToll("Marrow the Fence",15);
+    view('<div class="panel"><h3>Marrow keeps the bell</h3><p>For now. His stall is still open, and coin still talks louder than bruises.</p><button onclick="goMarrow()">Back to Marrow\'s stall</button></div>');
+  } else {
+    payToll("The Bell Keeper",15);
+    resolvedEncounter("keeper","duel lost to the Keeper; the bell business still had to be settled");
+    view('<div class="panel"><h3>The Keeper stands</h3><p>Kael pays chapel damages and the Keeper, shaken but standing, takes terms instead: the matter is settled in his book, at a price.</p><button onclick="finishQuest(\'settle\')">Close the matter</button></div>');
+  }
+  DUEL=null;
+}
+function payToll(to, amount){
+  if(S.gold>=amount){ S.gold-=amount; log("Toll paid: "+amount+" Gold to "+to+"."); }
+  else { addDebt(to, amount); log("Cannot pay the "+amount+" Gold toll: it becomes a debt to "+to+"."); }
+}
+
+/* ============ boot ============ */
+newQuest();
+view('<div class="panel center"><h3>THE SUNKEN BELL</h3><p>An NPC quest for THE GUILD HALL. People, secrets, loot drops, skill, and called-out duels. No mission score. Only what you do.</p><button onclick="startQuest()">Open the Tavern Board</button></div>');
+log("THE GUILD HALL · The Sunken Bell, quest v2. Kael the Wall takes the board.");
+</script>
+</body>
+</html>
