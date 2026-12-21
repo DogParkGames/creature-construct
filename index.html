@@ -102,6 +102,22 @@
   }
   .buy.live{background:var(--gold); color:var(--ink); border-color:var(--gold); cursor:pointer;}
   .buy:disabled{cursor:default; opacity:.75;}
+  .filters{
+    max-width:1180px; margin:20px auto 0; padding:0 14px;
+    display:flex; flex-wrap:wrap; gap:9px; justify-content:center;
+  }
+  .filter-btn{
+    font-family:Arial,sans-serif; font-size:12px; font-weight:bold; letter-spacing:2px;
+    color:var(--gold); background:transparent; border:1px solid var(--gold-d);
+    border-radius:16px; padding:7px 16px; cursor:pointer; text-transform:uppercase;
+  }
+  .filter-btn:hover{background:rgba(232,194,104,.12);}
+  .filter-btn.active{background:var(--gold); color:var(--ink); border-color:var(--gold);}
+  .type-chip{
+    display:inline-block; margin-top:8px; padding:3px 12px; border-radius:11px;
+    border:1px solid var(--gold-d); color:var(--gold);
+    font-family:Arial,sans-serif; font-size:11px; font-weight:bold; letter-spacing:2px;
+  }
   footer{
     text-align:center; padding:28px 16px 36px; margin-top:18px;
     border-top:2px solid var(--gold-d); color:#a89e83;
@@ -128,9 +144,20 @@
   over. Previews are watermarked; the clean card is what ships when you buy.
 </p>
 
+
+<div class="filters" role="group" aria-label="Filter cards by creature type">
+  <button class="filter-btn active" data-filter="ALL">All</button>
+  <button class="filter-btn" data-filter="DRAGON">Dragon</button>
+  <button class="filter-btn" data-filter="BRUTE">Brute</button>
+  <button class="filter-btn" data-filter="BEAST">Beast</button>
+  <button class="filter-btn" data-filter="FLYER">Flyer</button>
+  <button class="filter-btn" data-filter="WOODLAND">Woodland</button>
+  <button class="filter-btn" data-filter="ALIEN">Alien</button>
+</div>
+
 <main id="grid">
 
-  <section class="unit" data-slug="brock-purdy">
+  <section class="unit" data-slug="brock-purdy" data-type="DRAGON">
     <div class="flip" role="button" tabindex="0" aria-label="Flip Brock Purdy card">
       <div class="flip-inner">
         <div class="face front"><img src="previews/p70-001-brock-purdy-front-preview.png" alt="Brock Purdy beast card front"></div>
@@ -141,13 +168,14 @@
     <div class="meta">
       <div class="pname">Brock Purdy</div>
       <div class="beast">Beast · Emerald Dragon</div>
+      <div><span class="type-chip">TYPE: DRAGON</span></div>
       <div><span class="badge-status available">AVAILABLE</span></div>
       <div class="price">PRICE TBD</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
 
-  <section class="unit" data-slug="george-kittle">
+  <section class="unit" data-slug="george-kittle" data-type="BRUTE">
     <div class="flip" role="button" tabindex="0" aria-label="Flip George Kittle card">
       <div class="flip-inner">
         <div class="face front"><img src="previews/p70-001-george-kittle-front-preview.png" alt="George Kittle beast card front"></div>
@@ -158,13 +186,14 @@
     <div class="meta">
       <div class="pname">George Kittle</div>
       <div class="beast">Beast · Barbarian</div>
+      <div><span class="type-chip">TYPE: BRUTE</span></div>
       <div><span class="badge-status available">AVAILABLE</span></div>
       <div class="price">PRICE TBD</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
 
-  <section class="unit" data-slug="lebron-james">
+  <section class="unit" data-slug="lebron-james" data-type="BEAST">
     <div class="flip" role="button" tabindex="0" aria-label="Flip LeBron James card">
       <div class="flip-inner">
         <div class="face front"><img src="previews/p70-001-lebron-james-front-preview.png" alt="LeBron James beast card front"></div>
@@ -175,13 +204,14 @@
     <div class="meta">
       <div class="pname">LeBron James</div>
       <div class="beast">Beast · Horn-Crowned Lion</div>
+      <div><span class="type-chip">TYPE: BEAST</span></div>
       <div><span class="badge-status available">AVAILABLE</span></div>
       <div class="price">PRICE TBD</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
 
-  <section class="unit" data-slug="ja-morant">
+  <section class="unit" data-slug="ja-morant" data-type="FLYER">
     <div class="flip" role="button" tabindex="0" aria-label="Flip Ja Morant card">
       <div class="flip-inner">
         <div class="face front"><img src="previews/p70-001-ja-morant-front-preview.png" alt="Ja Morant beast card front"></div>
@@ -192,13 +222,14 @@
     <div class="meta">
       <div class="pname">Ja Morant</div>
       <div class="beast">Beast · Aerial Flyer</div>
+      <div><span class="type-chip">TYPE: FLYER</span></div>
       <div><span class="badge-status available">AVAILABLE</span></div>
       <div class="price">PRICE TBD</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
 
-  <section class="unit" data-slug="cooper-flagg">
+  <section class="unit" data-slug="cooper-flagg" data-type="WOODLAND">
     <div class="flip" role="button" tabindex="0" aria-label="Flip Cooper Flagg card">
       <div class="flip-inner">
         <div class="face front"><img src="previews/p70-001-cooper-flagg-front-preview.png" alt="Cooper Flagg beast card front"></div>
@@ -209,13 +240,14 @@
     <div class="meta">
       <div class="pname">Cooper Flagg</div>
       <div class="beast">Beast · Moose</div>
+      <div><span class="type-chip">TYPE: WOODLAND</span></div>
       <div><span class="badge-status available">AVAILABLE</span></div>
       <div class="price">PRICE TBD</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
 
-  <section class="unit" data-slug="victor-wembanyama">
+  <section class="unit" data-slug="victor-wembanyama" data-type="ALIEN">
     <div class="flip" role="button" tabindex="0" aria-label="Flip Victor Wembanyama card">
       <div class="flip-inner">
         <div class="face front"><img src="previews/p70-001-victor-wembanyama-front-preview.png" alt="Victor Wembanyama beast card front"></div>
@@ -226,13 +258,14 @@
     <div class="meta">
       <div class="pname">Victor Wembanyama</div>
       <div class="beast">Beast · Alien Giant</div>
+      <div><span class="type-chip">TYPE: ALIEN</span></div>
       <div><span class="badge-status available">AVAILABLE</span></div>
       <div class="price">PRICE TBD</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
 
-  <section class="unit" data-slug="shohei-ohtani">
+  <section class="unit" data-slug="shohei-ohtani" data-type="DRAGON">
     <div class="flip" role="button" tabindex="0" aria-label="Flip Shohei Ohtani card">
       <div class="flip-inner">
         <div class="face front"><img src="previews/p70-001-shohei-ohtani-front-preview.png" alt="Shohei Ohtani beast card front"></div>
@@ -243,6 +276,7 @@
     <div class="meta">
       <div class="pname">Shohei Ohtani</div>
       <div class="beast">Beast · Two-Headed Dragon</div>
+      <div><span class="type-chip">TYPE: DRAGON</span></div>
       <div><span class="badge-status available">AVAILABLE</span></div>
       <div class="price">PRICE TBD</div>
       <button class="buy" disabled>SOON</button>
@@ -326,6 +360,22 @@ document.querySelectorAll(".unit").forEach(function (unit) {
     btn.textContent = "SOON";
     btn.disabled = true;
   }
+});
+
+/* Creature type filter: show only the tapped type, ALL restores all.
+   Filtering only toggles unit display; flip and buy config are untouched. */
+document.querySelectorAll(".filter-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".filter-btn").forEach(function (b) {
+      b.classList.remove("active");
+    });
+    btn.classList.add("active");
+    const t = btn.getAttribute("data-filter");
+    document.querySelectorAll(".unit").forEach(function (unit) {
+      unit.style.display =
+        (t === "ALL" || unit.getAttribute("data-type") === t) ? "" : "none";
+    });
+  });
 });
 </script>
 </body>
