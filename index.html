@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CREATURE CONSTRUCT · Card Store</title>
+<style>
+  :root{
+    --slate:#2b3038; --slate-d:#22262d; --gold:#e8c268; --gold-d:#946014;
+    --cream:#ece5cf; --ink:#17130c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{max-width:100%; overflow-x:hidden;}
+  body{
+    background:var(--slate); color:var(--cream);
+    font-family:Georgia,'Times New Roman',serif;
+    -webkit-text-size-adjust:100%;
+  }
+  header{
+    text-align:center; padding:34px 16px 10px;
+    border-bottom:2px solid var(--gold-d);
+    background:linear-gradient(180deg,#22262d,#2b3038);
+  }
+  header .badge{
+    width:74px;height:74px;margin:0 auto 10px;border-radius:50%;
+    background:#100e0b;border:3px solid var(--gold);color:var(--gold);
+    font-family:Arial,sans-serif;font-weight:bold;font-size:26px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 0 2px #100e0b, 0 0 22px rgba(232,194,104,.35);
+  }
+  header h1{
+    font-size:clamp(30px,7.5vw,52px); letter-spacing:3px; color:var(--gold);
+    font-weight:bold; line-height:1.05;
+  }
+  header .sub{
+    margin-top:8px; font-size:clamp(14px,4vw,19px); letter-spacing:5px;
+    color:var(--cream); text-transform:uppercase;
+  }
+  header .series{
+    margin-top:10px; font-size:13px; letter-spacing:2px; color:#a89e83;
+    text-transform:uppercase;
+  }
+  header nav{margin-top:16px;}
+  header nav a{
+    color:var(--gold); text-decoration:none; font-size:15px; letter-spacing:2px;
+    border:1px solid var(--gold-d); border-radius:20px; padding:7px 18px;
+    display:inline-block; text-transform:uppercase;
+  }
+  header nav a:active, header nav a:hover{background:rgba(232,194,104,.12);}
+  .intro{
+    max-width:640px; margin:22px auto 4px; padding:0 20px; text-align:center;
+    font-size:16px; line-height:1.55; color:#d9d2ba;
+  }
+  main{
+    max-width:1180px; margin:0 auto; padding:22px 14px 10px;
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:30px 22px;
+  }
+  .unit{display:flex; flex-direction:column; align-items:center; min-width:0;}
+  .flip{
+    width:100%; max-width:340px; aspect-ratio:5/7; perspective:1200px;
+    cursor:pointer; -webkit-tap-highlight-color:transparent;
+  }
+  .flip-inner{
+    position:relative; width:100%; height:100%;
+    transform-style:preserve-3d; transition:transform .65s ease;
+  }
+  .flip.flipped .flip-inner{transform:rotateY(180deg);}
+  .face{
+    position:absolute; inset:0; backface-visibility:hidden;
+    -webkit-backface-visibility:hidden; border-radius:10px; overflow:hidden;
+    box-shadow:0 10px 28px rgba(0,0,0,.5);
+  }
+  .face img{width:100%; height:100%; display:block; object-fit:cover;}
+  .face.back{transform:rotateY(180deg);}
+  .hint{
+    margin-top:9px; font-size:11px; letter-spacing:3px; color:#a89e83;
+    text-transform:uppercase; font-family:Arial,sans-serif;
+  }
+  .meta{text-align:center; margin-top:10px; width:100%; max-width:340px;}
+  .meta .pname{
+    font-size:22px; letter-spacing:1px; color:var(--cream); font-weight:bold;
+  }
+  .meta .beast{
+    margin-top:3px; font-size:13px; letter-spacing:3px; color:var(--gold);
+    text-transform:uppercase; font-family:Arial,sans-serif;
+  }
+  .badge-status{
+    display:inline-block; margin-top:10px; padding:4px 14px; border-radius:12px;
+    font-family:Arial,sans-serif; font-size:12px; font-weight:bold; letter-spacing:2px;
+  }
+  .badge-status.available{border:1px solid #7fae6e; color:#a5cf9a;}
+  .badge-status.sold{border:1px solid #b0524a; color:#e08d86;}
+  .price{
+    margin-top:10px; font-size:19px; color:var(--cream); letter-spacing:1px;
+  }
+  .buy{
+    margin-top:10px; width:100%; padding:12px 0; border-radius:8px;
+    font-family:Arial,sans-serif; font-size:15px; font-weight:bold; letter-spacing:3px;
+    border:2px solid var(--gold-d); background:transparent; color:#8d8266;
+    text-transform:uppercase;
+  }
+  .buy.live{background:var(--gold); color:var(--ink); border-color:var(--gold); cursor:pointer;}
+  .buy:disabled{cursor:default; opacity:.75;}
+  footer{
+    text-align:center; padding:28px 16px 36px; margin-top:18px;
+    border-top:2px solid var(--gold-d); color:#a89e83;
+    font-size:13px; letter-spacing:2px;
+  }
+  footer .fine{margin-top:8px; font-size:11px; letter-spacing:1px; color:#7d7663;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="badge">CC</div>
+  <h1>CREATURE CONSTRUCT</h1>
+  <div class="sub">Card Store</div>
+  <div class="series">Everything is real except the Beast.</div>
+  <div class="series">Series 1 · Beast Cards · Seven of Seven</div>
+  <nav><a href="https://creature-construct.blogspot.com">Read the Blog</a></nav>
+</header>
+
+<p class="intro">
+  Every beast is an original Creature Construct character, built for one
+  player and one world: a dragon in a gold rush canyon, a barbarian in a
+  wrestling ring, a lion on a chessboard court. Tap any card to flip it
+  over. Previews are watermarked; the clean card is what ships when you buy.
+</p>
+
+<main id="grid">
+
+  <section class="unit" data-slug="brock-purdy">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Brock Purdy card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-brock-purdy-front-preview.png" alt="Brock Purdy beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-brock-purdy-back-preview.png" alt="Brock Purdy beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Brock Purdy</div>
+      <div class="beast">Beast · Emerald Dragon</div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="george-kittle">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip George Kittle card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-george-kittle-front-preview.png" alt="George Kittle beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-george-kittle-back-preview.png" alt="George Kittle beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">George Kittle</div>
+      <div class="beast">Beast · Barbarian</div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="lebron-james">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip LeBron James card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-lebron-james-front-preview.png" alt="LeBron James beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-lebron-james-back-preview.png" alt="LeBron James beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">LeBron James</div>
+      <div class="beast">Beast · Horn-Crowned Lion</div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="ja-morant">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Ja Morant card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-ja-morant-front-preview.png" alt="Ja Morant beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-ja-morant-back-preview.png" alt="Ja Morant beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Ja Morant</div>
+      <div class="beast">Beast · Aerial Flyer</div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="cooper-flagg">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Cooper Flagg card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-cooper-flagg-front-preview.png" alt="Cooper Flagg beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-cooper-flagg-back-preview.png" alt="Cooper Flagg beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Cooper Flagg</div>
+      <div class="beast">Beast · Moose</div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="victor-wembanyama">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Victor Wembanyama card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-victor-wembanyama-front-preview.png" alt="Victor Wembanyama beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-victor-wembanyama-back-preview.png" alt="Victor Wembanyama beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Victor Wembanyama</div>
+      <div class="beast">Beast · Alien Giant</div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="shohei-ohtani">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Shohei Ohtani card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-shohei-ohtani-front-preview.png" alt="Shohei Ohtani beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-shohei-ohtani-back-preview.png" alt="Shohei Ohtani beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Shohei Ohtani</div>
+      <div class="beast">Beast · Two-Headed Dragon</div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  s76g · DOG PARK GAMES
+  <div class="fine">Creature Construct · Series 1 · Card previews are watermarked. The clean full-resolution card is delivered on purchase.</div>
+</footer>
+
+<script>
+/* ================================================================
+   STORE CONFIG: set a price and a Stripe buy link per player and
+   the card goes live on its own. Leave a price null to show
+   "PRICE TBD". Leave a buy link null and the button stays disabled
+   labeled "SOON". Set STATUS to "SOLD" to kill the buy button.
+   ================================================================ */
+const PRICES = {
+  "brock-purdy": null,
+  "george-kittle": null,
+  "lebron-james": null,
+  "ja-morant": null,
+  "cooper-flagg": null,
+  "victor-wembanyama": null,
+  "shohei-ohtani": null
+};
+const BUY_LINKS = {
+  "brock-purdy": null,
+  "george-kittle": null,
+  "lebron-james": null,
+  "ja-morant": null,
+  "cooper-flagg": null,
+  "victor-wembanyama": null,
+  "shohei-ohtani": null
+};
+const STATUS = {
+  "brock-purdy": "AVAILABLE",
+  "george-kittle": "AVAILABLE",
+  "lebron-james": "AVAILABLE",
+  "ja-morant": "AVAILABLE",
+  "cooper-flagg": "AVAILABLE",
+  "victor-wembanyama": "AVAILABLE",
+  "shohei-ohtani": "AVAILABLE"
+};
+
+/* Flip on tap / click / Enter / Space */
+document.querySelectorAll(".flip").forEach(function (el) {
+  function toggle() { el.classList.toggle("flipped"); }
+  el.addEventListener("click", toggle);
+  el.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+  });
+});
+
+/* Apply config to each card unit */
+document.querySelectorAll(".unit").forEach(function (unit) {
+  const slug = unit.getAttribute("data-slug");
+  const priceEl = unit.querySelector(".price");
+  const btn = unit.querySelector(".buy");
+  const badge = unit.querySelector(".badge-status");
+  const price = PRICES[slug];
+  const link = BUY_LINKS[slug];
+  const status = STATUS[slug] || "AVAILABLE";
+  priceEl.textContent = (price === null || price === undefined) ? "PRICE TBD" : price;
+  if (status === "SOLD") {
+    badge.textContent = "SOLD";
+    badge.classList.remove("available");
+    badge.classList.add("sold");
+    btn.textContent = "SOLD";
+    btn.disabled = true;
+    btn.classList.remove("live");
+  } else if (link) {
+    btn.textContent = "BUY";
+    btn.disabled = false;
+    btn.classList.add("live");
+    btn.addEventListener("click", function () { window.location.href = link; });
+  } else {
+    btn.textContent = "SOON";
+    btn.disabled = true;
+  }
+});
+</script>
+</body>
+</html>
