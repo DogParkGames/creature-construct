@@ -8133,6 +8133,18 @@ function fieldDef(T, spot) {
 }
 function value(p, label) { return p.ab[label].official.v; }
 function zoneOf(p, label) { return p.ab[label].official.z; }
+/* the defensive label a man actually answers with (spec 12):
+   a back walked down to a linebacker's run spot in a sub
+   package is graded on his TACKLING, the run grade his card
+   carries. matchup() applies this inside the resolver; every
+   other reader of a defender's zone or grade (the CPU's
+   caller, its design book, the play table) must apply the
+   same rule, or it reads a label the man's card does not
+   carry and throws (the DIME stall, spec 13). */
+function defLabel(dp, dlabel) {
+  return dp.ab[dlabel] ? dlabel : (dp.ab["TACKLING"] ? "TACKLING" : dlabel);
+}
+function defZone(dp, dlabel) { return zoneOf(dp, defLabel(dp, dlabel)); }
 
 /* ================= sheets: pure lines and exposure =================
    Port of full-roster-sim's Sheet on the official recipe: a pure
@@ -8158,7 +8170,7 @@ function matchup(osh, op, olabel, dsh, dp, dlabel, offMod, defMod) {
      dime man walked down in a sub package) is graded on his
      TACKLING, the run grade his card carries (spec 12); the
      flagged stand-in used to lend the spot its full label set */
-  if (!dp.ab[dlabel] && dp.ab["TACKLING"]) dlabel = "TACKLING";
+  if (!dp.ab[dlabel] && dp.ab["TACKLING"]) dlabel = defLabel(dp, dlabel);
   const a = pickLine(osh, op, olabel);
   const d = pickLine(dsh, dp, dlabel);
   spendLine(osh, op, a.ln); spendLine(dsh, dp, d.ln);
@@ -8802,7 +8814,7 @@ function bestOffCall(pool, offKey, down, togo, ballOn) {
     for (const [trip, idx] of [[P.primary, 0], [P.secondary, 1]]) {
       const [os, oa, ds, da] = trip;
       const oz = zoneOf(fslot(off, os), oa);
-      const dz = zoneOf(defAnswerer(deff, ds, defPkg), da)
+      const dz = defZone(defAnswerer(deff, ds, defPkg), da)
         + callMods(pn, defCall, idx, da, P.fin);
       s += (oz - dz) * 1.5;
     }
@@ -8852,8 +8864,8 @@ function cpuDesign(off, deff, playName, offPkg, defPkg) {
       const bt = idx === 0 ? P0.primary : P0.secondary;
       const dt = (idx === 0 ? D.primary : D.secondary) || bt;
       if (dt === bt) continue;
-      const bz = zoneOf(defAnswerer(deff, bt[2], defPkg), bt[3]);
-      const dz = zoneOf(defAnswerer(deff, dt[2], defPkg), dt[3]);
+      const bz = defZone(defAnswerer(deff, bt[2], defPkg), bt[3]);
+      const dz = defZone(defAnswerer(deff, dt[2], defPkg), dt[3]);
       if (dz < bz && Math.random() < 0.6) return id;
     }
   }
@@ -9096,8 +9108,9 @@ function defPkgCells(T, pkg) {
 function muCell(off, deff, triple) {
   const [os, oa, ds, da] = triple;
   const op = fslot(off, os), dp = defAnswerer(deff, ds, G.defPkg);
+  const dl = defLabel(dp, da);   /* a walked-down back answers on TACKLING (spec 12) */
   return `<div class="cell">${lastName(op)} ${ABBR[oa]} <b class="g${op.ab[oa].official.g}">${op.ab[oa].official.g}</b> v ` +
-         `${lastName(dp)} ${ABBR[da]} <b class="g${dp.ab[da].official.g}">${dp.ab[da].official.g}</b></div>`;
+         `${lastName(dp)} ${ABBR[dl]} <b class="g${dp.ab[dl].official.g}">${dp.ab[dl].official.g}</b></div>`;
 }
 function renderAll() {
   renderStrip();
@@ -9203,9 +9216,31 @@ function pickDefPkg(pkg) {
 }
 function pickDefCall(dc) {
   G.defCall = dc;   /* the CPU's caller reads the committed call (spec 13) */
-  const pn = cpuOffCall(G.offPkg, "KC", G.down, G.togo, G.ballOn);
-  const dg = cpuDesign(KC, SF, pn, G.offPkg, G.defPkg);
-  snap(pn, dc, dg);
+  let pn = null, dg = null;
+  try {
+    pn = cpuOffCall(G.offPkg, "KC", G.down, G.togo, G.ballOn);
+    dg = cpuDesign(KC, SF, pn, G.offPkg, G.defPkg);
+  } catch (e) {
+    /* the computer's turn must never sit dead on a fault in its
+       own bookkeeping (spec 13, the CPU-turn flow rule): name
+       the fault in the readout and run the snap on a plain
+       call from the same package */
+    const fb = candidates(G.down, G.togo).filter((c) => OFF_PKGS[G.offPkg].opens.includes(c));
+    pn = fb.length ? fb[0] : "INSIDE RUN"; dg = null;
+    const head = `${downText()} · Kansas City ball`;
+    const out = `The computer's call sheet jammed (${e.message}); it runs a plain ${pn} instead.`;
+    showReadout(head, [], out); logEnt(head, [], out);
+  }
+  try {
+    snap(pn, dc, dg);
+  } catch (e) {
+    /* last resort: the drive is conceded in the log rather
+       than leaving the page waiting on a snap that died */
+    const head = `${downText()} · Kansas City ball`;
+    const out = `The snap broke down (${e.message}); the drive is over.`;
+    showReadout(head, [], out); logEnt(head, [], out);
+    endDrive(false);
+  }
 }
 /* ---- one snap, in the sim drive()'s own order ---- */
 function gainText(res) {
@@ -9489,7 +9524,9 @@ window.__D4 = { get G() { return G; }, TEAMS, SF, KC, PLAYS, DESIGNS, designsFor
                 rollField, fslot, fieldDef, newGame,
                 flowChain, candidates, cpuDefCall, cpuOffCall, cpuDefPkg,
                 cpuOffPkg, twoPointTry, newSheet, bandProbs, marginFromRoll,
+                defLabel, defZone,
                 computeGameGrades, snap, patKick, patTwo, userFG, userPunt, doTD,
+                startPossessionPhase, endDrive,
                 kickerOf, patProb, fgProb, fgMake, fourthBase, cpuTry, bestOffCall };
 newGame();
 </script>
