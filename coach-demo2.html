@@ -5190,11 +5190,11 @@ function snap(pn, dc) {
 function afterTD(offKey) {
   G.fourthGo = false;
   if (offKey === "KC") {
-    if (Math.random() < 0.94) { G.scores.KC += 7 + 1; logEnt("Kansas City kicks the PAT. Good."); }
-    else { G.scores.KC += 7; logEnt("Kansas City's PAT misses."); }
+    if (Math.random() < 0.94) { G.scores.KC += 6 + 1; logEnt("Kansas City kicks the PAT. Good."); }
+    else { G.scores.KC += 6; logEnt("Kansas City's PAT misses."); }
     endDrive(25); return;
   }
-  G.scores.SF += 7;
+  G.scores.SF += 6;
   render();
   $("prompt").textContent = "Touchdown. The try:";
   setActions([
