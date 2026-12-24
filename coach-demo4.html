@@ -5498,10 +5498,17 @@ function renderRosters() {
    Form from this match only, computed from the game's own
    accounting after the whistle. The official grades on the
    cards never move; this lives in the match state and dies
-   with it. */
+   with it. MATCHUP RULING (Shane, 2026-12-23, 8:54 PM PT):
+   the grade reads only his positional matchup record: his
+   fights, the production on the plays he finished (and the
+   quarterback's finish line), and the events charged to his
+   matchups, including a touchdown allowed to the defender in
+   the finisher's fight. The scoreboard, the margin, and the
+   distribution ledger's credited split never enter it. */
 function lgFor(name) {
   if (!G.ledger[name])
-    G.ledger[name] = { off: [], def: [], touches: 0, fum: 0, intFor: 0, take: 0, sack: 0, sackOn: 0 };
+    G.ledger[name] = { off: [], def: [], touches: 0, fum: 0, intFor: 0, take: 0, sack: 0, sackOn: 0,
+                       finYds: 0, passYds: 0, tdFor: 0, tdAllowed: 0 };
   return G.ledger[name];
 }
 const GG_BANDS = [["S", 85], ["A", 70], ["B", 55], ["C", 40]];
@@ -5513,14 +5520,20 @@ function computeGameGrades() {
     const pool = prod.poolRush + prod.poolRecv;
     for (const p of T.players) {
       const L = G.ledger[p.name] ||
-        { off: [], def: [], touches: 0, fum: 0, intFor: 0, take: 0, sack: 0, sackOn: 0 };
+        { off: [], def: [], touches: 0, fum: 0, intFor: 0, take: 0, sack: 0, sackOn: 0,
+          finYds: 0, passYds: 0, tdFor: 0, tdAllowed: 0 };
       const margins = [...L.off, ...L.def];
       const snaps = margins.length;
       const avgM = snaps ? margins.reduce((a, b) => a + b, 0) / snaps : 0;
       const fightScore = 50 + 22 * avgM;
-      const held = (prod.rush[p.name] || 0) + (prod.recv[p.name] || 0);
-      const tds = prod.tds[p.name] || 0;
-      const passing = prod.passing[p.name] || 0;
+      /* matchup production only: the yards on the plays he
+         finished, and the quarterback's finish-line yards.
+         The distribution ledger's credited split (which flows
+         yards to men who contested no fight on the play) is
+         the box score's business, not the grade's. */
+      const held = L.finYds || 0;
+      const tds = L.tdFor || 0;
+      const passing = L.passYds || 0;
       const parts = [];
       let score;
       if (held > 0 || tds > 0 || passing > 0) {
@@ -5536,7 +5549,8 @@ function computeGameGrades() {
       }
       const crushes = margins.filter((m) => m >= 2).length;
       score += 2 * crushes + 5 * tds + 10 * L.take + 6 * L.sack
-             - 12 * L.fum - 10 * L.intFor - 6 * L.sackOn;
+             - 12 * L.fum - 10 * L.intFor - 6 * L.sackOn - 5 * (L.tdAllowed || 0);
+      if (L.tdAllowed) parts.push(`${L.tdAllowed} TD allowed`);
       if (L.sack) parts.push(`${L.sack} sack${L.sack > 1 ? "s" : ""}`);
       if (L.take) parts.push(`${L.take} takeaway${L.take > 1 ? "s" : ""}`);
       if (L.fum) parts.push("lost a fumble");
@@ -5756,6 +5770,21 @@ function snap(pn, dc, designId) {
       lgFor(f.op.name).off.push(f.m);
       lgFor(f.dp.name).def.push(-f.m);
     }
+    /* matchup production and the score, from the play record:
+       the finisher's yards are his; a touchdown on this snap is
+       his event, charged to the defender in his fight (the last
+       fight he contested). A touchdown walked in by a flag is
+       resolved outside this block and pays neither. */
+    if (res.credit) {
+      const fin = res.credit[0];
+      lgFor(fin.name).finYds += res.credit[2];
+      if (G.ballOn + res.yds >= 100) {
+        lgFor(fin.name).tdFor += 1;
+        const ff = [...res.fights].reverse().find((f) => f.op.name === fin.name);
+        if (ff) lgFor(ff.dp.name).tdAllowed += 1;
+      }
+    }
+    if (res.passCredit) lgFor(res.passCredit[0].name).passYds += res.passCredit[1];
     if (res.fumBy) lgFor(res.fumBy.name).fum += 1;
     if (res.intBy) {
       lgFor(res.intBy.name).intFor += 1;
