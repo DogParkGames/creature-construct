@@ -4164,6 +4164,109 @@ const DATA = {
       }
      ]
     }
+   },
+   "Eddy Pineiro": {
+    "name": "Eddy Pineiro",
+    "pos": "K",
+    "side": "OFF",
+    "ovr": "A",
+    "ovr_ratio": 1.001,
+    "notches": 14,
+    "flags": [],
+    "snap_share": null,
+    "no_spot": false,
+    "lines": {
+     "official": [
+      {
+       "l": "ACCURACY",
+       "v": 93.84,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "EXTRA POINTS",
+       "v": 90.5,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "RANGE",
+       "v": 59.0,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "VOLUME",
+       "v": 1.98,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      }
+     ],
+     "season": [
+      {
+       "l": "ACCURACY",
+       "v": 96.6,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "EXTRA POINTS",
+       "v": 89.5,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "RANGE",
+       "v": 59.0,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "VOLUME",
+       "v": 2.07,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      }
+     ],
+     "career": [
+      {
+       "l": "ACCURACY",
+       "v": 89.7,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "EXTRA POINTS",
+       "v": 92.0,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "RANGE",
+       "v": 59.0,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "VOLUME",
+       "v": 1.84,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      }
+     ]
+    }
    }
   }
  },
@@ -7728,6 +7831,109 @@ const DATA = {
       }
      ]
     }
+   },
+   "Harrison Butker": {
+    "name": "Harrison Butker",
+    "pos": "K",
+    "side": "OFF",
+    "ovr": "A",
+    "ovr_ratio": 1.012,
+    "notches": 14,
+    "flags": [],
+    "snap_share": null,
+    "no_spot": false,
+    "lines": {
+     "official": [
+      {
+       "l": "ACCURACY",
+       "v": 87.44,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "EXTRA POINTS",
+       "v": 90.72,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "RANGE",
+       "v": 60.2,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "VOLUME",
+       "v": 2.17,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      }
+     ],
+     "season": [
+      {
+       "l": "ACCURACY",
+       "v": 86.8,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "EXTRA POINTS",
+       "v": 88.6,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "RANGE",
+       "v": 59.0,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "VOLUME",
+       "v": 2.24,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      }
+     ],
+     "career": [
+      {
+       "l": "ACCURACY",
+       "v": 88.4,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "EXTRA POINTS",
+       "v": 93.9,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "RANGE",
+       "v": 62.0,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "VOLUME",
+       "v": 2.08,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      }
+     ]
+    }
    }
   }
  }
@@ -8190,16 +8396,149 @@ function refereeDraw(playName) {
   if (r < 0.40) return { kind: "def", name: "HOLD" };
   return { kind: "def", name: "YARDS" };
 }
-/* coach-mode-sim's fb_fg_make table, exact */
-function fgMake(dist) {
-  const table = [[23, 0.97], [33, 0.93], [38, 0.88], [43, 0.80],
-                 [48, 0.70], [53, 0.58], [58, 0.45]];
-  for (const [d, p] of table) if (dist <= d) return Math.random() < p;
-  return Math.random() < 0.30;
+/* ================= the kicking unit (spec 13) =================
+   Every attempt runs through the scoring team's named kicker,
+   graded by the same machinery as every other card. The PAT is
+   the kicker's own blended extra-point line; field goals ride
+   the distance table (coach-mode-sim's fb_fg_make, exact),
+   moved by his blended accuracy against the league clip. */
+function kickerOf(T) { return (T.byPos["K"] || [])[0] || null; }
+function patProb(T) {
+  const k = kickerOf(T);
+  if (!k) return 0.94;
+  return Math.min(0.995, Math.max(0.50, value(k, "EXTRA POINTS") / 100.0));
+}
+const FG_TABLE = [[23, 0.97], [33, 0.93], [38, 0.88], [43, 0.80],
+                  [48, 0.70], [53, 0.58], [58, 0.45]];
+const FG_LEAGUE_PCT = 85.6;   /* the 2025 league field-goal clip */
+function fgProb(T, dist) {
+  let base = 0.30;
+  for (const [d, p] of FG_TABLE) if (dist <= d) { base = p; break; }
+  const k = kickerOf(T);
+  if (!k) return base;
+  return Math.min(0.99, Math.max(0.03,
+    base + (value(k, "ACCURACY") - FG_LEAGUE_PCT) * 0.005));
+}
+function fgMake(dist, T) { return Math.random() < fgProb(T, dist); }
+
+/* ================= gain shapes, shared with the 4th-down layer ================= */
+function runGain(playName, net, crush, m1) {
+  const table = { 4: 10.0, 3: 10.0, 2: 7.0, 1: 5.2, 0: 4.2,
+                  "-1": 3.3, "-2": 2.2, "-3": 1.0, "-4": 0.4 };
+  let g = gain(table[net], 2.6, -4, 34) + (crush ? 6 : 0);
+  if (playName === "DRAW" && m1 <= -1) g *= 0.45;        /* the front read it */
+  if (playName === "PITCH" && net <= -3) g = gain(-2.0, 1.5, -6, 0);
+  return pyr(g);
+}
+function passGain(off, fin, style, net, stuff, goalLine, ballOn) {
+  let yds;
+  if (style === "deep") {
+    yds = goalLine ? 100 - ballOn
+      : pyr(gain(31, 9, 18, 80) * (0.8 + 0.1 * zoneOf(fin, "YARDAGE")));
+  } else if (style === "screen") {
+    const per = value(fin, "RECEIVING") / Math.max(1.0, value(fin, "HANDS"));
+    const factor = { 4: 1.15, 3: 1.15, 2: 1.00, 1: 0.90, 0: 0.80,
+                     "-1": 0.60, "-2": 0.35, "-3": 0.10, "-4": 0.10 }[net];
+    yds = per * factor * uniform(0.7, 1.3);
+    if (stuff) yds = -2;
+    yds = pyr(yds);
+  } else {
+    const avg = value(fin, "PER CATCH");
+    if (goalLine && style === "quick") yds = pyr(gain(2.2, 1.4, 0, 6));
+    else {
+      const base = style === "quick" ? 0.82 + 0.11 * net : 0.88 + 0.13 * net;
+      yds = pyr(avg * Math.min(1.6, Math.max(0.3, base)) * uniform(0.7, 1.3));
+    }
+  }
+  return yds;
+}
+
+/* ================= fourth down: the calibrated layer (spec 13) =================
+   On 4th down the finish roll is replaced by a conversion roll
+   whose base is the real NFL rate for the distance bucket
+   (nflverse play-by-play 2021-2025, go-for-it attempts: 4th&1
+   67.8%, 4th&2 58.3%, 4th&3-5 about 50%, 4th&6-10 about 36%,
+   4th&11+ about 22%); the two matchup margins move it off the
+   base the way they move every other play. The sneak (QB
+   KEEPER) carries its real higher rate on 4th&1 (82.8%, Yale
+   Sports Analytics Group on Pro Football Reference data), read
+   from the average front: the keeper's printed fights price
+   it as a run into the edge and net -0.7 against San
+   Francisco's defense and -1.7 against Kansas City's under
+   rotation, while a real sneak pushes the interior. */
+const FOURTH_BASE = [[1, 0.68], [2, 0.58], [5, 0.50], [10, 0.36], [99, 0.22]];
+const FOURTH_SNEAK_1 = 0.83;
+const FOURTH_KEEPER_REF = -1;
+const FOURTH_SLOPE = 0.045;
+function fourthBase(togo, playName) {
+  let base = 0.22;
+  for (const [top, p] of FOURTH_BASE) if (togo <= top) { base = p; break; }
+  if (playName === "QB KEEPER") {
+    if (togo === 1) return FOURTH_SNEAK_1;
+    if (togo === 2) return base + 0.08;
+  }
+  return base;
+}
+function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
+                       ballOn, togo, texts, shorts, fights, dp1, dp2, op1) {
+  const goalLine = (100 - ballOn) <= 3;
+  const style = P.style;
+  if (P.kind === "run") {
+    if (stuff && ballOn <= 1 && Math.random() < 0.5)
+      return { yds: 0, safety: true, texts, shorts, fights, note: "stuffed in the end zone" };
+  } else if (PROTECTION_PLAYS.includes(playName) && m1 <= -2 && ballOn <= 2 && Math.random() < 0.35) {
+    return { yds: 0, safety: true, texts, shorts, fights, note: "SACK in the end zone", sackBy: dp1, sackOn: op1 };
+  }
+  const base = fourthBase(togo, playName);
+  const effNet = playName === "QB KEEPER" ? net - FOURTH_KEEPER_REF : net;
+  const p = Math.min(0.97, Math.max(0.02, base + FOURTH_SLOPE * effNet));
+  const F = { fourthP: p, fourthBase: base };
+  if (Math.random() < p) {
+    /* conversion: the play's own gain, conditioned to reach */
+    if (P.kind === "run") {
+      let yds = togo;
+      for (let i = 0; i < 80; i++) { yds = runGain(playName, net, crush, m1); if (yds >= togo) break; }
+      if (yds < togo) yds = togo;
+      if (yds > 0) yds = Math.min(yds, 100 - ballOn);
+      return { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "", ...F };
+    }
+    let yds = togo;
+    for (let i = 0; i < 80; i++) { yds = passGain(off, fin, style, net, stuff, goalLine, ballOn); if (yds >= togo) break; }
+    if (yds < togo) yds = togo;
+    if (yds > 0) yds = Math.min(yds, 100 - ballOn);
+    return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", ...F };
+  }
+  /* failure: the play's own modes partition the miss */
+  if (P.kind === "run") {
+    if (wins === 0 && Math.random() < 0.03) {
+      const g = runGain(playName, net, crush, m1);
+      return { yds: g, tov: true, texts, shorts, fights, note: `FUMBLE by ${fin.name}`, fumBy: fin, ...F };
+    }
+    let yds = Math.max(-4, togo - 1);
+    for (let i = 0; i < 80; i++) { yds = runGain(playName, net, crush, m1); if (yds < togo) break; }
+    if (yds >= togo) yds = Math.max(-4, togo - 1);
+    return { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "", ...F };
+  }
+  if (PROTECTION_PLAYS.includes(playName) && m1 <= -2 && Math.random() < 0.35)
+    return { yds: -7, texts, shorts, fights, note: "SACK", sackBy: dp1, sackOn: op1, ...F };
+  if (playName === "FLEA FLICKER" && m1 <= -2 && Math.random() < 0.25)
+    return { yds: 0, tov: true, texts, shorts, fights, note: "FUMBLE on the exchange", fumBy: op1, ...F };
+  const intP = style === "deep" ? (stuff ? 0.12 : 0.05) : (stuff ? 0.10 : 0.0);
+  if (Math.random() < intP)
+    return { yds: 0, tov: true, texts, shorts, fights, note: `INTERCEPTED (thrown at ${fin.name})`, intBy: qb, takeBy: dp2, ...F };
+  let yds = 0;
+  for (let i = 0; i < 80; i++) { yds = passGain(off, fin, style, net, stuff, goalLine, ballOn); if (yds < togo) break; }
+  if (yds >= togo) yds = 0;
+  if (yds > 0) {
+    yds = Math.min(yds, 100 - ballOn);
+    return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", ...F };
+  }
+  if (yds < 0) return { yds, texts, shorts, fights, note: "", ...F };
+  return { yds: 0, texts, shorts, fights, note: "incomplete", ...F };
 }
 
 /* ================= one snap (port of full-roster-sim play()) ================= */
-function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, defPkg, designId) {
+function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, defPkg, designId, down = 1, togo = 10) {
   const P0 = PLAYS[playName];
   const D = designId ? DESIGNS[designId] : null;
   /* the effective play: the design's overrides ride on the base
@@ -8255,17 +8594,18 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
   const crush = m1 >= 2 || m2 >= 2;
   const stuff = m1 <= -2 || m2 <= -2;
   const goalLine = (100 - ballOn) <= 3;
+  const qb = fslot(off, "QB");
+  if (down === 4)
+    return resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff,
+                         m1, ballOn, togo, texts, shorts, fights, dp1, dp2, op1);
   if (P.kind === "run") {
-    const table = { 4: 10.0, 3: 10.0, 2: 7.0, 1: 5.2, 0: 4.2,
-                    "-1": 3.3, "-2": 2.2, "-3": 1.0, "-4": 0.4 };
-    let g = gain(table[net], 2.6, -4, 34) + (crush ? 6 : 0);
-    if (playName === "DRAW" && m1 <= -1) g *= 0.45;        /* the front read it */
-    if (playName === "PITCH" && net <= -3) g = gain(-2.0, 1.5, -6, 0);
     if (stuff && ballOn <= 1 && Math.random() < 0.5)
       return { yds: 0, safety: true, texts, shorts, fights, note: "stuffed in the end zone" };
-    if (wins === 0 && Math.random() < 0.03)
-      return { yds: Math.trunc(g), tov: true, texts, shorts, fights, note: `FUMBLE by ${fin.name}`, fumBy: fin };
-    let yds = pyr(g);
+    if (wins === 0 && Math.random() < 0.03) {
+      const g = runGain(playName, net, crush, m1);
+      return { yds: g, tov: true, texts, shorts, fights, note: `FUMBLE by ${fin.name}`, fumBy: fin };
+    }
+    let yds = runGain(playName, net, crush, m1);
     /* GOAL-LINE CREDITING (spec 12): a gain stops at the goal
        line. From the 5, a breakaway touchdown is a 5-yard gain
        in the readout, the record, and every ledger downstream;
@@ -8274,7 +8614,6 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
     return { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "" };
   }
   /* passes */
-  const qb = fslot(off, "QB");
   const cmpPct = value(qb, "ACCURACY") / 100.0;
   const style = P.style;
   if (PROTECTION_PLAYS.includes(playName) && m1 <= -2 && Math.random() < 0.35) {
@@ -8307,25 +8646,7 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
   p += finishShift(playName, defCall, m1);
   if (D && D.pShift) p += D.pShift;   /* the design's finish price (11.2) */
   if (Math.random() < p) {
-    let yds;
-    if (style === "deep") {
-      yds = goalLine ? 100 - ballOn
-        : pyr(gain(31, 9, 18, 80) * (0.8 + 0.1 * zoneOf(fin, "YARDAGE")));
-    } else if (style === "screen") {
-      const per = value(fin, "RECEIVING") / Math.max(1.0, value(fin, "HANDS"));
-      const factor = { 4: 1.15, 3: 1.15, 2: 1.00, 1: 0.90, 0: 0.80,
-                       "-1": 0.60, "-2": 0.35, "-3": 0.10, "-4": 0.10 }[net];
-      yds = per * factor * uniform(0.7, 1.3);
-      if (stuff) yds = -2;
-      yds = pyr(yds);
-    } else {
-      const avg = value(fin, "PER CATCH");
-      if (goalLine && style === "quick") yds = pyr(gain(2.2, 1.4, 0, 6));
-      else {
-        const base = style === "quick" ? 0.82 + 0.11 * net : 0.88 + 0.13 * net;
-        yds = pyr(avg * Math.min(1.6, Math.max(0.3, base)) * uniform(0.7, 1.3));
-      }
-    }
+    let yds = passGain(off, fin, style, net, stuff, goalLine, ballOn);
     if (yds > 0) yds = Math.min(yds, 100 - ballOn);   /* goal-line crediting (spec 12) */
     return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "" };
   }
@@ -8407,7 +8728,9 @@ function candidates(down, togo) {
   if (down >= 3 && togo >= 9) return ["DEEP SHOT", "QUICK PASS"];
   if (down === 1) return ["INSIDE RUN", "QUICK PASS", "SCREEN",
                           "OUTSIDE RUN", "CROSSER", "PLAY ACTION"];
-  if (down === 4) return ["INSIDE RUN"];
+  /* 4th down goes from the same situational book as any other
+     down (spec 13): the go-for-it decision is the coach's, the
+     play is the caller's */
   return ["QUICK PASS", "OUTSIDE RUN", "SCREEN", "DEEP SHOT",
           "CROSSER", "INTERMEDIATE", "PITCH", "PLAY ACTION"];
 }
@@ -8441,16 +8764,61 @@ function cpuDefPkg(offPkg, down, togo, ballOn) {
   return Math.random() < 0.8 ? "BASE" : "NICKEL";
 }
 function cpuOffPkg(down, togo, ballOn) {
-  if (togo <= 2 || (100 - ballOn) <= 5) return "HEAVY";
+  /* the CPU's own personnel, picked for the situation (spec 13):
+     heavy at the sticks and at the goal line, spread when the
+     chains are long, with a change-up so it can be read but not
+     memorized */
+  if (togo <= 2 || (100 - ballOn) <= 5) return Math.random() < 0.8 ? "HEAVY" : "BASE";
   if (down >= 3 && togo >= 8) return Math.random() < 0.6 ? "SPREAD" : "EMPTY";
-  return Math.random() < 0.7 ? "BASE" : "SPREAD";
+  if (down === 4) return togo >= 6 ? "SPREAD" : "BASE";
+  if (ballOn <= 15) return Math.random() < 0.6 ? "BASE" : "SPREAD";
+  return Math.random() < 0.65 ? "BASE" : "SPREAD";
 }
 function cpuOffCall(offPkg, offKey, down, togo, ballOn) {
   if (!G.flea[offKey] && OFF_PKGS[offPkg].opens.includes("FLEA FLICKER") &&
       down <= 2 && ballOn >= 40 && ballOn <= 70 && Math.random() < 0.10)
     return "FLEA FLICKER";   /* the spot rule; the snap marks it used */
   const cands = candidates(down, togo).filter((c) => OFF_PKGS[offPkg].opens.includes(c));
-  return choice(cands.length ? cands : OFF_PKGS[offPkg].opens);
+  const pool = cands.length ? cands : [...OFF_PKGS[offPkg].opens];
+  return bestOffCall(pool, offKey, down, togo, ballOn);
+}
+/* the best-available caller (spec 13): the CPU coaches its own
+   offense. Every play the package opens is scored by the hunt,
+   the sum of the two fights' expected edges against the
+   defense the player actually committed (his package and his
+   call), and by the situation: down, distance, field, and
+   score. Tendency discipline prices a repeated play down
+   before the reading defense's counter engages, and a small
+   live term keeps the sheet from becoming a lookup table. */
+function bestOffCall(pool, offKey, down, togo, ballOn) {
+  const off = TEAMS[offKey], deff = TEAMS[oppKey(offKey)];
+  const defPkg = G.defPkg || "BASE", defCall = G.defCall || "BASE";
+  const diff = G.scores[offKey] - G.scores[oppKey(offKey)];
+  const late = G.drive >= G.total - 1;
+  let best = null, bestScore = -1e9;
+  for (const pn of pool) {
+    const P = PLAYS[pn];
+    let s = Math.random() * 0.6;
+    for (const [trip, idx] of [[P.primary, 0], [P.secondary, 1]]) {
+      const [os, oa, ds, da] = trip;
+      const oz = zoneOf(fslot(off, os), oa);
+      const dz = zoneOf(defAnswerer(deff, ds, defPkg), da)
+        + callMods(pn, defCall, idx, da, P.fin);
+      s += (oz - dz) * 1.5;
+    }
+    if (togo <= 2) s += P.kind === "run" ? 2.0 : -0.5;
+    if (down >= 3 && togo >= 8) s += P.style === "deep" ? 1.2 : (P.kind === "pass" ? 0.6 : -1.2);
+    if (down === 4 && pn === "QB KEEPER" && togo === 1) s += 2.5;   /* the sneak, at the sneak spot */
+    if (ballOn <= 12 && P.kind === "pass") s -= 0.8;         /* backed up: no sack at the goal line */
+    if (100 - ballOn <= 8 && P.style === "quick") s += 0.8;  /* the goal line: quick hitters */
+    if (late && diff < 0 && P.style === "deep") s += 1.0;    /* chasing: reach */
+    if (late && diff > 0 && P.kind === "run") s += 1.0;      /* protecting: the clock is a run */
+    const recent = G.hist.slice(-6);
+    const n = recent.filter((h) => h === pn).length;
+    if (n >= 2) s -= 1.2 * n;
+    if (s > bestScore) { bestScore = s; best = pn; }
+  }
+  return best;
 }
 /* the two-point try: INSIDE RUN or QUICK PASS from the 2 against
    STACK with the primary answer tipped +1, BASE personnel, fresh
@@ -8740,7 +9108,7 @@ function renderAll() {
     setTable("cols-pkg", ["CALL", "WHAT IT DOES", ""], [
       { cells: [`<div class="nm">GO FOR IT</div>`, `<div class="cell">call a play from your package</div>`, `<div class="cell"></div>`],
         fn: () => { G.phase = "offPkg"; renderAll(); } },
-      { cells: [`<div class="nm">FIELD GOAL (${(100 - G.ballOn) + 17} YARDS)</div>`, `<div class="cell">the kick table</div>`, `<div class="cell"></div>`],
+      { cells: [`<div class="nm">FIELD GOAL (${(100 - G.ballOn) + 17} YARDS)</div>`, `<div class="cell">${kickerOf(SF).name} kicks: the distance table, moved by his accuracy</div>`, `<div class="cell"></div>`],
         cls: "kick", fn: userFG },
       { cells: [`<div class="nm">PUNT</div>`, `<div class="cell">they take over at their 15</div>`, `<div class="cell"></div>`],
         cls: "kick", fn: userPunt }
@@ -8798,7 +9166,7 @@ function renderAll() {
   } else if (G.phase === "pat") {
     $("prompt").textContent = "Touchdown. The try:";
     setTable("cols-pkg", ["THE TRY", "THE BOOK", ""], [
-      { cells: [`<div class="nm">KICK THE PAT</div>`, `<div class="cell">94% in this book</div>`, `<div class="cell"></div>`],
+      { cells: [`<div class="nm">KICK THE PAT</div>`, `<div class="cell">${kickerOf(SF).name} kicks it: his own extra-point line, ${Math.round(patProb(SF) * 100)}%</div>`, `<div class="cell"></div>`],
         cls: "kick", fn: patKick },
       { cells: [`<div class="nm">GO FOR 2: INSIDE RUN</div>`, `<div class="cell">against a stacked box, BASE personnel</div>`, `<div class="cell"></div>`],
         cls: "kick", fn: () => patTwo("INSIDE RUN") },
@@ -8834,6 +9202,7 @@ function pickDefPkg(pkg) {
   renderAll();
 }
 function pickDefCall(dc) {
+  G.defCall = dc;   /* the CPU's caller reads the committed call (spec 13) */
   const pn = cpuOffCall(G.offPkg, "KC", G.down, G.togo, G.ballOn);
   const dg = cpuDesign(KC, SF, pn, G.offPkg, G.defPkg);
   snap(pn, dc, dg);
@@ -8848,6 +9217,7 @@ function snap(pn, dc, designId) {
   const offKey = G.offKey, defKey = oppKey(offKey);
   const off = TEAMS[offKey], deff = TEAMS[defKey];
   const head = `${downText()} · ${offKey} ${pn}${designId ? " · " + DESIGNS[designId].label : ""} vs ${dc} · ${G.offPkg} vs ${G.defPkg}`;
+  const isFourth = G.down === 4;
   G.snaps += 1;
   const ref = refereeDraw(pn);
   if (ref && ref.kind === "pre") {
@@ -8861,7 +9231,8 @@ function snap(pn, dc, designId) {
     G.designUsed[offKey][designId] = true;   /* the tell is spent (11.2) */
   G.hist.push(pn);
   const res = resolvePlay(off, deff, G.sheets[offKey].o, G.sheets[defKey].d,
-                          pn, dc, G.ballOn, G.offPkg, G.defPkg, designId);
+                          pn, dc, G.ballOn, G.offPkg, G.defPkg, designId,
+                          G.down, G.togo);
   const prod = G.prods[offKey];
   if (res.safety) {
     G.scores[defKey] += 2;
@@ -8926,7 +9297,9 @@ function snap(pn, dc, designId) {
     res.yds += 5; flagNote = " FLAG on the defense (+5, down stands).";
   }
   if (res.tov) {
-    const out = `${res.note}. Turnover: the drive is over.${flagNote}`;
+    let out = `${res.note}. Turnover: the drive is over.${flagNote}`;
+    if (isFourth && res.fourthP !== undefined)
+      out += ` The 4th-down book had the try at ${Math.round(res.fourthP * 100)}% (${Math.round(res.fourthBase * 100)}% at this distance, moved by the fights).`;
     showReadout(head, res.shorts, out); logEnt(head, res.texts, out);
     endDrive(false); return;
   }
@@ -8944,7 +9317,9 @@ function snap(pn, dc, designId) {
   const preTogo = G.togo;
   G.ballOn += res.yds;
   if (G.ballOn >= 100) {
-    const out = `TOUCHDOWN, ${off.name}. ${gainText(res)}${flagNote}`;
+    let out = `TOUCHDOWN, ${off.name}. ${gainText(res)}${flagNote}`;
+    if (isFourth && res.fourthP !== undefined)
+      out += ` The 4th-down try scores (the book had it at ${Math.round(res.fourthP * 100)}%).`;
     showReadout(head, res.shorts, out); logEnt(head, res.texts, out);
     doTD(res); return;
   }
@@ -8952,6 +9327,8 @@ function snap(pn, dc, designId) {
   if (res.note === "incomplete") out = `Incomplete. No gain.${flagNote}`;
   else if (res.note) out = `${res.note}: ${res.yds} yards.${flagNote}`;
   else out = `${gainText(res)}${flagNote}`;
+  if (isFourth && res.fourthP !== undefined)
+    out += ` The 4th-down book had the try at ${Math.round(res.fourthP * 100)}% (${Math.round(res.fourthBase * 100)}% at this distance, moved by the fights): ${res.yds >= preTogo ? "converted" : "stopped short"}.`;
   if (res.yds >= preTogo) { G.down = 1; G.togo = Math.min(10, 100 - G.ballOn); }
   else { G.down += 1; G.togo = preTogo - res.yds; }
   if (G.down > 4) {
@@ -8974,22 +9351,45 @@ function doTD(res) {
     renderBox();
   }
   if (offKey === "KC") {
-    if (Math.random() < 0.94) { G.scores.KC += 1; logEnt("Kansas City PAT", [], "The kick is good."); }
-    else logEnt("Kansas City PAT", [], "The kick misses.");
+    if (cpuTry() === "two") {
+      const pn = Math.random() < 0.5 ? "INSIDE RUN" : "QUICK PASS";
+      const r = twoPointTry(KC, SF, pn);
+      if (r.ok) G.scores.KC += 2;
+      const head = `Kansas City 2-point try: ${pn} vs STACK (BASE personnel)`;
+      const out = r.ok ? "The try is GOOD. Two points." : "The try fails.";
+      showReadout(head, r.shorts, out); logEnt(head, r.texts, out);
+    } else {
+      const k = kickerOf(KC);
+      const good = Math.random() < patProb(KC);
+      if (good) G.scores.KC += 1;
+      const head = `Kansas City PAT: ${k.name} (EXTRA POINTS ${k.ab["EXTRA POINTS"].official.g})`;
+      const out = good ? `${k.name}'s kick is good.` : `${k.name}'s kick misses.`;
+      showReadout(head, [], out); logEnt(head, [], out);
+    }
     endDrive(false); return;
   }
   G.phase = "pat";
   renderAll();
 }
+/* the CPU's try decision (spec 13): kick through the kicker
+   unless the scoreboard says chase two */
+function cpuTry() {
+  const diff = G.scores.KC - G.scores.SF;   /* after the touchdown's 6 */
+  const drivesLeft = G.total - G.drive + 1;
+  if (diff === -2) return "two";                  /* tie it */
+  if (diff === -5) return "two";                  /* pull within a field goal */
+  if (diff === -8) return "two";                  /* tie it */
+  if (diff === -1 && drivesLeft <= 1) return "two";   /* win it on the last drive */
+  if (diff === 1 && drivesLeft <= 2) return "two";    /* make it a field-goal game late */
+  return "kick";
+}
 function patKick() {
-  if (Math.random() < 0.94) {
-    G.scores.SF += 1;
-    showReadout("Your PAT", [], "The kick is good.");
-    logEnt("Your PAT", [], "The kick is good.");
-  } else {
-    showReadout("Your PAT", [], "The kick misses.");
-    logEnt("Your PAT", [], "The kick misses.");
-  }
+  const k = kickerOf(SF);
+  const good = Math.random() < patProb(SF);
+  if (good) G.scores.SF += 1;
+  const head = `Your PAT: ${k.name} (EXTRA POINTS ${k.ab["EXTRA POINTS"].official.g})`;
+  const out = good ? `${k.name}'s kick is good.` : `${k.name}'s kick misses.`;
+  showReadout(head, [], out); logEnt(head, [], out);
   endDrive(false);
 }
 function patTwo(pn) {
@@ -9002,14 +9402,13 @@ function patTwo(pn) {
 }
 function userFG() {
   const dist = (100 - G.ballOn) + 17;
-  if (fgMake(dist)) {
-    G.scores.SF += 3;
-    showReadout(downText(), [], `The ${dist}-yard field goal is GOOD.`);
-    logEnt(downText(), [], `Field goal from ${dist}: good.`);
-  } else {
-    showReadout(downText(), [], `The ${dist}-yard field goal misses.`);
-    logEnt(downText(), [], `Field goal from ${dist}: no good.`);
-  }
+  const k = kickerOf(SF);
+  const good = fgMake(dist, SF);
+  if (good) G.scores.SF += 3;
+  const head = `${downText()} · Field goal unit: ${k.name} (ACCURACY ${k.ab["ACCURACY"].official.g})`;
+  const out = good ? `${k.name}'s ${dist}-yard field goal is GOOD.`
+                   : `${k.name}'s ${dist}-yard field goal misses.`;
+  showReadout(head, [], out); logEnt(head, [], out);
   endDrive(false);
 }
 function userPunt() {
@@ -9019,14 +9418,13 @@ function userPunt() {
 }
 function cpuFG() {
   const dist = (100 - G.ballOn) + 17;
-  if (fgMake(dist)) {
-    G.scores.KC += 3;
-    showReadout(downText(), [], `Kansas City's ${dist}-yard field goal is GOOD.`);
-    logEnt(`${downText()} · KC field goal`, [], `From ${dist}: good.`);
-  } else {
-    showReadout(downText(), [], `Kansas City's ${dist}-yard field goal misses.`);
-    logEnt(`${downText()} · KC field goal`, [], `From ${dist}: no good.`);
-  }
+  const k = kickerOf(KC);
+  const good = fgMake(dist, KC);
+  if (good) G.scores.KC += 3;
+  const head = `${downText()} · KC field goal unit: ${k.name} (ACCURACY ${k.ab["ACCURACY"].official.g})`;
+  const out = good ? `${k.name}'s ${dist}-yard field goal is GOOD.`
+                   : `${k.name}'s ${dist}-yard field goal misses.`;
+  showReadout(head, [], out); logEnt(head, [], out);
   endDrive(false);
 }
 function cpuPunt() {
@@ -9040,7 +9438,7 @@ function endDrive(punted) {
   G.offKey = oppKey(G.offKey);
   G.ballOn = punted ? 15 : 25;
   G.down = 1; G.togo = Math.min(10, 100 - G.ballOn);
-  G.hist = []; G.snaps = 0; G.offPkg = null; G.defPkg = null;
+  G.hist = []; G.snaps = 0; G.offPkg = null; G.defPkg = null; G.defCall = null;
   G.designUsed = { SF: {}, KC: {} };   /* once-per-drive designs reset */
   G.fields = { SF: rollField(SF), KC: rollField(KC) };   /* rotation (spec 12) */
   startPossessionPhase();
@@ -9078,7 +9476,7 @@ function newGame() {
         flea: { SF: false, KC: false }, hist: [], snaps: 0,
         designUsed: { SF: {}, KC: {} }, ledger: {}, gameGrades: null,
         fields: { SF: rollField(SF), KC: rollField(KC) },
-        over: false, phase: "offPkg", offPkg: null, defPkg: null };
+        over: false, phase: "offPkg", offPkg: null, defPkg: null, defCall: null };
   renderRosters();
   renderBox();
   showReadout("", [], "First drive: your ball at your own 25. Pick your personnel for the down, then call the play that package opens.");
@@ -9091,7 +9489,8 @@ window.__D4 = { get G() { return G; }, TEAMS, SF, KC, PLAYS, DESIGNS, designsFor
                 rollField, fslot, fieldDef, newGame,
                 flowChain, candidates, cpuDefCall, cpuOffCall, cpuDefPkg,
                 cpuOffPkg, twoPointTry, newSheet, bandProbs, marginFromRoll,
-                computeGameGrades, snap, patKick, patTwo, userFG, userPunt, doTD };
+                computeGameGrades, snap, patKick, patTwo, userFG, userPunt, doTD,
+                kickerOf, patProb, fgProb, fgMake, fourthBase, cpuTry, bestOffCall };
 newGame();
 </script>
 </body>
