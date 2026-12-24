@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CREATURE CONSTRUCT · Card Store</title>
-<meta name="description" content="Original 1/1 beast cards. Real players, real stats, unreal beasts. Series 1 is live: twenty-one cards, $10 each, and when one sells it is gone.">
+<title>CREATURE CONSTRUCT · Game Card Store</title>
+<meta name="description" content="Creature Construct game cards: real players, real stats, graded beasts. Build a team under the Notch cap and coach the matchups. Numbered print runs; when a run sells out, the card is gone.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Creature Construct: Beast Cards">
-<meta property="og:description" content="Everything is real except the Beast. Series 1: twenty-one one-of-one cards at $10 each. Sold means gone.">
+<meta property="og:title" content="Creature Construct: Game Cards">
+<meta property="og:description" content="Everything is real except the Beast. Game cards with real grades, numbered runs, and a Notch cost for team building.">
 <meta property="og:url" content="https://dogparkgames.github.io/creature-construct/">
-<meta property="og:image" content="https://dogparkgames.github.io/creature-construct/previews/p70-001-brock-purdy-front-preview.png">
+<meta property="og:image" content="https://dogparkgames.github.io/creature-construct/previews/game-001-brock-purdy-front-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
   :root{
@@ -58,7 +58,25 @@
     max-width:640px; margin:22px auto 4px; padding:0 20px; text-align:center;
     font-size:16px; line-height:1.55; color:#d9d2ba;
   }
-  main{
+  .howto{
+    max-width:760px; margin:26px auto 6px; padding:20px 22px;
+    border:1px solid var(--gold-d); border-radius:12px;
+    background:var(--slate-d);
+  }
+  .howto h2{
+    text-align:center; color:var(--gold); letter-spacing:3px;
+    font-size:clamp(19px,5vw,25px); margin-bottom:12px; text-transform:uppercase;
+  }
+  .howto p{font-size:15.5px; line-height:1.6; color:#d9d2ba; margin-bottom:11px;}
+  .howto p:last-child{margin-bottom:0;}
+  .howto b{color:var(--cream);}
+  .cat-head{
+    max-width:1180px; margin:34px auto 0; padding:0 14px;
+    color:var(--gold); letter-spacing:4px; font-size:clamp(19px,5vw,26px);
+    text-transform:uppercase; border-bottom:1px solid var(--gold-d);
+    padding-bottom:8px;
+  }
+  .grid{
     max-width:1180px; margin:0 auto; padding:22px 14px 10px;
     display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
     gap:30px 22px;
@@ -92,16 +110,52 @@
   .meta .beast{
     margin-top:3px; font-size:13px; letter-spacing:3px; color:var(--gold);
     text-transform:uppercase; font-family:Arial,sans-serif;
-    min-height:36px; display:flex; align-items:center; justify-content:center;
+    min-height:24px; display:flex; align-items:center; justify-content:center;
   }
+  .teamline{
+    font-size:12.5px; letter-spacing:2px; color:#a89e83;
+    text-transform:uppercase; font-family:Arial,sans-serif; margin-bottom:2px;
+  }
+  .gamebox{
+    margin-top:10px; border:1px solid var(--gold-d); border-radius:8px;
+    padding:8px 10px 9px; background:rgba(0,0,0,.22);
+  }
+  .gamebox-head{
+    font-family:Arial,sans-serif; font-size:11px; font-weight:bold;
+    letter-spacing:2px; color:var(--gold); margin-bottom:7px;
+  }
+  .abils{display:flex; justify-content:space-between; gap:6px;}
+  .abil{flex:1; text-align:center;}
+  .abil-name{
+    display:block; font-family:Arial,sans-serif; font-size:10.5px;
+    letter-spacing:1px; color:#a89e83;
+  }
+  .abil-grade{
+    display:inline-block; margin-top:3px; min-width:26px; padding:2px 0;
+    border-radius:6px; font-family:Arial,sans-serif; font-weight:bold;
+    font-size:14px; color:var(--ink); background:#8d8266;
+  }
+  .abil-grade.gS{background:#e8c268;}
+  .abil-grade.gA{background:#b7d39a;}
+  .abil-grade.gB{background:#a8c4de;}
+  .abil-grade.gC{background:#d9c9a3;}
+  .abil-grade.gD{background:#c99a92;}
   .badge-status{
     display:inline-block; margin-top:10px; padding:4px 14px; border-radius:12px;
     font-family:Arial,sans-serif; font-size:12px; font-weight:bold; letter-spacing:2px;
   }
   .badge-status.available{border:1px solid #7fae6e; color:#a5cf9a;}
   .badge-status.sold{border:1px solid #b0524a; color:#e08d86;}
+  .runline{
+    margin-top:8px; font-size:12px; letter-spacing:2px; color:#a89e83;
+    text-transform:uppercase; font-family:Arial,sans-serif;
+  }
+  .copies{
+    margin-top:3px; font-size:12px; letter-spacing:2px; color:#d9d2ba;
+    text-transform:uppercase; font-family:Arial,sans-serif;
+  }
   .price{
-    margin-top:10px; font-size:19px; color:var(--cream); letter-spacing:1px;
+    margin-top:8px; font-size:19px; color:var(--cream); letter-spacing:1px;
   }
   .buy{
     margin-top:10px; width:100%; padding:12px 0; border-radius:8px;
@@ -112,8 +166,12 @@
   .buy.live{background:var(--gold); color:var(--ink); border-color:var(--gold); cursor:pointer;}
   .buy:disabled{cursor:default; opacity:.75;}
   .filters{
-    max-width:1180px; margin:20px auto 0; padding:0 14px;
-    display:flex; flex-wrap:wrap; gap:9px; justify-content:center;
+    max-width:1180px; margin:16px auto 0; padding:0 14px;
+    display:flex; flex-wrap:wrap; gap:9px; justify-content:center; align-items:center;
+  }
+  .filters .flabel{
+    font-family:Arial,sans-serif; font-size:11px; font-weight:bold;
+    letter-spacing:2px; color:#a89e83; text-transform:uppercase; margin-right:2px;
   }
   .filter-btn{
     font-family:Arial,sans-serif; font-size:12px; font-weight:bold; letter-spacing:2px;
@@ -122,6 +180,11 @@
   }
   .filter-btn:hover{background:rgba(232,194,104,.12);}
   .filter-btn.active{background:var(--gold); color:var(--ink); border-color:var(--gold);}
+  .sortsel{
+    font-family:Arial,sans-serif; font-size:12px; font-weight:bold; letter-spacing:1px;
+    color:var(--gold); background:var(--slate-d); border:1px solid var(--gold-d);
+    border-radius:16px; padding:7px 12px; cursor:pointer; text-transform:uppercase;
+  }
   .type-chip{
     display:inline-block; margin-top:8px; padding:3px 12px; border-radius:11px;
     border:1px solid var(--gold-d); color:var(--gold);
@@ -140,368 +203,573 @@
 <header>
   <div class="badge">CC</div>
   <img src="branding/logo-horizontal-dark.png" alt="Creature Construct" style="max-width:min(520px,88vw);height:auto;display:block;margin:0 auto 6px;">
-  <div class="sub">Card Store</div>
+  <div class="sub">Game Card Store</div>
   <div class="series">Everything is real except the Beast.</div>
-  <div class="series">Series 1 · Beast Cards · Twenty-One of 350 · All 1/1</div>
+  <div class="series">Series 1 · The Game Cards · Eighteen Live · More Lock In Week by Week</div>
   <nav><a href="https://creature-construct.blogspot.com">Read the Blog</a></nav>
 </header>
 
-<p class="intro">
-  Every beast is an original Creature Construct character, built for one
-  player and one world: a black wolf in the harvest gold, a barbarian in a
-  wrestling ring, a lion on a chessboard court. The line keeps growing:
-  a clockwork panther, a glacier wraith, and an emperor penguin on the
-  ice have joined it. Tap any card to flip it
-  over. Previews are watermarked; the clean card is what ships when you buy.
-</p>
+<section class="howto">
+  <h2>How the Game Runs</h2>
+  <p><b>Every card is a player on your roster.</b> Each one carries four grades,
+  one for each thing he does in a game, and a TOTAL: how he stacks up against
+  the best in the league at his job, out of 115. Grades run S, A, B, C, D.
+  S is the best there is.</p>
+  <p><b>Grades decide plays.</b> When your card is tested, his grade sets the
+  called number, and the roll has to land at or under it. Better grades win
+  more matchups, and a player's game grade comes from his own matchups,
+  never from the scoreboard.</p>
+  <p><b>You are the coach.</b> Build your team under the Notch cap: every card
+  costs Notches, and the whole roster has to fit under the cap. Then you call
+  the plays, on offense and defense, and coach the matchups your grades
+  create.</p>
+  <p><b>The grade sets the price and the run.</b> S cards print 25 copies at
+  $10. A cards print 50 at $5. B cards print 75 at $3. C and D cards print
+  100 at $2. A few rare beast types print even fewer. Every copy is numbered,
+  and when a run sells out, that card is gone for good.</p>
+  <p>Tap any card to flip it over: the back carries the full game box, his
+  career line, and his story. Previews are watermarked; the clean card is
+  what ships when you buy.</p>
+</section>
 
-
+<div class="filters" role="group" aria-label="Filter game cards by category">
+  <span class="flabel">Category</span>
+  <button class="filter-btn cat-btn active" data-catfilter="ALL">All</button>
+  <button class="filter-btn cat-btn" data-catfilter="CATS">CATS</button>
+  <button class="filter-btn cat-btn" data-catfilter="DOGS">DOGS</button>
+  <button class="filter-btn cat-btn" data-catfilter="BIRDS">BIRDS</button>
+  <button class="filter-btn cat-btn" data-catfilter="BEARS">BEARS</button>
+  <button class="filter-btn cat-btn" data-catfilter="ANTLERED & HORNED">ANTLERED & HORNED</button>
+  <button class="filter-btn cat-btn" data-catfilter="GIANTS">GIANTS</button>
+  <button class="filter-btn cat-btn" data-catfilter="DRAGONS">DRAGONS</button>
+  <button class="filter-btn cat-btn" data-catfilter="FOREST & FIELD">FOREST & FIELD</button>
+  <button class="filter-btn cat-btn" data-catfilter="THE DEEP">THE DEEP</button>
+  <button class="filter-btn cat-btn" data-catfilter="THE DARK">THE DARK</button>
+  <button class="filter-btn cat-btn" data-catfilter="THE OTHERWORLD">THE OTHERWORLD</button>
+  <button class="filter-btn cat-btn" data-catfilter="THE MADE">THE MADE</button>
+  <button class="filter-btn cat-btn" data-catfilter="MAN-FORMS">MAN-FORMS</button>
+</div>
+<div class="filters" role="group" aria-label="Filter cards by grade">
+  <span class="flabel">Grade</span>
+  <button class="filter-btn grade-btn active" data-gradefilter="ALL">All</button>
+  <button class="filter-btn grade-btn" data-gradefilter="S">S</button>
+  <button class="filter-btn grade-btn" data-gradefilter="A">A</button>
+  <button class="filter-btn grade-btn" data-gradefilter="B">B</button>
+  <button class="filter-btn grade-btn" data-gradefilter="C">C</button>
+  <button class="filter-btn grade-btn" data-gradefilter="D">D</button>
+</div>
 <div class="filters" role="group" aria-label="Filter cards by creature type">
-  <button class="filter-btn active" data-filter="ALL">All</button>
-  <button class="filter-btn" data-filter="DRAGON">Dragon</button>
-  <button class="filter-btn" data-filter="BRUTE">Brute</button>
-  <button class="filter-btn" data-filter="BEAST">Beast</button>
-  <button class="filter-btn" data-filter="FLYER">Flyer</button>
-  <button class="filter-btn" data-filter="CELESTIAL">Celestial</button>
-  <button class="filter-btn" data-filter="WOODLAND">Woodland</button>
-  <button class="filter-btn" data-filter="ALIEN">Alien</button>
-  <button class="filter-btn" data-filter="CYBORG">Cyborg</button>
-  <button class="filter-btn" data-filter="GHOST">Ghost</button>
-  <button class="filter-btn" data-filter="MYSTIC">Mystic</button>
-  <button class="filter-btn" data-filter="AQUATIC">Aquatic</button>
-  <button class="filter-btn" data-filter="TITAN">Titan</button>
-  <button class="filter-btn" data-filter="GOLEM">Golem</button>
-  <button class="filter-btn" data-filter="SERPENT">Serpent</button>
-  <button class="filter-btn" data-filter="MACHINE">Machine</button>
-  <button class="filter-btn" data-filter="ABYSSAL">Abyssal</button>
+  <span class="flabel">Type</span>
+  <button class="filter-btn type-btn active" data-typefilter="ALL">All</button>
+  <button class="filter-btn type-btn" data-typefilter="ABYSSAL">ABYSSAL</button>
+  <button class="filter-btn type-btn" data-typefilter="ALIEN">ALIEN</button>
+  <button class="filter-btn type-btn" data-typefilter="AQUATIC">AQUATIC</button>
+  <button class="filter-btn type-btn" data-typefilter="ARACHNID">ARACHNID</button>
+  <button class="filter-btn type-btn" data-typefilter="BEAST">BEAST</button>
+  <button class="filter-btn type-btn" data-typefilter="BRUTE">BRUTE</button>
+  <button class="filter-btn type-btn" data-typefilter="CYBORG">CYBORG</button>
+  <button class="filter-btn type-btn" data-typefilter="DRAGON">DRAGON</button>
+  <button class="filter-btn type-btn" data-typefilter="FLYER">FLYER</button>
+  <button class="filter-btn type-btn" data-typefilter="GHOST">GHOST</button>
+  <button class="filter-btn type-btn" data-typefilter="INSECT">INSECT</button>
+  <button class="filter-btn type-btn" data-typefilter="MACHINE">MACHINE</button>
+  <button class="filter-btn type-btn" data-typefilter="MYSTIC">MYSTIC</button>
+  <button class="filter-btn type-btn" data-typefilter="PENDING">PENDING</button>
+  <button class="filter-btn type-btn" data-typefilter="REPTILE">REPTILE</button>
+  <button class="filter-btn type-btn" data-typefilter="SERPENT">SERPENT</button>
+  <button class="filter-btn type-btn" data-typefilter="SPIRIT">SPIRIT</button>
+  <button class="filter-btn type-btn" data-typefilter="TITAN">TITAN</button>
+  <button class="filter-btn type-btn" data-typefilter="WOODLAND">WOODLAND</button>
+</div>
+<div class="filters">
+  <span class="flabel">Sort the game cards</span>
+  <select class="sortsel" id="notchsort" aria-label="Sort game cards">
+    <option value="slot">By card number</option>
+    <option value="notch-asc">Notches: low to high</option>
+    <option value="notch-desc">Notches: high to low</option>
+    <option value="total-desc">Total: high to low</option>
+  </select>
 </div>
 
-<main id="grid">
-
-  <section class="unit" data-slug="brock-purdy" data-type="BEAST">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Brock Purdy card">
+<h2 class="cat-head" data-cat="CATS">CATS</h2>
+<main class="grid" data-cat="CATS">
+  <section class="unit game-unit" data-slug="jalen-somber" data-type="BEAST" data-category="CATS" data-grade="A" data-notch="10" data-total="94">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Jalen Somber game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-brock-purdy-front-preview.png" alt="Brock Purdy beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-brock-purdy-back-preview.png" alt="Brock Purdy beast card back"></div>
+        <div class="face front"><img src="previews/game-003-lebron-james-front-preview.png" alt="Jalen Somber game card front"></div>
+        <div class="face back"><img src="previews/game-003-lebron-james-back-preview.png" alt="Jalen Somber game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Brock Purdy</div>
-      <div class="beast">Beast · Black Wolf</div>
-      <div><span class="type-chip">TYPE: BEAST</span></div>
+      <div class="pname">Jalen Somber</div>
+      <div class="beast">Horn-Crowned Lion</div>
+      <div class="teamline">Los Angeles Waves · SF</div>
+      <div><span class="type-chip">TYPE: BEAST</span> <span class="type-chip">OVERALL: A</span> <span class="type-chip">TOTAL: 94 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 10 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">PPG</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">RPG</span><span class="abil-grade gC">C</span></div><div class="abil"><span class="abil-name">APG</span><span class="abil-grade gS">S</span></div><div class="abil"><span class="abil-name">FG%</span><span class="abil-grade gA">A</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 50 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$5</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="george-kittle" data-type="BRUTE">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip George Kittle card">
+  <section class="unit game-unit" data-slug="tajon-mar" data-type="FLYER" data-category="CATS" data-grade="C" data-notch="6" data-total="77">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Tajon Mar game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-george-kittle-front-preview.png" alt="George Kittle beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-george-kittle-back-preview.png" alt="George Kittle beast card back"></div>
+        <div class="face front"><img src="previews/game-004-ja-morant-front-preview.png" alt="Tajon Mar game card front"></div>
+        <div class="face back"><img src="previews/game-004-ja-morant-back-preview.png" alt="Tajon Mar game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">George Kittle</div>
-      <div class="beast">Beast · Barbarian</div>
-      <div><span class="type-chip">TYPE: BRUTE</span></div>
+      <div class="pname">Tajon Mar</div>
+      <div class="beast">Aerial Flyer</div>
+      <div class="teamline">Memphis Bears · PG</div>
+      <div><span class="type-chip">TYPE: FLYER</span> <span class="type-chip">OVERALL: C</span> <span class="type-chip">TOTAL: 77 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 6 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">PPG</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">RPG</span><span class="abil-grade gD">D</span></div><div class="abil"><span class="abil-name">APG</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">FG%</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 100 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$2</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="lebron-james" data-type="BEAST">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip LeBron James card">
+  <section class="unit game-unit" data-slug="ferric-hasty" data-type="CYBORG" data-category="CATS" data-grade="A" data-notch="10" data-total="91">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Ferric Hasty game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-lebron-james-front-preview.png" alt="LeBron James beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-lebron-james-back-preview.png" alt="LeBron James beast card back"></div>
+        <div class="face front"><img src="previews/game-008-christian-mccaffrey-front-preview.png" alt="Ferric Hasty game card front"></div>
+        <div class="face back"><img src="previews/game-008-christian-mccaffrey-back-preview.png" alt="Ferric Hasty game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">LeBron James</div>
-      <div class="beast">Beast · Horn-Crowned Lion</div>
-      <div><span class="type-chip">TYPE: BEAST</span></div>
+      <div class="pname">Ferric Hasty</div>
+      <div class="beast">Clockwork Panther</div>
+      <div class="teamline">San Francisco Prospectors · RB</div>
+      <div><span class="type-chip">TYPE: CYBORG</span> <span class="type-chip">OVERALL: A</span> <span class="type-chip">TOTAL: 91 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 10 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">RUSH</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">RUSH TD</span><span class="abil-grade gC">C</span></div><div class="abil"><span class="abil-name">REC</span><span class="abil-grade gS">S</span></div><div class="abil"><span class="abil-name">REC YDS</span><span class="abil-grade gA">A</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 50 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$5</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="ja-morant" data-type="FLYER">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Ja Morant card">
+</main>
+<h2 class="cat-head" data-cat="DOGS">DOGS</h2>
+<main class="grid" data-cat="DOGS">
+  <section class="unit game-unit" data-slug="buck-pryor" data-type="BEAST" data-category="DOGS" data-grade="A" data-notch="11" data-total="95">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Buck Pryor game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-ja-morant-front-preview.png" alt="Ja Morant beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-ja-morant-back-preview.png" alt="Ja Morant beast card back"></div>
+        <div class="face front"><img src="previews/game-001-brock-purdy-front-preview.png" alt="Buck Pryor game card front"></div>
+        <div class="face back"><img src="previews/game-001-brock-purdy-back-preview.png" alt="Buck Pryor game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Ja Morant</div>
-      <div class="beast">Beast · Aerial Flyer</div>
-      <div><span class="type-chip">TYPE: FLYER</span></div>
+      <div class="pname">Buck Pryor</div>
+      <div class="beast">Black Wolf</div>
+      <div class="teamline">San Francisco Prospectors · QB</div>
+      <div><span class="type-chip">TYPE: BEAST</span> <span class="type-chip">OVERALL: A</span> <span class="type-chip">TOTAL: 95 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 11 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">YDS</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">TD</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">CMP</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">RTG</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 50 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$5</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="cooper-flagg" data-type="WOODLAND">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Cooper Flagg card">
+</main>
+<h2 class="cat-head" data-cat="BIRDS">BIRDS</h2>
+<main class="grid" data-cat="BIRDS">
+  <section class="unit game-unit" data-slug="bianca-sorin" data-type="MYSTIC" data-category="BIRDS" data-grade="C" data-notch="4" data-total="65">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Bianca Sorin game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-cooper-flagg-front-preview.png" alt="Cooper Flagg beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-cooper-flagg-back-preview.png" alt="Cooper Flagg beast card back"></div>
+        <div class="face front"><img src="previews/game-010-sabrina-ionescu-front-preview.png" alt="Bianca Sorin game card front"></div>
+        <div class="face back"><img src="previews/game-010-sabrina-ionescu-back-preview.png" alt="Bianca Sorin game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Cooper Flagg</div>
-      <div class="beast">Beast · Moose</div>
-      <div><span class="type-chip">TYPE: WOODLAND</span></div>
+      <div class="pname">Bianca Sorin</div>
+      <div class="beast">Liberty Owl</div>
+      <div class="teamline">New York Torches · PG</div>
+      <div><span class="type-chip">TYPE: MYSTIC</span> <span class="type-chip">OVERALL: C</span> <span class="type-chip">TOTAL: 65 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 4 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">PPG</span><span class="abil-grade gC">C</span></div><div class="abil"><span class="abil-name">RPG</span><span class="abil-grade gC">C</span></div><div class="abil"><span class="abil-name">APG</span><span class="abil-grade gD">D</span></div><div class="abil"><span class="abil-name">FG%</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 100 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$2</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="victor-wembanyama" data-type="ALIEN">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Victor Wembanyama card">
+  <section class="unit game-unit" data-slug="boris-cydney" data-type="AQUATIC" data-category="BIRDS" data-grade="B" data-notch="9" data-total="73">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Boris Cydney game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-victor-wembanyama-front-preview.png" alt="Victor Wembanyama beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-victor-wembanyama-back-preview.png" alt="Victor Wembanyama beast card back"></div>
+        <div class="face front"><img src="previews/game-012-sidney-crosby-front-preview.png" alt="Boris Cydney game card front"></div>
+        <div class="face back"><img src="previews/game-012-sidney-crosby-back-preview.png" alt="Boris Cydney game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Victor Wembanyama</div>
-      <div class="beast">Beast · Alien Giant</div>
-      <div><span class="type-chip">TYPE: ALIEN</span></div>
+      <div class="pname">Boris Cydney</div>
+      <div class="beast">The Emperor</div>
+      <div class="teamline">Pittsburgh Emperors · C</div>
+      <div><span class="type-chip">TYPE: AQUATIC</span> <span class="type-chip">OVERALL: B</span> <span class="type-chip">TOTAL: 73 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 9 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">GP</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">G</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">AST</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">PTS</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 75 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$3</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="shohei-ohtani" data-type="DRAGON">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Shohei Ohtani card">
+  <section class="unit game-unit" data-slug="trina-callik" data-type="FLYER" data-category="BIRDS" data-grade="B" data-notch="8" data-total="81">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Trina Callik game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-shohei-ohtani-front-preview.png" alt="Shohei Ohtani beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-shohei-ohtani-back-preview.png" alt="Shohei Ohtani beast card back"></div>
+        <div class="face front"><img src="previews/game-013-caitlin-clark-front-preview.png" alt="Trina Callik game card front"></div>
+        <div class="face back"><img src="previews/game-013-caitlin-clark-back-preview.png" alt="Trina Callik game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Shohei Ohtani</div>
-      <div class="beast">Beast · Two-Headed Dragon</div>
-      <div><span class="type-chip">TYPE: DRAGON</span></div>
+      <div class="pname">Trina Callik</div>
+      <div class="beast">Logo Hawk</div>
+      <div class="teamline">Indiana Blaze · PG</div>
+      <div><span class="type-chip">TYPE: FLYER</span> <span class="type-chip">OVERALL: B</span> <span class="type-chip">TOTAL: 81 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 8 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">PPG</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">RPG</span><span class="abil-grade gC">C</span></div><div class="abil"><span class="abil-name">APG</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">FG%</span><span class="abil-grade gA">A</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 75 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$3</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="christian-mccaffrey" data-type="CYBORG">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Christian McCaffrey card">
+</main>
+<h2 class="cat-head" data-cat="BEARS">BEARS</h2>
+<main class="grid" data-cat="BEARS">
+  <section class="unit game-unit" data-slug="percy-braher" data-type="WOODLAND" data-category="BEARS" data-grade="B" data-notch="9" data-total="82">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Percy Braher game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-christian-mccaffrey-front-preview.png" alt="Christian McCaffrey beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-christian-mccaffrey-back-preview.png" alt="Christian McCaffrey beast card back"></div>
+        <div class="face front"><img src="previews/game-011-bryce-harper-front-preview.png" alt="Percy Braher game card front"></div>
+        <div class="face back"><img src="previews/game-011-bryce-harper-back-preview.png" alt="Percy Braher game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Christian McCaffrey</div>
-      <div class="beast">Beast · Clockwork Panther</div>
-      <div><span class="type-chip">TYPE: CYBORG</span></div>
+      <div class="pname">Percy Braher</div>
+      <div class="beast">Copperback Kodiak</div>
+      <div class="teamline">Philadelphia Quakers · 1B</div>
+      <div><span class="type-chip">TYPE: WOODLAND</span> <span class="type-chip">OVERALL: B</span> <span class="type-chip">TOTAL: 82 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 9 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">AVG</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">HR</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">RBI</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">OPS</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 75 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$3</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="connor-mcdavid" data-type="GHOST">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Connor McDavid card">
+</main>
+<h2 class="cat-head" data-cat="ANTLERED & HORNED">ANTLERED & HORNED</h2>
+<main class="grid" data-cat="ANTLERED & HORNED">
+  <section class="unit game-unit" data-slug="fargo-copel" data-type="WOODLAND" data-category="ANTLERED & HORNED" data-grade="B" data-notch="6" data-total="80">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Fargo Copel game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-connor-mcdavid-front-preview.png" alt="Connor McDavid beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-connor-mcdavid-back-preview.png" alt="Connor McDavid beast card back"></div>
+        <div class="face front"><img src="previews/game-005-cooper-flagg-front-preview.png" alt="Fargo Copel game card front"></div>
+        <div class="face back"><img src="previews/game-005-cooper-flagg-back-preview.png" alt="Fargo Copel game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Connor McDavid</div>
-      <div class="beast">Beast · Glacier Wraith</div>
-      <div><span class="type-chip">TYPE: GHOST</span></div>
+      <div class="pname">Fargo Copel</div>
+      <div class="beast">Moose</div>
+      <div class="teamline">Dallas Mustangs · SF</div>
+      <div><span class="type-chip">TYPE: WOODLAND</span> <span class="type-chip">OVERALL: B</span> <span class="type-chip">TOTAL: 80 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 6 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">PPG</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">RPG</span><span class="abil-grade gC">C</span></div><div class="abil"><span class="abil-name">APG</span><span class="abil-grade gC">C</span></div><div class="abil"><span class="abil-name">FG%</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 75 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$3</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="sabrina-ionescu" data-type="MYSTIC">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Sabrina Ionescu card">
+</main>
+<h2 class="cat-head" data-cat="GIANTS">GIANTS</h2>
+<main class="grid" data-cat="GIANTS">
+  <section class="unit game-unit" data-slug="dajuan-gore" data-type="TITAN" data-category="GIANTS" data-grade="A" data-notch="13" data-total="95">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Dajuan Gore game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-sabrina-ionescu-front-preview.png" alt="Sabrina Ionescu beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-sabrina-ionescu-back-preview.png" alt="Sabrina Ionescu beast card back"></div>
+        <div class="face front"><img src="previews/game-014-aaron-judge-front-preview.png" alt="Dajuan Gore game card front"></div>
+        <div class="face back"><img src="previews/game-014-aaron-judge-back-preview.png" alt="Dajuan Gore game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Sabrina Ionescu</div>
-      <div class="beast">Beast · Liberty Owl</div>
-      <div><span class="type-chip">TYPE: MYSTIC</span></div>
+      <div class="pname">Dajuan Gore</div>
+      <div class="beast">Skyline Ape</div>
+      <div class="teamline">New York Empires · RF</div>
+      <div><span class="type-chip">TYPE: TITAN</span> <span class="type-chip">OVERALL: A</span> <span class="type-chip">TOTAL: 95 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 13 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">AVG</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">HR</span><span class="abil-grade gS">S</span></div><div class="abil"><span class="abil-name">RBI</span><span class="abil-grade gS">S</span></div><div class="abil"><span class="abil-name">OPS</span><span class="abil-grade gA">A</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 25 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$5</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="bryce-harper" data-type="CELESTIAL">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Bryce Harper card">
+</main>
+<h2 class="cat-head" data-cat="DRAGONS">DRAGONS</h2>
+<main class="grid" data-cat="DRAGONS">
+  <section class="unit game-unit" data-slug="hitoshi-ohena" data-type="DRAGON" data-category="DRAGONS" data-grade="A" data-notch="11" data-total="88">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Hitoshi Ohena game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-bryce-harper-front-preview.png" alt="Bryce Harper beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-bryce-harper-back-preview.png" alt="Bryce Harper beast card back"></div>
+        <div class="face front"><img src="previews/game-007-shohei-ohtani-front-preview.png" alt="Hitoshi Ohena game card front"></div>
+        <div class="face back"><img src="previews/game-007-shohei-ohtani-back-preview.png" alt="Hitoshi Ohena game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Bryce Harper</div>
-      <div class="beast">Beast · Forge Phoenix</div>
-      <div><span class="type-chip">TYPE: CELESTIAL</span></div>
+      <div class="pname">Hitoshi Ohena</div>
+      <div class="beast">Two-Headed Dragon</div>
+      <div class="teamline">Los Angeles Trolleys · P/DH</div>
+      <div><span class="type-chip">TYPE: DRAGON</span> <span class="type-chip">OVERALL: A</span> <span class="type-chip">TOTAL: 88 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 11 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">AVG</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">HR</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">RBI</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">ERA</span><span class="abil-grade gS">S</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 25 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$5</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="sidney-crosby" data-type="AQUATIC">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Sidney Crosby card">
+</main>
+<h2 class="cat-head" data-cat="FOREST & FIELD">FOREST & FIELD</h2>
+<main class="grid" data-cat="FOREST & FIELD">
+  <section class="unit game-unit" data-slug="vartan-dapkis" data-type="WOODLAND" data-category="FOREST & FIELD" data-grade="B" data-notch="9" data-total="78">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Vartan Dapkis game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-sidney-crosby-front-preview.png" alt="Sidney Crosby beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-sidney-crosby-back-preview.png" alt="Sidney Crosby beast card back"></div>
+        <div class="face front"><img src="previews/game-018-david-pastrnak-front-preview.png" alt="Vartan Dapkis game card front"></div>
+        <div class="face back"><img src="previews/game-018-david-pastrnak-back-preview.png" alt="Vartan Dapkis game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Sidney Crosby</div>
-      <div class="beast">Beast · The Emperor</div>
-      <div><span class="type-chip">TYPE: AQUATIC</span></div>
+      <div class="pname">Vartan Dapkis</div>
+      <div class="beast">Hinterland Wolverine</div>
+      <div class="teamline">Boston Bears · RW</div>
+      <div><span class="type-chip">TYPE: WOODLAND</span> <span class="type-chip">OVERALL: B</span> <span class="type-chip">TOTAL: 78 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 9 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">GP</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">G</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">AST</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">PTS</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 75 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$3</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="caitlin-clark" data-type="FLYER">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Caitlin Clark card">
+</main>
+<h2 class="cat-head" data-cat="THE DEEP">THE DEEP</h2>
+<main class="grid" data-cat="THE DEEP">
+  <section class="unit game-unit" data-slug="kajon-licoki" data-type="ABYSSAL" data-category="THE DEEP" data-grade="A" data-notch="13" data-total="103">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Kajon Licoki game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-caitlin-clark-front-preview.png" alt="Caitlin Clark beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-caitlin-clark-back-preview.png" alt="Caitlin Clark beast card back"></div>
+        <div class="face front"><img src="previews/game-016-nikola-jokic-front-preview.png" alt="Kajon Licoki game card front"></div>
+        <div class="face back"><img src="previews/game-016-nikola-jokic-back-preview.png" alt="Kajon Licoki game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Caitlin Clark</div>
-      <div class="beast">Beast · Logo Hawk</div>
-      <div><span class="type-chip">TYPE: FLYER</span></div>
+      <div class="pname">Kajon Licoki</div>
+      <div class="beast">Danube Catfish</div>
+      <div class="teamline">Denver Miners · C</div>
+      <div><span class="type-chip">TYPE: ABYSSAL</span> <span class="type-chip">OVERALL: A</span> <span class="type-chip">TOTAL: 103 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 13 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">PPG</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">RPG</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">APG</span><span class="abil-grade gS">S</span></div><div class="abil"><span class="abil-name">FG%</span><span class="abil-grade gA">A</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 50 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$5</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="aaron-judge" data-type="TITAN">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Aaron Judge card">
+</main>
+<h2 class="cat-head" data-cat="THE DARK">THE DARK</h2>
+<main class="grid" data-cat="THE DARK">
+  <section class="unit game-unit" data-slug="davion-crom" data-type="GHOST" data-category="THE DARK" data-grade="A" data-notch="14" data-total="96">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Davion Crom game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-aaron-judge-front-preview.png" alt="Aaron Judge beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-aaron-judge-back-preview.png" alt="Aaron Judge beast card back"></div>
+        <div class="face front"><img src="previews/game-009-connor-mcdavid-front-preview.png" alt="Davion Crom game card front"></div>
+        <div class="face back"><img src="previews/game-009-connor-mcdavid-back-preview.png" alt="Davion Crom game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Aaron Judge</div>
-      <div class="beast">Beast · Skyline Ape</div>
-      <div><span class="type-chip">TYPE: TITAN</span></div>
+      <div class="pname">Davion Crom</div>
+      <div class="beast">Glacier Wraith</div>
+      <div class="teamline">Edmonton Derricks · C</div>
+      <div><span class="type-chip">TYPE: GHOST</span> <span class="type-chip">OVERALL: A</span> <span class="type-chip">TOTAL: 96 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 14 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">GP</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">G</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">AST</span><span class="abil-grade gS">S</span></div><div class="abil"><span class="abil-name">PTS</span><span class="abil-grade gS">S</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 50 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$5</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="justin-jefferson" data-type="GHOST">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Justin Jefferson card">
+  <section class="unit game-unit" data-slug="fenton-jussier" data-type="GHOST" data-category="THE DARK" data-grade="C" data-notch="6" data-total="73">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Fenton Jussier game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-justin-jefferson-front-preview.png" alt="Justin Jefferson beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-justin-jefferson-back-preview.png" alt="Justin Jefferson beast card back"></div>
+        <div class="face front"><img src="previews/game-015-justin-jefferson-front-preview.png" alt="Fenton Jussier game card front"></div>
+        <div class="face back"><img src="previews/game-015-justin-jefferson-back-preview.png" alt="Fenton Jussier game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Justin Jefferson</div>
-      <div class="beast">Beast · Violet Phantom</div>
-      <div><span class="type-chip">TYPE: GHOST</span></div>
+      <div class="pname">Fenton Jussier</div>
+      <div class="beast">Violet Phantom</div>
+      <div class="teamline">Minnesota Norsemen · WR</div>
+      <div><span class="type-chip">TYPE: GHOST</span> <span class="type-chip">OVERALL: C</span> <span class="type-chip">TOTAL: 73 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 6 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">REC</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">YDS</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">TD</span><span class="abil-grade gD">D</span></div><div class="abil"><span class="abil-name">AVG</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 100 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$2</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="nikola-jokic" data-type="ABYSSAL">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Nikola Jokic card">
+</main>
+<h2 class="cat-head" data-cat="THE OTHERWORLD">THE OTHERWORLD</h2>
+<main class="grid" data-cat="THE OTHERWORLD">
+  <section class="unit game-unit" data-slug="tavion-bramcey" data-type="ALIEN" data-category="THE OTHERWORLD" data-grade="B" data-notch="7" data-total="83">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Tavion Bramcey game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-nikola-jokic-front-preview.png" alt="Nikola Jokic beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-nikola-jokic-back-preview.png" alt="Nikola Jokic beast card back"></div>
+        <div class="face front"><img src="previews/game-006-victor-wembanyama-front-preview.png" alt="Tavion Bramcey game card front"></div>
+        <div class="face back"><img src="previews/game-006-victor-wembanyama-back-preview.png" alt="Tavion Bramcey game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Nikola Jokic</div>
-      <div class="beast">Abyssal · Danube Catfish</div>
-      <div><span class="type-chip">TYPE: ABYSSAL</span></div>
+      <div class="pname">Tavion Bramcey</div>
+      <div class="beast">Alien Giant</div>
+      <div class="teamline">San Antonio Vaqueros · C</div>
+      <div><span class="type-chip">TYPE: ALIEN</span> <span class="type-chip">OVERALL: B</span> <span class="type-chip">TOTAL: 83 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 7 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">PPG</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">RPG</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">APG</span><span class="abil-grade gD">D</span></div><div class="abil"><span class="abil-name">FG%</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 75 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$3</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="tarik-skubal" data-type="GOLEM">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip Tarik Skubal card">
+</main>
+<h2 class="cat-head" data-cat="THE MADE">THE MADE</h2>
+<main class="grid" data-cat="THE MADE">
+  <section class="unit game-unit" data-slug="balkar-situk" data-type="MACHINE" data-category="THE MADE" data-grade="A" data-notch="12" data-total="90">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Balkar Situk game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-tarik-skubal-front-preview.png" alt="Tarik Skubal beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-tarik-skubal-back-preview.png" alt="Tarik Skubal beast card back"></div>
+        <div class="face front"><img src="previews/game-017-tarik-skubal-front-preview.png" alt="Balkar Situk game card front"></div>
+        <div class="face back"><img src="previews/game-017-tarik-skubal-back-preview.png" alt="Balkar Situk game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">Tarik Skubal</div>
-      <div class="beast">Beast · Freeway Golem</div>
-      <div><span class="type-chip">TYPE: GOLEM</span></div>
+      <div class="pname">Balkar Situk</div>
+      <div class="beast">Deadeye Dynamo</div>
+      <div class="teamline">Los Angeles Trolleys · SP</div>
+      <div><span class="type-chip">TYPE: MACHINE</span> <span class="type-chip">OVERALL: A</span> <span class="type-chip">TOTAL: 90 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 12 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">W</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">ERA</span><span class="abil-grade gB">B</span></div><div class="abil"><span class="abil-name">SO</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">WHIP</span><span class="abil-grade gS">S</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 50 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$5</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
-
-  <section class="unit" data-slug="david-pastrnak" data-type="WOODLAND">
-    <div class="flip" role="button" tabindex="0" aria-label="Flip David Pastrnak card">
+</main>
+<h2 class="cat-head" data-cat="MAN-FORMS">MAN-FORMS</h2>
+<main class="grid" data-cat="MAN-FORMS">
+  <section class="unit game-unit" data-slug="keller-gotti" data-type="BRUTE" data-category="MAN-FORMS" data-grade="A" data-notch="11" data-total="93">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Keller Gotti game card">
       <div class="flip-inner">
-        <div class="face front"><img src="previews/p70-001-david-pastrnak-front-preview.png" alt="David Pastrnak beast card front"></div>
-        <div class="face back"><img src="previews/p70-001-david-pastrnak-back-preview.png" alt="David Pastrnak beast card back"></div>
+        <div class="face front"><img src="previews/game-002-george-kittle-front-preview.png" alt="Keller Gotti game card front"></div>
+        <div class="face back"><img src="previews/game-002-george-kittle-back-preview.png" alt="Keller Gotti game card back"></div>
       </div>
     </div>
     <div class="hint">Tap to flip</div>
     <div class="meta">
-      <div class="pname">David Pastrnak</div>
-      <div class="beast">Beast · The Golden Bear</div>
-      <div><span class="type-chip">TYPE: WOODLAND</span></div>
+      <div class="pname">Keller Gotti</div>
+      <div class="beast">Barbarian</div>
+      <div class="teamline">San Francisco Prospectors · TE</div>
+      <div><span class="type-chip">TYPE: BRUTE</span> <span class="type-chip">OVERALL: A</span> <span class="type-chip">TOTAL: 93 OF 115</span></div>
+      <div class="gamebox">
+        <div class="gamebox-head">THE GAME BOX · COST 11 NOTCHES</div>
+        <div class="abils"><div class="abil"><span class="abil-name">REC</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">YDS</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">TD</span><span class="abil-grade gA">A</span></div><div class="abil"><span class="abil-name">AVG</span><span class="abil-grade gB">B</span></div></div>
+      </div>
       <div><span class="badge-status available">AVAILABLE</span></div>
-      <div class="price">PRICE TBD</div>
+      <div class="runline">PRINT RUN OF 50 · NUMBERED COPIES</div>
+      <div class="copies"></div>
+      <div class="price">$5</div>
       <button class="buy" disabled>SOON</button>
     </div>
   </section>
+</main>
 
+<h2 class="cat-head">Series 1 Originals</h2>
+<p class="intro">
+  The first presentation of the line: the original beast cards, $10 each and
+  one of one. When one sells, it is gone. Their game cards lock in one by
+  one above as the walk-through reaches them.
+</p>
+<main class="grid">
   <section class="unit" data-slug="aja-wilson" data-type="SERPENT">
     <div class="flip" role="button" tabindex="0" aria-label="Flip A'ja Wilson card">
       <div class="flip-inner">
@@ -556,10 +824,135 @@
     </div>
   </section>
 
+  <section class="unit" data-slug="connor-hellebuyck" data-type="REPTILE">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Connor Hellebuyck card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-connor-hellebuyck-front-preview.png" alt="Connor Hellebuyck beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-connor-hellebuyck-back-preview.png" alt="Connor Hellebuyck beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Connor Hellebuyck</div>
+      <div class="beast">Beast · Iron Curtain Turtle</div>
+      <div><span class="type-chip">TYPE: REPTILE</span></div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="angel-reese" data-type="REPTILE">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Angel Reese card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-angel-reese-front-preview.png" alt="Angel Reese beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-angel-reese-back-preview.png" alt="Angel Reese beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Angel Reese</div>
+      <div class="beast">Beast · Bayou Gator</div>
+      <div><span class="type-chip">TYPE: REPTILE</span></div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="breanna-stewart" data-type="FLYER">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Breanna Stewart card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-breanna-stewart-front-preview.png" alt="Breanna Stewart beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-breanna-stewart-back-preview.png" alt="Breanna Stewart beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Breanna Stewart</div>
+      <div class="beast">Beast · Harbor Crane</div>
+      <div><span class="type-chip">TYPE: FLYER</span></div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="stephen-curry" data-type="INSECT">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Stephen Curry card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-stephen-curry-front-preview.png" alt="Stephen Curry beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-stephen-curry-back-preview.png" alt="Stephen Curry beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Stephen Curry</div>
+      <div class="beast">Beast · Quickdraw Mantis</div>
+      <div><span class="type-chip">TYPE: INSECT</span></div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="patrick-mahomes" data-type="ARACHNID">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Patrick Mahomes card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-patrick-mahomes-front-preview.png" alt="Patrick Mahomes beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-patrick-mahomes-back-preview.png" alt="Patrick Mahomes beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Patrick Mahomes</div>
+      <div class="beast">Beast · Sidearm Scorpion</div>
+      <div><span class="type-chip">TYPE: ARACHNID</span></div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="lamar-jackson" data-type="SPIRIT">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Lamar Jackson card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-lamar-jackson-front-preview.png" alt="Lamar Jackson beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-lamar-jackson-back-preview.png" alt="Lamar Jackson beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Lamar Jackson</div>
+      <div class="beast">Beast · Vanishing Stag</div>
+      <div><span class="type-chip">TYPE: SPIRIT</span></div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+
+  <section class="unit" data-slug="tyreek-hill" data-type="PENDING">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Tyreek Hill card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/p70-001-tyreek-hill-front-preview.png" alt="Tyreek Hill beast card front"></div>
+        <div class="face back"><img src="previews/p70-001-tyreek-hill-back-preview.png" alt="Tyreek Hill beast card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Tyreek Hill</div>
+      <div class="beast">Beast · Pending (new creature pick)</div>
+      <div><span class="type-chip">TYPE: PENDING</span></div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="price">PRICE TBD</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
 </main>
 
 <div style="text-align:center; padding:26px 16px 4px;">
-  <div style="font-size:13px; letter-spacing:2px; color:#a89e83; text-transform:uppercase; margin-bottom:14px;">Every beast belongs to one of 27 types · Sixteen in play, 11 open</div>
+  <div style="font-size:13px; letter-spacing:2px; color:#a89e83; text-transform:uppercase; margin-bottom:14px;">Every beast files under one of the 19 categories and one of 26 types</div>
   <a href="types.html" style="color:var(--gold); text-decoration:none; font-size:15px; letter-spacing:2px; border:1px solid var(--gold-d); border-radius:20px; padding:7px 18px; display:inline-block; text-transform:uppercase;">Beast Types</a>
 </div>
 
@@ -570,79 +963,170 @@
 
 <script>
 /* ================================================================
-   STORE CONFIG: set a price and a Stripe buy link per player and
-   the card goes live on its own. Leave a price null to show
-   "PRICE TBD". Leave a buy link null and the button stays disabled
-   labeled "SOON". Set STATUS to "SOLD" to kill the buy button.
+   STORE CONFIG
+   GAME_CARDS: the locked game cards. Price, Stripe buy link, and
+   print run per card. GAME_COPIES_SOLD: copies sold so far in each
+   run; bump the number when a copy sells and the store shows the
+   copies left on its own. At run minus sold = 0 the card reads
+   SOLD OUT and the buy button dies.
+   ADDING A NEWLY LOCKED GAME CARD (the repeatable step):
+   1. Generate its two watermarked previews into previews/ named
+      game-NNN-<player>-front-preview.png and -back-preview.png.
+   2. Create its Stripe payment link at its ladder price and add
+      one entry to GAME_CARDS and GAME_COPIES_SOLD below.
+   3. Copy one game-unit block in its category section (add the
+      section if the category is new) and fill in its data.
+   4. Upload index.html and the two previews. Done.
+   PRICES / BUY_LINKS / STATUS below are the Series 1 Originals
+   (slots 19-28), unchanged: set STATUS to "SOLD" to kill a button.
    ================================================================ */
+const GAME_CARDS = {
+  "buck-pryor": {
+    "price": "$5",
+    "link": "https://buy.stripe.com/fZu28scog1RTg8i5wNbQY0Q",
+    "run": 50
+  },
+  "keller-gotti": {
+    "price": "$5",
+    "link": "https://buy.stripe.com/6oUbJ2cogdABbS2f7nbQY0R",
+    "run": 50
+  },
+  "jalen-somber": {
+    "price": "$5",
+    "link": "https://buy.stripe.com/dRmeVe880cwx2hs0ctbQY0S",
+    "run": 50
+  },
+  "tajon-mar": {
+    "price": "$2",
+    "link": "https://buy.stripe.com/8x2bJ21JC0NP7BM0ctbQY0T",
+    "run": 100
+  },
+  "fargo-copel": {
+    "price": "$3",
+    "link": "https://buy.stripe.com/6oU14o8809kl5tE2kBbQY0U",
+    "run": 75
+  },
+  "tavion-bramcey": {
+    "price": "$3",
+    "link": "https://buy.stripe.com/3cIfZicogdABaNY3oFbQY0V",
+    "run": 75
+  },
+  "hitoshi-ohena": {
+    "price": "$5",
+    "link": "https://buy.stripe.com/3cI6oI2NGbst7BMaR7bQY0W",
+    "run": 25
+  },
+  "ferric-hasty": {
+    "price": "$5",
+    "link": "https://buy.stripe.com/eVq3cw73WeEF09k5wNbQY0X",
+    "run": 50
+  },
+  "davion-crom": {
+    "price": "$5",
+    "link": "https://buy.stripe.com/6oUbJ2fAscwx09k2kBbQY0Y",
+    "run": 50
+  },
+  "bianca-sorin": {
+    "price": "$2",
+    "link": "https://buy.stripe.com/6oU14obkc1RT9JUaR7bQY0Z",
+    "run": 100
+  },
+  "percy-braher": {
+    "price": "$3",
+    "link": "https://buy.stripe.com/8x228s73W1RTaNY9N3bQY10",
+    "run": 75
+  },
+  "boris-cydney": {
+    "price": "$3",
+    "link": "https://buy.stripe.com/aFa14o3RKdABaNY7EVbQY11",
+    "run": 75
+  },
+  "trina-callik": {
+    "price": "$3",
+    "link": "https://buy.stripe.com/3cIdRa3RK7cd6xI0ctbQY12",
+    "run": 75
+  },
+  "dajuan-gore": {
+    "price": "$5",
+    "link": "https://buy.stripe.com/dRmfZi9c4aop9JU5wNbQY13",
+    "run": 25
+  },
+  "fenton-jussier": {
+    "price": "$2",
+    "link": "https://buy.stripe.com/fZubJ2fAseEF1dof7nbQY14",
+    "run": 100
+  },
+  "kajon-licoki": {
+    "price": "$5",
+    "link": "https://buy.stripe.com/00wdRa73W7cd7BM3oFbQY15",
+    "run": 50
+  },
+  "balkar-situk": {
+    "price": "$5",
+    "link": "https://buy.stripe.com/5kQeVedsk6894pA9N3bQY16",
+    "run": 50
+  },
+  "vartan-dapkis": {
+    "price": "$3",
+    "link": "https://buy.stripe.com/dRm14o3RK8gh9JU4sJbQY17",
+    "run": 75
+  }
+};
+const GAME_COPIES_SOLD = {
+  "buck-pryor": 0,
+  "keller-gotti": 0,
+  "jalen-somber": 0,
+  "tajon-mar": 0,
+  "fargo-copel": 0,
+  "tavion-bramcey": 0,
+  "hitoshi-ohena": 0,
+  "ferric-hasty": 0,
+  "davion-crom": 0,
+  "bianca-sorin": 0,
+  "percy-braher": 0,
+  "boris-cydney": 0,
+  "trina-callik": 0,
+  "dajuan-gore": 0,
+  "fenton-jussier": 0,
+  "kajon-licoki": 0,
+  "balkar-situk": 0,
+  "vartan-dapkis": 0
+};
 const PRICES = {
-  "brock-purdy": "$10",
-  "george-kittle": "$10",
-  "lebron-james": "$10",
-  "ja-morant": "$10",
-  "cooper-flagg": "$10",
-  "victor-wembanyama": "$10",
-  "shohei-ohtani": "$10",
-  "christian-mccaffrey": "$10",
-  "connor-mcdavid": "$10",
-  "sabrina-ionescu": "$10",
-  "bryce-harper": "$10",
-  "sidney-crosby": "$10",
-  "caitlin-clark": "$10",
-  "aaron-judge": "$10",
-  "justin-jefferson": "$10",
-  "nikola-jokic": "$10",
-  "tarik-skubal": "$10",
-  "david-pastrnak": "$10",
   "aja-wilson": "$10",
   "juan-soto": "$10",
-  "paul-skenes": "$10"
+  "paul-skenes": "$10",
+  "connor-hellebuyck": "$10",
+  "angel-reese": "$10",
+  "breanna-stewart": "$10",
+  "stephen-curry": "$10",
+  "patrick-mahomes": "$10",
+  "lamar-jackson": "$10",
+  "tyreek-hill": "$10"
 };
 const BUY_LINKS = {
-  "brock-purdy": "https://buy.stripe.com/9B6aEY8804011do0ctbQY0o",
-  "george-kittle": "https://buy.stripe.com/7sYeVedsk689f4e0ctbQY0p",
-  "lebron-james": "https://buy.stripe.com/dRmaEYgEwbst8FQ2kBbQY0q",
-  "ja-morant": "https://buy.stripe.com/8x23cwfAs2VX8FQ0ctbQY0r",
-  "cooper-flagg": "https://buy.stripe.com/4gM6oI9c40NPcW6gbrbQY0s",
-  "victor-wembanyama": "https://buy.stripe.com/7sYcN65ZS0NPaNYf7nbQY0t",
-  "shohei-ohtani": "https://buy.stripe.com/aFa28s0Fy7cdcW66ARbQY0u",
-  "christian-mccaffrey": "https://buy.stripe.com/9B63cwfAseEFaNY0ctbQY0v",
-  "connor-mcdavid": "https://buy.stripe.com/7sYfZifAs4015tE2kBbQY0w",
-  "sabrina-ionescu": "https://buy.stripe.com/6oU00kgEw9kl4pA2kBbQY0x",
-  "bryce-harper": "https://buy.stripe.com/fZucN6cog7cd9JU6ARbQY0y",
-  "sidney-crosby": "https://buy.stripe.com/fZu14ocog0NP3lw5wNbQY0z",
-  "caitlin-clark": "https://buy.stripe.com/28E4gA3RK9klcW6aR7bQY0A",
-  "aaron-judge": "https://buy.stripe.com/cNi8wQ5ZSaopaNYaR7bQY0B",
-  "justin-jefferson": "https://buy.stripe.com/8x26oI1JCbste0a5wNbQY0C",
-  "nikola-jokic": "https://buy.stripe.com/3cI5kEbkc8gh09kcZfbQY0D",
-  "tarik-skubal": "https://buy.stripe.com/fZu4gA5ZSaopaNY8IZbQY0E",
-  "david-pastrnak": "https://buy.stripe.com/dRmaEY9c48ghg8ie3jbQY0F",
   "aja-wilson": "https://buy.stripe.com/28E7sM0Fy7cd09k8IZbQY0G",
   "juan-soto": "https://buy.stripe.com/5kQ14o3RK7cd9JUbVbbQY0H",
-  "paul-skenes": "https://buy.stripe.com/4gM3cw0Fy6898FQ2kBbQY0I"
+  "paul-skenes": "https://buy.stripe.com/4gM3cw0Fy6898FQ2kBbQY0I",
+  "connor-hellebuyck": "https://buy.stripe.com/8x27sMcog0NP6xI5wNbQY0J",
+  "angel-reese": "https://buy.stripe.com/aFacN60FyfIJcW60ctbQY0K",
+  "breanna-stewart": "https://buy.stripe.com/14A6oI5ZS8ghbS25wNbQY0L",
+  "stephen-curry": "https://buy.stripe.com/7sYcN60Fy689cW60ctbQY0M",
+  "patrick-mahomes": "https://buy.stripe.com/dRm4gAewo9klg8i9N3bQY0N",
+  "lamar-jackson": "https://buy.stripe.com/8x2bJ2cog0NPcW61gxbQY0O",
+  "tyreek-hill": "https://buy.stripe.com/00w4gAdsk7cd2hs4sJbQY0P"
 };
 const STATUS = {
-  "brock-purdy": "AVAILABLE",
-  "george-kittle": "AVAILABLE",
-  "lebron-james": "AVAILABLE",
-  "ja-morant": "AVAILABLE",
-  "cooper-flagg": "AVAILABLE",
-  "victor-wembanyama": "AVAILABLE",
-  "shohei-ohtani": "AVAILABLE",
-  "christian-mccaffrey": "AVAILABLE",
-  "connor-mcdavid": "AVAILABLE",
-  "sabrina-ionescu": "AVAILABLE",
-  "bryce-harper": "AVAILABLE",
-  "sidney-crosby": "AVAILABLE",
-  "caitlin-clark": "AVAILABLE",
-  "aaron-judge": "AVAILABLE",
-  "justin-jefferson": "AVAILABLE",
-  "nikola-jokic": "AVAILABLE",
-  "tarik-skubal": "AVAILABLE",
-  "david-pastrnak": "AVAILABLE",
   "aja-wilson": "AVAILABLE",
   "juan-soto": "AVAILABLE",
-  "paul-skenes": "AVAILABLE"
+  "paul-skenes": "AVAILABLE",
+  "connor-hellebuyck": "AVAILABLE",
+  "angel-reese": "AVAILABLE",
+  "breanna-stewart": "AVAILABLE",
+  "stephen-curry": "AVAILABLE",
+  "patrick-mahomes": "AVAILABLE",
+  "lamar-jackson": "AVAILABLE",
+  "tyreek-hill": "AVAILABLE"
 };
 
 /* Flip on tap / click / Enter / Space */
@@ -654,8 +1138,36 @@ document.querySelectorAll(".flip").forEach(function (el) {
   });
 });
 
-/* Apply config to each card unit */
-document.querySelectorAll(".unit").forEach(function (unit) {
+/* Game cards: price, copies left, buy state from GAME_CARDS */
+document.querySelectorAll(".game-unit").forEach(function (unit) {
+  const slug = unit.getAttribute("data-slug");
+  const cfg = GAME_CARDS[slug];
+  if (!cfg) return;
+  const sold = GAME_COPIES_SOLD[slug] || 0;
+  const left = cfg.run - sold;
+  const priceEl = unit.querySelector(".price");
+  const btn = unit.querySelector(".buy");
+  const badge = unit.querySelector(".badge-status");
+  const copiesEl = unit.querySelector(".copies");
+  priceEl.textContent = cfg.price;
+  copiesEl.textContent = left + " OF " + cfg.run + " LEFT";
+  if (left <= 0) {
+    badge.textContent = "SOLD OUT";
+    badge.classList.remove("available");
+    badge.classList.add("sold");
+    btn.textContent = "SOLD OUT";
+    btn.disabled = true;
+    btn.classList.remove("live");
+  } else if (cfg.link) {
+    btn.textContent = "BUY";
+    btn.disabled = false;
+    btn.classList.add("live");
+    btn.addEventListener("click", function () { window.location.href = cfg.link; });
+  }
+});
+
+/* Originals: apply config as before */
+document.querySelectorAll(".unit:not(.game-unit)").forEach(function (unit) {
   const slug = unit.getAttribute("data-slug");
   const priceEl = unit.querySelector(".price");
   const btn = unit.querySelector(".buy");
@@ -682,19 +1194,53 @@ document.querySelectorAll(".unit").forEach(function (unit) {
   }
 });
 
-/* Creature type filter: show only the tapped type, ALL restores all.
-   Filtering only toggles unit display; flip and buy config are untouched. */
-document.querySelectorAll(".filter-btn").forEach(function (btn) {
-  btn.addEventListener("click", function () {
-    document.querySelectorAll(".filter-btn").forEach(function (b) {
-      b.classList.remove("active");
+/* Filters: category, grade, and type combine. A card shows only
+   when it passes every active filter. Originals carry no grade or
+   category, so a grade or category filter shows game cards only. */
+let fCat = "ALL", fGrade = "ALL", fType = "ALL";
+function applyFilters() {
+  document.querySelectorAll(".unit").forEach(function (unit) {
+    const okCat = fCat === "ALL" || unit.getAttribute("data-category") === fCat;
+    const okGrade = fGrade === "ALL" || unit.getAttribute("data-grade") === fGrade;
+    const okType = fType === "ALL" || unit.getAttribute("data-type") === fType;
+    unit.style.display = (okCat && okGrade && okType) ? "" : "none";
+  });
+  document.querySelectorAll(".cat-head").forEach(function (h) {
+    const grid = h.nextElementSibling;
+    if (!grid || !grid.classList.contains("grid")) return;
+    const any = Array.from(grid.querySelectorAll(".unit")).some(function (u) {
+      return u.style.display !== "none";
     });
-    btn.classList.add("active");
-    const t = btn.getAttribute("data-filter");
-    document.querySelectorAll(".unit").forEach(function (unit) {
-      unit.style.display =
-        (t === "ALL" || unit.getAttribute("data-type") === t) ? "" : "none";
+    h.style.display = any ? "" : "none";
+    grid.style.display = any ? "" : "none";
+  });
+}
+function wireFilters(cls, attr, set) {
+  document.querySelectorAll("." + cls).forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll("." + cls).forEach(function (b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      set(btn.getAttribute(attr));
+      applyFilters();
     });
+  });
+}
+wireFilters("cat-btn", "data-catfilter", function (v) { fCat = v; });
+wireFilters("grade-btn", "data-gradefilter", function (v) { fGrade = v; });
+wireFilters("type-btn", "data-typefilter", function (v) { fType = v; });
+
+/* Sort the game cards inside each category grid */
+document.getElementById("notchsort").addEventListener("change", function (e) {
+  const mode = e.target.value;
+  document.querySelectorAll("main.grid[data-cat]").forEach(function (grid) {
+    const units = Array.from(grid.querySelectorAll(".game-unit"));
+    units.sort(function (a, b) {
+      if (mode === "notch-asc") return (+a.dataset.notch) - (+b.dataset.notch);
+      if (mode === "notch-desc") return (+b.dataset.notch) - (+a.dataset.notch);
+      if (mode === "total-desc") return (+b.dataset.total) - (+a.dataset.total);
+      return 0;
+    });
+    units.forEach(function (u) { grid.appendChild(u); });
   });
 });
 </script>
