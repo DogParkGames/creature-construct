@@ -1,0 +1,5298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Creature Construct: Coach Demo 2, Full Rosters</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #26292f; color: #d7d9dc;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  #app { max-width: 560px; margin: 0 auto; padding: 10px 10px 28px; }
+  h1 { font-size: 19px; margin: 4px 0 2px; color: #ece5cf; letter-spacing: .4px; }
+  h1 .gold { color: #e8c268; }
+  #howto { font-size: 13px; color: #aeb4bc; margin: 0 0 10px; line-height: 1.35; }
+  #scorebug { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-bottom: 8px; }
+  .scorecell {
+    flex: 1 1 140px; background: #2b3038; border: 1px solid #454b54; border-radius: 8px;
+    padding: 7px 10px; font-size: 14px;
+  }
+  .scorecell b { color: #ece5cf; font-size: 17px; }
+  .scorecell.ball { border-color: #e8c268; }
+  .scorecell .tm { display: block; font-size: 11px; letter-spacing: 1px; color: #aeb4bc; }
+  #drivestate {
+    background: #2b3038; border: 1px solid #454b54; border-radius: 8px;
+    padding: 8px 10px; font-size: 15px; margin-bottom: 8px; line-height: 1.4;
+  }
+  #drivestate .big { color: #ece5cf; font-weight: 700; font-size: 17px; }
+  #fieldwrap { margin: 2px 0 10px; }
+  #field {
+    position: relative; height: 26px; border-radius: 5px; overflow: hidden;
+    background: repeating-linear-gradient(90deg, #33402f 0, #33402f 10%, #2c3829 10%, #2c3829 20%);
+    border: 1px solid #454b54;
+  }
+  #ballmark, #gainmark { position: absolute; top: 0; bottom: 0; width: 3px; background: #e8c268; }
+  #gainmark { background: #ece5cf; opacity: .75; width: 2px; }
+  #balldot {
+    position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+    background: #e8c268; border: 2px solid #26292f; transform: translate(-50%, -50%);
+  }
+  .teamlabel { font-size: 11px; letter-spacing: 1px; color: #aeb4bc; margin: 10px 0 5px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 6px; }
+  .card {
+    flex: 1 1 160px; background: #2b3038; border: 1px solid #454b54; border-radius: 8px;
+    padding: 7px 9px; min-width: 0;
+  }
+  .card.onball { border-color: #e8c268; }
+  .card .nm { font-weight: 700; color: #ece5cf; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .sub { font-size: 11px; color: #aeb4bc; margin-bottom: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip {
+    font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #26292f;
+    border: 1px solid #454b54; white-space: nowrap;
+  }
+  .chip b { margin-left: 3px; }
+  .gS { color: #e8c268; } .gA { color: #9fd18b; } .gB { color: #d7d9dc; }
+  .gC { color: #d99a5b; } .gD { color: #cf6b52; }
+  #prompt { font-size: 15px; color: #ece5cf; margin: 14px 0 7px; font-weight: 700; }
+  #actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.play {
+    flex: 1 1 46%; min-height: 54px; font-size: 15px; font-weight: 700;
+    background: #3a4a63; color: #ece5cf; border: 1px solid #5b8db8; border-radius: 9px;
+    padding: 10px 6px; cursor: pointer; touch-action: manipulation;
+  }
+  button.play small { display: block; font-weight: 400; font-size: 11px; color: #c9d4e2; margin-top: 2px; }
+  button.play:active { background: #4a5f80; }
+  button.play:disabled { opacity: .38; cursor: default; }
+  button.wide { flex: 1 1 100%; }
+  button.kick { background: #4a3f28; border-color: #e8c268; }
+  button.def { background: #4a3436; border-color: #b85b5b; }
+  button.def:active { background: #5f4345; }
+  .group { flex: 1 1 100%; font-size: 11px; letter-spacing: 1px; color: #aeb4bc; margin-top: 4px; }
+  #result {
+    background: #22252b; border: 1px solid #454b54; border-left: 4px solid #e8c268;
+    border-radius: 6px; padding: 9px 10px; font-size: 14px; line-height: 1.5;
+    margin: 12px 0 4px; overflow-wrap: break-word;
+  }
+  #result .mu { color: #aeb4bc; font-size: 13px; }
+  #result .out { color: #ece5cf; font-weight: 700; font-size: 15px; }
+  h2 { font-size: 13px; letter-spacing: 1px; color: #aeb4bc; margin: 16px 0 6px; }
+  #log {
+    background: #22252b; border: 1px solid #3a3f47; border-radius: 6px;
+    padding: 8px 10px; font-size: 12.5px; line-height: 1.55; max-height: 320px;
+    overflow-y: auto; overflow-x: hidden; overflow-wrap: break-word;
+  }
+  #log .ent { margin-bottom: 7px; }
+  #log .hd { color: #e8c268; font-weight: 700; }
+  #log .mu { color: #9aa1a9; }
+  #final {
+    display: none; background: #2b3038; border: 1px solid #e8c268; border-radius: 8px;
+    padding: 12px; margin-top: 12px; font-size: 16px; line-height: 1.5;
+  }
+  #rosters { font-size: 12px; line-height: 1.5; color: #aeb4bc; overflow-wrap: break-word; }
+  #rosters .rp { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #rosters b { color: #d7d9dc; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>CREATURE CONSTRUCT <span class="gold">COACH DEMO 2</span></h1>
+  <p id="howto">Full rosters: you coach San Francisco against Kansas City, eleven against eleven. Call a play on offense, call the defense when they have the ball. Every matchup is an ability against an ability at the spot: the grades set the called number, one roll decides each fight.</p>
+
+  <div id="scorebug">
+    <div class="scorecell" id="cellSF"><span class="tm">SAN FRANCISCO (YOU)</span><b id="scoreSF">0</b></div>
+    <div class="scorecell" id="cellKC"><span class="tm">KANSAS CITY</span><b id="scoreKC">0</b></div>
+  </div>
+
+  <div id="drivestate"></div>
+  <div id="fieldwrap"><div id="field"><div id="gainmark"></div><div id="ballmark"></div><div id="balldot"></div></div></div>
+
+  <div class="teamlabel" id="labOff"></div>
+  <div class="cards" id="cardsOff"></div>
+  <div class="teamlabel" id="labDef"></div>
+  <div class="cards" id="cardsDef"></div>
+
+  <div id="prompt"></div>
+  <div id="actions"></div>
+
+  <div id="result">First drive: your ball at your own 25. Call a play.</div>
+
+  <div id="final"></div>
+
+  <h2>PLAY BY PLAY</h2>
+  <div id="log"></div>
+
+  <h2>FULL ROSTERS (ALL 44 STARTERS)</h2>
+  <div id="rosters"></div>
+</div>
+
+<script>
+"use strict";
+/* Roster data: all 44 starters' ability lines (official / season /
+   career) on the adopted 60/40 recipe, dumped from
+   full-roster-sim.py. l = ability, v = per-game value, g = grade,
+   z = zone, f = family. */
+const DATA = {
+ "San Francisco 49ers": {
+  "team": "San Francisco 49ers",
+  "players": {
+   "Brock Purdy": {
+    "name": "Brock Purdy",
+    "pos": "QB",
+    "side": "OFF",
+    "ovr": "B",
+    "ovr_ratio": 0.796,
+    "notches": 9,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "ARM",
+       "v": 239.46,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 2.02,
+       "g": "A",
+       "z": 4,
+       "f": "STRIKE"
+      },
+      {
+       "l": "ACCURACY",
+       "v": 68.8,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "LEGS",
+       "v": 14.9,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      }
+     ],
+     "season": [
+      {
+       "l": "ARM",
+       "v": 240.78,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 2.22,
+       "g": "S",
+       "z": 5,
+       "f": "STRIKE"
+      },
+      {
+       "l": "ACCURACY",
+       "v": 69.4,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "LEGS",
+       "v": 16.33,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      }
+     ],
+     "career": [
+      {
+       "l": "ARM",
+       "v": 237.48,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 1.71,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "ACCURACY",
+       "v": 67.9,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "LEGS",
+       "v": 12.75,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      }
+     ]
+    }
+   },
+   "Christian McCaffrey": {
+    "name": "Christian McCaffrey",
+    "pos": "RB",
+    "side": "OFF",
+    "ovr": "A",
+    "ovr_ratio": 0.906,
+    "notches": 10,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "RUSH",
+       "v": 70.53,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.58,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "HANDS",
+       "v": 5.92,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "RECEIVING",
+       "v": 52.58,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      }
+     ],
+     "season": [
+      {
+       "l": "RUSH",
+       "v": 70.71,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.59,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "HANDS",
+       "v": 6.0,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "RECEIVING",
+       "v": 54.35,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      }
+     ],
+     "career": [
+      {
+       "l": "RUSH",
+       "v": 70.27,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.58,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "HANDS",
+       "v": 5.8,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "RECEIVING",
+       "v": 49.91,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      }
+     ]
+    }
+   },
+   "Jauan Jennings": {
+    "name": "Jauan Jennings",
+    "pos": "WR1",
+    "side": "OFF",
+    "ovr": "C",
+    "ovr_ratio": 0.607,
+    "notches": 2,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "ROUTE",
+       "v": 3.32,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 39.49,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.48,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.94,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "ROUTE",
+       "v": 3.67,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 42.87,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.6,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.7,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "ROUTE",
+       "v": 2.8,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 34.41,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.29,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 12.3,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Ricky Pearsall": {
+    "name": "Ricky Pearsall",
+    "pos": "WR2",
+    "side": "OFF",
+    "ovr": "D",
+    "ovr_ratio": 0.555,
+    "notches": 3,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "ROUTE",
+       "v": 3.74,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 53.76,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.06,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 14.38,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "ROUTE",
+       "v": 4.0,
+       "g": "C",
+       "z": 2,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 58.67,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.0,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 14.7,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "ROUTE",
+       "v": 3.35,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 46.4,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.15,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 13.9,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Demarcus Robinson": {
+    "name": "Demarcus Robinson",
+    "pos": "WR3",
+    "side": "OFF",
+    "ovr": "D",
+    "ovr_ratio": 0.359,
+    "notches": 1,
+    "flags": [
+     "Season avg: 49ers.com showed 12.6; 276 yds / 22 rec = 12.5, and the PFR-derived figure is 12.5, so 12.5 is used."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "ROUTE",
+       "v": 1.62,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 20.0,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.11,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 12.34,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "ROUTE",
+       "v": 1.57,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 19.71,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.07,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 12.5,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "ROUTE",
+       "v": 1.69,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 20.43,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.17,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 12.1,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "George Kittle": {
+    "name": "George Kittle",
+    "pos": "TE",
+    "side": "OFF",
+    "ovr": "A",
+    "ovr_ratio": 0.934,
+    "notches": 11,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "ROUTE",
+       "v": 5.03,
+       "g": "A",
+       "z": 4,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 60.05,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.55,
+       "g": "A",
+       "z": 4,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 12.0,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "ROUTE",
+       "v": 5.18,
+       "g": "A",
+       "z": 4,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 57.09,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.64,
+       "g": "S",
+       "z": 5,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.0,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "ROUTE",
+       "v": 4.79,
+       "g": "A",
+       "z": 4,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 64.48,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.42,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 13.5,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Trent Williams": {
+    "name": "Trent Williams",
+    "pos": "LT",
+    "side": "OFF",
+    "ovr": "B",
+    "ovr_ratio": 0.858,
+    "notches": 10,
+    "flags": [
+     "Career pressures_allowed is null: PFF pressure totals are published only for recent seasons, and no sourced full-career (2010-2025) series exists. Do not estimate.",
+     "Career penalties is null: the PFR career penalties page total through 2025 could not be captured in full; per-season counts are incomplete (2025: 4, 2021: 6 verified).",
+     "Career snap_pct is null: team offensive snap totals for all 15 seasons (Washington and San Francisco) were not all verified, so the aggregate rate was not computed.",
+     "Season snap_pct uses 997 snaps out of 1123 team offensive plays; PFF's own ranking listed 40 pressures including the postseason, so 32 is the regular-season figure.",
+     "PASS BLOCK: career feed unverified; official grade rides on the verified line",
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)",
+     "DISCIPLINE: career feed unverified; official grade rides on the verified line"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 2.0,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.25,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 15.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 2.0,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.25,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 16.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 2.0,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.25,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 13.5,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Spencer Burford": {
+    "name": "Spencer Burford",
+    "pos": "LG",
+    "side": "OFF",
+    "ovr": "B",
+    "ovr_ratio": 0.782,
+    "notches": 7,
+    "flags": [
+     "Career pressures_allowed is null: only 2023 (33, PFF via RotoBaller) and 2025 (21) were verified; 2022 and 2024 PFF totals were not found.",
+     "Career snap_pct is null: team offensive snap totals for 2022 and 2023 were not verified, so the aggregate rate was not computed.",
+     "A social media post citing PFF listed 31 pressures for 2025, which appears to include the postseason (21 regular season plus 10 across two playoff games); 21 is the regular-season figure.",
+     "PASS BLOCK: career feed unverified; official grade rides on the verified line",
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.91,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.15,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 9.2,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.91,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.09,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 9.0,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.91,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.25,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 9.5,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Jake Brendel": {
+    "name": "Jake Brendel",
+    "pos": "C",
+    "side": "OFF",
+    "ovr": "B",
+    "ovr_ratio": 0.882,
+    "notches": 11,
+    "flags": [
+     "Career pressures_allowed is null: only 2023 (29) and 2025 (23) PFF totals were verified; no sourced full-career series exists.",
+     "Career snap_pct is null: team offensive snap totals across his Miami and San Francisco seasons were not all verified.",
+     "Season snaps: Pro Football Reference lists 950 offensive snaps for 2025 (used for snap_pct); The Football Database snap page showed 956. PFF's highest-graded centers article listed 27 pressures, apparently including the postseason; 23 is the regular-season figure (ProFootballImpact).",
+     "Season starts: the 49ers 2026 media guide credits Brendel with starting all 15 games he played in 2025 (career 103 games, 69 starts through 2025); one modeling site listed 14 starts.",
+     "Career penalties: PFR career penalties page shows 21 accepted penalties including 2026; subtracting the 1 accepted penalty from 2026 gives 20 through 2025. Some per-season counts from modeling sites include a declined penalty, so the PFR accepted total is used.",
+     "PASS BLOCK: career feed unverified; official grade rides on the verified line",
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.53,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.2,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 12.44,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.53,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.2,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 15.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.53,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.19,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 8.6,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Dominick Puni": {
+    "name": "Dominick Puni",
+    "pos": "RG",
+    "side": "OFF",
+    "ovr": "A",
+    "ovr_ratio": 0.907,
+    "notches": 10,
+    "flags": [
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.82,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.22,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 17.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.76,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.24,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 17.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.91,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.21,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 17.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Colton McKivitz": {
+    "name": "Colton McKivitz",
+    "pos": "RT",
+    "side": "OFF",
+    "ovr": "B",
+    "ovr_ratio": 0.855,
+    "notches": 9,
+    "flags": [
+     "Career pressures_allowed is null: only the 2025 PFF total (32) was verified; no sourced series for 2020-2024 exists.",
+     "Career snap_pct is null: team offensive snap totals for all six seasons were not verified.",
+     "PFF's highest-graded tackles article listed 38 pressures for 2025, which includes the postseason (32 regular season plus 6 across two playoff games); 32 is used.",
+     "Career games and starts are PFR totals including 2026 (89 games, 66 starts) minus his 2026 row (10 games, 10 starts), giving 79 games and 56 starts through 2025; a Wikipedia figure of 80 games and 57 starts seen during research conflicts with the PFR-derived numbers.",
+     "PASS BLOCK: career feed unverified; official grade rides on the verified line",
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.88,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.24,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 13.92,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.88,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.29,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 17.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.88,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.15,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 9.3,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Nick Bosa": {
+    "name": "Nick Bosa",
+    "pos": "DE",
+    "side": "DEF",
+    "ovr": "B",
+    "ovr_ratio": 0.786,
+    "notches": 9,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS RUSH",
+       "v": 1.93,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 1.23,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 4.71,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.04,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS RUSH",
+       "v": 1.33,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 1.33,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 5.67,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.0,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS RUSH",
+       "v": 2.83,
+       "g": "S",
+       "z": 5,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 1.07,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 3.28,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.11,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Jordan Elliott": {
+    "name": "Jordan Elliott",
+    "pos": "DT",
+    "side": "DEF",
+    "ovr": "D",
+    "ovr_ratio": 0.246,
+    "notches": 1,
+    "flags": [
+     "Career pressures is null: 2022 (8), 2024 (2) and 2025 (4) were verified from PFR advanced game logs, but the 2020, 2021 and 2023 Cleveland advanced totals were not captured, so no career pace was computed.",
+     "PD counting note: Pro Football Reference and The Football Database credit Elliott with 1 PD in 2023 (career 5 through 2025); Pro Football Archives lists batted balls separately and shows a lower PD total.",
+     "PASS RUSH: career feed unverified; official grade rides on the verified line"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.25,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.08,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.77,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.06,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.25,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.06,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.94,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.06,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.25,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.11,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.52,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.05,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Kalia Davis": {
+    "name": "Kalia Davis",
+    "pos": "DT",
+    "side": "DEF",
+    "ovr": "D",
+    "ovr_ratio": 0.32,
+    "notches": 0,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.2,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.2,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.49,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.15,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.24,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.24,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.65,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.18,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.15,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.15,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.25,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.12,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Mykel Williams": {
+    "name": "Mykel Williams",
+    "pos": "DE",
+    "side": "DEF",
+    "ovr": "D",
+    "ovr_ratio": 0.347,
+    "notches": 2,
+    "flags": [
+     "Rookie in 2025, so the career line equals his single season (per-season pace equals the season totals). A PFF article credited him with 19 pressures, which is PFF charting; the pressures feed here is the PFR Advanced Defense figure of 4, per the feed definition."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.44,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.44,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 2.22,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.0,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.44,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.44,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 2.22,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.0,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.44,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.44,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 2.22,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.0,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Fred Warner": {
+    "name": "Fred Warner",
+    "pos": "LB",
+    "side": "DEF",
+    "ovr": "B",
+    "ovr_ratio": 0.849,
+    "notches": 11,
+    "flags": [
+     "2025 yards allowed differs slightly between PFR presentations (136 yards in the advanced game log total row vs 142 in the season advanced row); yards allowed is not one of his feeds, and the targets, completions, pressures, tackles and missed tackles agree."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "RUN FIT",
+       "v": 8.24,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 61.74,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.17,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 5.72,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "RUN FIT",
+       "v": 8.5,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 57.7,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.0,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 3.8,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "RUN FIT",
+       "v": 7.85,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 67.8,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.43,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 8.6,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Dee Winters": {
+    "name": "Dee Winters",
+    "pos": "LB",
+    "side": "DEF",
+    "ovr": "C",
+    "ovr_ratio": 0.606,
+    "notches": 3,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "RUN FIT",
+       "v": 4.88,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 76.36,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.31,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 11.2,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "RUN FIT",
+       "v": 5.94,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 77.0,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.41,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 11.4,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "RUN FIT",
+       "v": 3.29,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 75.4,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.15,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 10.9,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Tatum Bethune": {
+    "name": "Tatum Bethune",
+    "pos": "LB",
+    "side": "DEF",
+    "ovr": "C",
+    "ovr_ratio": 0.716,
+    "notches": 8,
+    "flags": [
+     "A 49ers media guide coach bio and a Heavy article credited Bethune with 91 tackles in 2025; Pro Football Reference and The Football Database both show 94 combined, which is used.",
+     "Career missed_tkl_pct is aggregated from PFR advanced tackle counts (5 missed tackles on 96 advanced combined tackles plus 5 missed, 2024-2025); PFR's standard combined tackle total is 101 because advanced and standard tackle counts differ slightly."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "RUN FIT",
+       "v": 5.64,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 72.24,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.06,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 5.06,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "RUN FIT",
+       "v": 6.71,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 73.0,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.07,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 5.1,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "RUN FIT",
+       "v": 4.04,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 71.1,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.04,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 5.0,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Renardo Green": {
+    "name": "Renardo Green",
+    "pos": "CB1",
+    "side": "DEF",
+    "ovr": "A",
+    "ovr_ratio": 0.942,
+    "notches": 11,
+    "flags": [
+     "A PFF-based article published different coverage numbers for Green (71 targets, 52.1 percent completions allowed, 5.7 percent missed tackle rate); those are PFF charting and were not mixed with the PFR figures used here."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "COVERAGE",
+       "v": 56.1,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.74,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 5.08,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 6.54,
+       "g": "B",
+       "z": 3,
+       "f": "ENGINE"
+      }
+     ],
+     "season": [
+      {
+       "l": "COVERAGE",
+       "v": 55.1,
+       "g": "A",
+       "z": 4,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.71,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 4.8,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 6.5,
+       "g": "B",
+       "z": 3,
+       "f": "ENGINE"
+      }
+     ],
+     "career": [
+      {
+       "l": "COVERAGE",
+       "v": 57.6,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.77,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 5.5,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 6.6,
+       "g": "B",
+       "z": 3,
+       "f": "ENGINE"
+      }
+     ]
+    }
+   },
+   "Deommodore Lenoir": {
+    "name": "Deommodore Lenoir",
+    "pos": "CB2",
+    "side": "DEF",
+    "ovr": "B",
+    "ovr_ratio": 0.798,
+    "notches": 7,
+    "flags": [
+     "Career advanced aggregates were computed from PFR per-season rows 2022-2025 plus the 2021 row derived by subtracting the 2022-2026 season rows from the PFR career totals (2021: 20 targets, 12 completions, 192 yards, 3 missed tackles).",
+     "The 49ers team site shows lower tackle totals for Lenoir (58 in 2025) than Pro Football Reference (61); tackles are not one of his feeds, and PFR is the primary source for the feeds used."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "COVERAGE",
+       "v": 62.18,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.44,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 9.86,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 6.18,
+       "g": "A",
+       "z": 4,
+       "f": "ENGINE"
+      }
+     ],
+     "season": [
+      {
+       "l": "COVERAGE",
+       "v": 61.9,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.41,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 10.3,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 5.7,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      }
+     ],
+     "career": [
+      {
+       "l": "COVERAGE",
+       "v": 62.6,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.49,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 9.2,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 6.9,
+       "g": "B",
+       "z": 3,
+       "f": "ENGINE"
+      }
+     ]
+    }
+   },
+   "Malik Mustapha": {
+    "name": "Malik Mustapha",
+    "pos": "FS",
+    "side": "DEF",
+    "ovr": "B",
+    "ovr_ratio": 0.791,
+    "notches": 6,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "COVERAGE",
+       "v": 61.9,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.34,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 5.91,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 10.48,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "COVERAGE",
+       "v": 66.7,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.33,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 6.33,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 10.6,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "COVERAGE",
+       "v": 54.7,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.36,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 5.29,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 10.3,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Ji'Ayir Brown": {
+    "name": "Ji'Ayir Brown",
+    "pos": "SS",
+    "side": "DEF",
+    "ovr": "B",
+    "ovr_ratio": 0.823,
+    "notches": 7,
+    "flags": [
+     "Conflicting 2025 tackle totals were published elsewhere (68 on the 49ers team site, 63 in a team coach bio); Pro Football Reference's game log total, The Football Database and the PFR advanced table all show 76 combined tackles, which is used."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "COVERAGE",
+       "v": 63.5,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.45,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 4.22,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 6.84,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "COVERAGE",
+       "v": 65.1,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.47,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 4.47,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 6.2,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "COVERAGE",
+       "v": 61.1,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.43,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 3.85,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 7.8,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ]
+    }
+   }
+  }
+ },
+ "Kansas City Chiefs": {
+  "team": "Kansas City Chiefs",
+  "players": {
+   "Patrick Mahomes": {
+    "name": "Patrick Mahomes",
+    "pos": "QB",
+    "side": "OFF",
+    "ovr": "B",
+    "ovr_ratio": 0.84,
+    "notches": 7,
+    "flags": [
+     "cmp_pct: PFR's 2025 team table prints 62.7 (315 of 502); 62.8 used per the project's verified card line, which matches chiefs.com."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "ARM",
+       "v": 267.82,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 1.79,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "ACCURACY",
+       "v": 64.16,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "LEGS",
+       "v": 26.55,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      }
+     ],
+     "season": [
+      {
+       "l": "ARM",
+       "v": 256.21,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 1.57,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "ACCURACY",
+       "v": 62.8,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "LEGS",
+       "v": 30.14,
+       "g": "C",
+       "z": 2,
+       "f": "ENGINE"
+      }
+     ],
+     "career": [
+      {
+       "l": "ARM",
+       "v": 285.23,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 2.12,
+       "g": "S",
+       "z": 5,
+       "f": "STRIKE"
+      },
+      {
+       "l": "ACCURACY",
+       "v": 66.2,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "LEGS",
+       "v": 21.15,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      }
+     ]
+    }
+   },
+   "Isiah Pacheco": {
+    "name": "Isiah Pacheco",
+    "pos": "RB",
+    "side": "OFF",
+    "ovr": "D",
+    "ovr_ratio": 0.286,
+    "notches": 0,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "RUSH",
+       "v": 41.14,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.16,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "HANDS",
+       "v": 1.56,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "RECEIVING",
+       "v": 8.99,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      }
+     ],
+     "season": [
+      {
+       "l": "RUSH",
+       "v": 35.54,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.08,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "HANDS",
+       "v": 1.46,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "RECEIVING",
+       "v": 7.77,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      }
+     ],
+     "career": [
+      {
+       "l": "RUSH",
+       "v": 49.55,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.27,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "HANDS",
+       "v": 1.72,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "RECEIVING",
+       "v": 10.82,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      }
+     ]
+    }
+   },
+   "Rashee Rice": {
+    "name": "Rashee Rice",
+    "pos": "WR1",
+    "side": "OFF",
+    "ovr": "B",
+    "ovr_ratio": 0.825,
+    "notches": 7,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "ROUTE",
+       "v": 6.21,
+       "g": "A",
+       "z": 4,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 68.59,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.58,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.08,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "ROUTE",
+       "v": 6.62,
+       "g": "A",
+       "z": 4,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 71.38,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.62,
+       "g": "A",
+       "z": 4,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 10.8,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "ROUTE",
+       "v": 5.59,
+       "g": "B",
+       "z": 3,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 64.41,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.51,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.5,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Xavier Worthy": {
+    "name": "Xavier Worthy",
+    "pos": "WR2",
+    "side": "OFF",
+    "ovr": "D",
+    "ovr_ratio": 0.475,
+    "notches": 1,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "ROUTE",
+       "v": 3.1,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 37.9,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.13,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 12.26,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "ROUTE",
+       "v": 3.0,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 38.0,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.07,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 12.7,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "ROUTE",
+       "v": 3.26,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 37.74,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.23,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.6,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Marquise Brown": {
+    "name": "Marquise Brown",
+    "pos": "WR3",
+    "side": "OFF",
+    "ovr": "D",
+    "ovr_ratio": 0.563,
+    "notches": 1,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "ROUTE",
+       "v": 3.48,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 41.16,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.33,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.84,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "ROUTE",
+       "v": 3.06,
+       "g": "D",
+       "z": 1,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 36.69,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.31,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 12.0,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "ROUTE",
+       "v": 4.11,
+       "g": "C",
+       "z": 2,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 47.86,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.36,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.6,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Travis Kelce": {
+    "name": "Travis Kelce",
+    "pos": "TE",
+    "side": "OFF",
+    "ovr": "B",
+    "ovr_ratio": 0.824,
+    "notches": 9,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "ROUTE",
+       "v": 4.93,
+       "g": "A",
+       "z": 4,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 57.07,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.35,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.52,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "ROUTE",
+       "v": 4.47,
+       "g": "B",
+       "z": 3,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 50.06,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.29,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 11.2,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "ROUTE",
+       "v": 5.61,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      },
+      {
+       "l": "YARDAGE",
+       "v": 67.58,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      },
+      {
+       "l": "SCORES",
+       "v": 0.43,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "PER CATCH",
+       "v": 12.0,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Josh Simmons": {
+    "name": "Josh Simmons",
+    "pos": "LT",
+    "side": "OFF",
+    "ovr": "D",
+    "ovr_ratio": 0.545,
+    "notches": 2,
+    "flags": [
+     "Career line equals the 2025 season line: 2025 was his rookie season.",
+     "penalties: PFR's Offensive Line Penalties table credits 7 accepted penalties in 2025; PFF-cited reports listed 8 penalties (PFF counts all flags). The PFR figure is used.",
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 2.25,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.88,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 8.0,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 2.25,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.88,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 8.0,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 2.25,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.88,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 8.0,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Kingsley Suamataia": {
+    "name": "Kingsley Suamataia",
+    "pos": "LG",
+    "side": "OFF",
+    "ovr": "B",
+    "ovr_ratio": 0.86,
+    "notches": 9,
+    "flags": [
+     "snap_pct career: aggregate computed from PFR season snap counts and Pct rows (195 snaps at 19% in 2024 as a part-time tackle, 1091 at 98% in 2025); the low career figure reflects the part-time rookie season.",
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.85,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.28,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 14.0,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 2.06,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.29,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 17.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.53,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.25,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 9.5,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Creed Humphrey": {
+    "name": "Creed Humphrey",
+    "pos": "C",
+    "side": "OFF",
+    "ovr": "A",
+    "ovr_ratio": 0.975,
+    "notches": 12,
+    "flags": [
+     "pressures_allowed career: null. No sourced PFF season-by-season pressures totals for 2021-2024 were found; only the 2025 total (8) is published. Not estimated.",
+     "snap_pct career: aggregate computed from PFR season snap counts and Pct rows (99, 99, 97, 97, 98).",
+     "PASS BLOCK: career feed unverified; official grade rides on the verified line",
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 0.47,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.11,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 17.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 0.47,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.06,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 17.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 0.47,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.19,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 17.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Trey Smith": {
+    "name": "Trey Smith",
+    "pos": "RG",
+    "side": "OFF",
+    "ovr": "A",
+    "ovr_ratio": 0.924,
+    "notches": 11,
+    "flags": [
+     "pressures_allowed career: null. No sourced PFF season-by-season pressures totals for 2021-2024 were found; only the 2025 total (16) is published. Not estimated.",
+     "snap_pct career: aggregate computed from PFR season snap counts and Pct rows (100, 96, 96, 97, 84).",
+     "PASS BLOCK: career feed unverified; official grade rides on the verified line",
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.33,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.24,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 13.52,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.33,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.17,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 12.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.33,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.34,
+       "g": "S",
+       "z": 5,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 15.8,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Jawaan Taylor": {
+    "name": "Jawaan Taylor",
+    "pos": "RT",
+    "side": "OFF",
+    "ovr": "C",
+    "ovr_ratio": 0.701,
+    "notches": 6,
+    "flags": [
+     "pressures_allowed career: null. No sourced PFF season-by-season pressures totals across Jacksonville (2019-2022) and Kansas City (2023-2025) were found; only the 2025 total (20) is published. Not estimated.",
+     "penalties career: PFR All Pen rows used for 2019 (15), 2020 (6) and 2025 (10); 2021-2024 taken from Pro Football Archives accepted-penalty counts (11, 6, 17, 14), which matched PFR's All Pen in every season where both were available. Career total 79 over 7 seasons.",
+     "snap_pct career: aggregate computed from PFR season snap counts and Pct rows (100, 100, 100, 98, 95, 98, 91).",
+     "PASS BLOCK: career feed unverified; official grade rides on the verified line",
+     "RUN BLOCK: league-average stand-in (no verified per-man feed; spec 2.5)"
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.67,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.78,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 13.56,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.67,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.83,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 12.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS BLOCK",
+       "v": 1.67,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      },
+      {
+       "l": "RUN BLOCK",
+       "v": 60.0,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "DISCIPLINE",
+       "v": 0.71,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      },
+      {
+       "l": "DURABILITY",
+       "v": 15.9,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "George Karlaftis": {
+    "name": "George Karlaftis",
+    "pos": "DE",
+    "side": "DEF",
+    "ovr": "C",
+    "ovr_ratio": 0.701,
+    "notches": 5,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS RUSH",
+       "v": 1.92,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.58,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 2.8,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.18,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS RUSH",
+       "v": 1.94,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.62,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 3.0,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.12,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS RUSH",
+       "v": 1.9,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.52,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 2.5,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.26,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Chris Jones": {
+    "name": "Chris Jones",
+    "pos": "DT",
+    "side": "DEF",
+    "ovr": "C",
+    "ovr_ratio": 0.705,
+    "notches": 5,
+    "flags": [
+     "pressures career: PFR's Advanced Defense table begins in 2018, so the career pressures total (307) covers 2018-2025 only; the per-season pace divides by all 10 career seasons, with 2016-2017 contributing no charted pressures."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS RUSH",
+       "v": 1.92,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.67,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.9,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.17,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS RUSH",
+       "v": 1.88,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.71,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.71,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.12,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS RUSH",
+       "v": 1.98,
+       "g": "B",
+       "z": 3,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.62,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 2.19,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.25,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Derrick Nnadi": {
+    "name": "Derrick Nnadi",
+    "pos": "DT",
+    "side": "DEF",
+    "ovr": "D",
+    "ovr_ratio": 0.15,
+    "notches": 0,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.16,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.02,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.4,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.01,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.13,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.0,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.07,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.0,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.19,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.06,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.91,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.02,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Mike Danna": {
+    "name": "Mike Danna",
+    "pos": "DE",
+    "side": "DEF",
+    "ovr": "D",
+    "ovr_ratio": 0.321,
+    "notches": 1,
+    "flags": [
+     "tfl career: the PFR standard table total of 25 (4 in 2020) is used; FantasyData's LOSS column sums to 26 and was not used."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.5,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.24,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.89,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.07,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "season": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.27,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.2,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.67,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.07,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ],
+     "career": [
+      {
+       "l": "PASS RUSH",
+       "v": 0.85,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN STUFF",
+       "v": 0.29,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 2.23,
+       "g": "B",
+       "z": 3,
+       "f": "FRAME"
+      },
+      {
+       "l": "HANDS",
+       "v": 0.07,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      }
+     ]
+    }
+   },
+   "Nick Bolton": {
+    "name": "Nick Bolton",
+    "pos": "LB",
+    "side": "DEF",
+    "ovr": "B",
+    "ovr_ratio": 0.845,
+    "notches": 10,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "RUN FIT",
+       "v": 8.74,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 79.12,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.58,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 7.42,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "RUN FIT",
+       "v": 9.06,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 78.8,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.65,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 8.3,
+       "g": "A",
+       "z": 4,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "RUN FIT",
+       "v": 8.27,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 79.6,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.47,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 6.1,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Drue Tranquill": {
+    "name": "Drue Tranquill",
+    "pos": "LB",
+    "side": "DEF",
+    "ovr": "C",
+    "ovr_ratio": 0.725,
+    "notches": 7,
+    "flags": [
+     "tackles career: PFR Advanced Defense combined-tackle rows sum to 573 (2023: 78); The Football Database season rows sum to 574 (2023: 79). The PFR figure is used."
+    ],
+    "lines": {
+     "official": [
+      {
+       "l": "RUN FIT",
+       "v": 6.03,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 87.46,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.34,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 3.98,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "RUN FIT",
+       "v": 6.06,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 91.7,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.29,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.9,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "RUN FIT",
+       "v": 5.98,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 81.1,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.42,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 7.1,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Leo Chenal": {
+    "name": "Leo Chenal",
+    "pos": "LB",
+    "side": "DEF",
+    "ovr": "C",
+    "ovr_ratio": 0.693,
+    "notches": 6,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "RUN FIT",
+       "v": 3.82,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 78.36,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.42,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 5.34,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "RUN FIT",
+       "v": 4.14,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 78.6,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.43,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 4.9,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "RUN FIT",
+       "v": 3.34,
+       "g": "D",
+       "z": 1,
+       "f": "VOLUME"
+      },
+      {
+       "l": "COVERAGE",
+       "v": 78.0,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BLITZ",
+       "v": 0.4,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 6.0,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Trent McDuffie": {
+    "name": "Trent McDuffie",
+    "pos": "CB1",
+    "side": "DEF",
+    "ovr": "A",
+    "ovr_ratio": 0.912,
+    "notches": 10,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "COVERAGE",
+       "v": 62.38,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.63,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 6.04,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 5.98,
+       "g": "A",
+       "z": 4,
+       "f": "ENGINE"
+      }
+     ],
+     "season": [
+      {
+       "l": "COVERAGE",
+       "v": 63.3,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.62,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 6.0,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 5.9,
+       "g": "S",
+       "z": 5,
+       "f": "ENGINE"
+      }
+     ],
+     "career": [
+      {
+       "l": "COVERAGE",
+       "v": 61.0,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.66,
+       "g": "C",
+       "z": 2,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 6.1,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 6.1,
+       "g": "A",
+       "z": 4,
+       "f": "ENGINE"
+      }
+     ]
+    }
+   },
+   "Jaylen Watson": {
+    "name": "Jaylen Watson",
+    "pos": "CB2",
+    "side": "DEF",
+    "ovr": "B",
+    "ovr_ratio": 0.835,
+    "notches": 7,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "COVERAGE",
+       "v": 61.74,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.52,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 3.82,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 7.56,
+       "g": "C",
+       "z": 2,
+       "f": "ENGINE"
+      }
+     ],
+     "season": [
+      {
+       "l": "COVERAGE",
+       "v": 62.5,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.53,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 1.5,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 7.8,
+       "g": "C",
+       "z": 2,
+       "f": "ENGINE"
+      }
+     ],
+     "career": [
+      {
+       "l": "COVERAGE",
+       "v": 60.6,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.51,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "TACKLING",
+       "v": 7.3,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      },
+      {
+       "l": "PRESS",
+       "v": 7.2,
+       "g": "C",
+       "z": 2,
+       "f": "ENGINE"
+      }
+     ]
+    }
+   },
+   "Bryan Cook": {
+    "name": "Bryan Cook",
+    "pos": "FS",
+    "side": "DEF",
+    "ovr": "B",
+    "ovr_ratio": 0.783,
+    "notches": 7,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "COVERAGE",
+       "v": 68.56,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.33,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 4.54,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 5.5,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "COVERAGE",
+       "v": 69.8,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.35,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 5.0,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 4.5,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "COVERAGE",
+       "v": 66.7,
+       "g": "B",
+       "z": 3,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.3,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 3.84,
+       "g": "C",
+       "z": 2,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 7.0,
+       "g": "S",
+       "z": 5,
+       "f": "FRAME"
+      }
+     ]
+    }
+   },
+   "Chamarri Conner": {
+    "name": "Chamarri Conner",
+    "pos": "SS",
+    "side": "DEF",
+    "ovr": "C",
+    "ovr_ratio": 0.69,
+    "notches": 5,
+    "flags": [],
+    "lines": {
+     "official": [
+      {
+       "l": "COVERAGE",
+       "v": 73.72,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.19,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 6.01,
+       "g": "A",
+       "z": 4,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 11.72,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      }
+     ],
+     "season": [
+      {
+       "l": "COVERAGE",
+       "v": 71.2,
+       "g": "C",
+       "z": 2,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.18,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 6.88,
+       "g": "S",
+       "z": 5,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 11.4,
+       "g": "C",
+       "z": 2,
+       "f": "FRAME"
+      }
+     ],
+     "career": [
+      {
+       "l": "COVERAGE",
+       "v": 77.5,
+       "g": "D",
+       "z": 1,
+       "f": "CRAFT"
+      },
+      {
+       "l": "BALL SKILLS",
+       "v": 0.22,
+       "g": "D",
+       "z": 1,
+       "f": "STRIKE"
+      },
+      {
+       "l": "RUN SUPPORT",
+       "v": 4.71,
+       "g": "B",
+       "z": 3,
+       "f": "VOLUME"
+      },
+      {
+       "l": "TACKLING",
+       "v": 12.2,
+       "g": "D",
+       "z": 1,
+       "f": "FRAME"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
+</script>
+<script>
+"use strict";
+/* ================= teams and rosters ================= */
+function buildTeam(key) {
+  const src = DATA[key];
+  const players = [];
+  for (const name of Object.keys(src.players)) {
+    const e = src.players[name];
+    const ab = {}, order = [];
+    for (const ln of ["official", "season", "career"])
+      for (const s of e.lines[ln]) {
+        ab[s.l] = ab[s.l] || {};
+        ab[s.l][ln] = { v: s.v, g: s.g, z: s.z, f: s.f };
+        if (ln === "official") order.push(s.l);
+      }
+    players.push({ name, pos: e.pos, side: e.side, ovr: e.ovr,
+                   notches: e.notches, ab, order });
+  }
+  const byPos = {};
+  for (const p of players) (byPos[p.pos] = byPos[p.pos] || []).push(p);
+  const dts = byPos["DT"];
+  const T = { key, name: src.team, players, byPos,
+    slot: (pos) => byPos[pos][0],
+    dtStrong: dts.reduce((a, b) => (a.ab["PASS RUSH"].official.z >= b.ab["PASS RUSH"].official.z ? a : b)),
+    dtWeak: dts.reduce((a, b) => (a.ab["RUN STUFF"].official.z <= b.ab["RUN STUFF"].official.z ? a : b)),
+    mike: byPos["LB"][0], will: byPos["LB"][1], sam: byPos["LB"][2],
+    de1: byPos["DE"][0], de2: byPos["DE"][1],
+    cb1: byPos["CB1"][0], cb2: byPos["CB2"][0],
+    fs: byPos["FS"][0], ss: byPos["SS"][0] };
+  T.offense = ["QB","RB","WR1","WR2","WR3","TE","LT","LG","C","RG","RT"].map((s) => T.slot(s));
+  T.defense = [T.de1, ...dts, T.de2, ...byPos["LB"], T.cb1, T.cb2, T.fs, T.ss];
+  return T;
+}
+const SF = buildTeam("San Francisco 49ers");
+const KC = buildTeam("Kansas City Chiefs");
+const TEAMS = { SF, KC };
+function defSpot(T, spot) {
+  return { DT_WEAK: T.dtWeak, DT_STRONG: T.dtStrong, DE1: T.de1, DE2: T.de2,
+           MIKE: T.mike, WILL: T.will, SAM: T.sam, CB1: T.cb1, CB2: T.cb2,
+           FS: T.fs, SS: T.ss }[spot];
+}
+function lastName(p) { return p.name.split(" ").slice(-1)[0]; }
+const GPOINTS = { S: 4, A: 3, B: 2, C: 1, D: 0 };
+
+/* ================= random helpers ================= */
+function uniform(a, b) { return a + Math.random() * (b - a); }
+let _spare = null;
+function gauss(mu, sd) {
+  if (_spare !== null) { const v = _spare; _spare = null; return mu + sd * v; }
+  let u = 0, v = 0, s = 0;
+  do { u = Math.random() * 2 - 1; v = Math.random() * 2 - 1; s = u * u + v * v; } while (s >= 1 || s === 0);
+  const m = Math.sqrt(-2 * Math.log(s) / s);
+  _spare = v * m;
+  return mu + sd * u * m;
+}
+function pyr(x) { /* python round(): half to even */
+  const f = Math.floor(x), d = x - f;
+  if (d < 0.5) return f;
+  if (d > 0.5) return f + 1;
+  return (f % 2 === 0) ? f : f + 1;
+}
+function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+function gain(mu, sd, lo, hi) { return clamp(gauss(mu, sd), lo, hi); }
+function choice(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+/* ================= the grade matrix (the stick) ================= */
+const FORM = [[-1, 1], [0, 4], [1, 1]];
+function marginDist(zc, za) {
+  const d = {};
+  for (const [f1, w1] of FORM) for (const [f2, w2] of FORM) {
+    const k = (zc + f1) - (za + f2);
+    d[k] = (d[k] || 0) + (w1 * w2) / 36.0;
+  }
+  return d;
+}
+const BANDS = ["STUFF", "HELD", "EVEN", "EDGE", "CRUSH"];
+function bandProbs(zc, za) {
+  const d = marginDist(zc, za);
+  const s = (lo, hi) => 100.0 * Object.keys(d).reduce((acc, k) => (lo <= +k && +k <= hi ? acc + d[k] : acc), 0);
+  return { STUFF: s(-9, -2), HELD: s(-1, -1), EVEN: s(0, 0), EDGE: s(1, 1), CRUSH: s(2, 9) };
+}
+function cumEdges(zc, za) {
+  const b = bandProbs(zc, za), e = [];
+  let run = 0;
+  for (const k of BANDS.slice(0, -1)) { run += b[k]; e.push(run); }
+  return e;
+}
+function marginFromRoll(zc, za, u) {
+  const e = cumEdges(zc, za);
+  for (let i = 0; i < e.length; i++) if (u <= e[i]) return -2 + i;
+  return 2;
+}
+
+/* ================= sheets: pure lines and exposure ================= */
+function newSheet() { return { pure: {}, exposed: {} }; }
+function pickLine(sheet, player, label, policy) {
+  const off = player.ab[label].official;
+  let best = { z: off.z - (sheet.exposed[player.name] ? 1 : 0), ln: "official" };
+  const used = sheet.pure[player.name] || 0;
+  if (policy === "random") {
+    const opts = [best];
+    if (used < 2) for (const ln of ["season", "career"])
+      opts.push({ z: player.ab[label][ln].z - (sheet.exposed[player.name] ? 1 : 0), ln });
+    return choice(opts);
+  }
+  if (used < 2) for (const ln of ["season", "career"]) {
+    const z = player.ab[label][ln].z - (sheet.exposed[player.name] ? 1 : 0);
+    if (z > best.z) best = { z, ln };
+  }
+  return best;
+}
+function spendLine(sheet, player, ln) {
+  sheet.exposed[player.name] = (ln !== "official");
+  if (ln !== "official") sheet.pure[player.name] = (sheet.pure[player.name] || 0) + 1;
+}
+function matchup(osh, op, olabel, dsh, dp, dlabel, offMod, defMod, policy) {
+  const a = pickLine(osh, op, olabel, policy);
+  const d = pickLine(dsh, dp, dlabel, policy);
+  spendLine(osh, op, a.ln); spendLine(dsh, dp, d.ln);
+  const az = clamp(a.z + (offMod || 0), 1, 5), dz = clamp(d.z + (defMod || 0), 1, 5);
+  const line = 100 - bandProbs(az, dz).CRUSH;
+  const u = uniform(0, 100);
+  const m = marginFromRoll(az, dz, u);
+  const ag = op.ab[olabel][a.ln].g, dg = dp.ab[dlabel][d.ln].g;
+  const tag = (ln) => (ln === "official" ? "" : ` (${ln} line)`);
+  const text = `${op.name} ${olabel} (${ag}${tag(a.ln)}) vs ${dp.name} ${dlabel} (${dg}${tag(d.ln)}) | line ${line.toFixed(0)}, roll ${u.toFixed(0)} -> margin ${m >= 0 ? "+" : ""}${m}`;
+  return { m, text };
+}
+
+
+/* ================= the playbooks ================= */
+/* primary/secondary: [off slot, off ability, def spot, def ability] */
+const PLAYS = {
+  "INSIDE RUN":  { kind: "run",  primary: ["C", "RUN BLOCK", "DT_WEAK", "RUN STUFF"],   secondary: ["RB", "RUSH", "MIKE", "RUN FIT"], fin: "RB" },
+  "OUTSIDE RUN": { kind: "run",  primary: ["RT", "RUN BLOCK", "DE2", "RUN STUFF"],     secondary: ["RB", "RUSH", "WILL", "RUN FIT"], fin: "RB" },
+  "PITCH":       { kind: "run",  primary: ["LT", "RUN BLOCK", "DE2", "RUN STUFF"],     secondary: ["RB", "RUSH", "CB1", "TACKLING"], fin: "RB" },
+  "DRAW":        { kind: "run",  primary: ["RB", "RUSH", "DT_STRONG", "PASS RUSH"],    secondary: ["RB", "RUSH", "SAM", "RUN FIT"], fin: "RB" },
+  "QB KEEPER":   { kind: "run",  primary: ["QB", "LEGS", "DE1", "RUN STUFF"],          secondary: ["QB", "LEGS", "SAM", "RUN FIT"], fin: "QB" },
+  "QUICK PASS":  { kind: "pass", primary: ["QB", "ACCURACY", "MIKE", "COVERAGE"],      secondary: ["WR1", "ROUTE", "CB1", "COVERAGE"], fin: "WR1", style: "quick", prot: false },
+  "CROSSER":     { kind: "pass", primary: ["C", "PASS BLOCK", "DT_STRONG", "PASS RUSH"], secondary: ["WR2", "ROUTE", "CB2", "COVERAGE"], fin: "WR2", style: "quick", prot: true },
+  "INTERMEDIATE":{ kind: "pass", primary: ["LT", "PASS BLOCK", "DE1", "PASS RUSH"],    secondary: ["TE", "YARDAGE", "SS", "COVERAGE"], fin: "TE", style: "quick", prot: true },
+  "DEEP SHOT":   { kind: "pass", primary: ["RT", "PASS BLOCK", "DE2", "PASS RUSH"],    secondary: ["WR1", "ROUTE", "FS", "COVERAGE"], fin: "WR1", style: "deep", prot: true },
+  "PLAY ACTION": { kind: "pass", primary: ["RB", "RUSH", "MIKE", "RUN FIT"],           secondary: ["WR2", "YARDAGE", "FS", "COVERAGE"], fin: "WR2", style: "deep", prot: false },
+  "SCREEN":      { kind: "pass", primary: ["RB", "HANDS", "SAM", "COVERAGE"],          secondary: ["RB", "RECEIVING", "SS", "TACKLING"], fin: "RB", style: "screen", prot: false },
+  "FLEA FLICKER":{ kind: "pass", primary: ["WR1", "ROUTE", "CB1", "COVERAGE"],         secondary: ["WR1", "YARDAGE", "FS", "COVERAGE"], fin: "WR1", style: "deep", prot: false }
+};
+const OFF_PLAYS = Object.keys(PLAYS);
+const PASS_PLAYS = OFF_PLAYS.filter((p) => PLAYS[p].kind === "pass");
+const DEF_CALLS = {
+  "BASE":        { mods: {}, sub: "straight up" },
+  "NICKEL":      { mods: { "SECONDARY:-1": "run" }, sub: "5th DB, soft vs run" },
+  "DIME":        { mods: { "SECONDARY:-2": "run", "PASS:+1": true }, sub: "6 DBs, run wide open" },
+  "COVER 1 MAN": { mods: { "ROUTE:-1": true, "FINISH:+": "deep" }, sub: "man outside, deep risk" },
+  "COVER 2":     { mods: { "WR1:-1": true, "TE:+1": true, "RUN:+1": "off" }, sub: "caps WR1, TE and runs leak" },
+  "COVER 3":     { mods: { "FS:-1": true, "QUICK:+1": "off" }, sub: "deep third held, quick leaks" },
+  "BLITZ EDGE":  { mods: { "PROT:-1": true, "BEATEN:+": true }, sub: "edge comes, hot if beaten" },
+  "BLITZ SAFETY":{ mods: { "PROT:-1": true, "TE:-1": true, "RUN:+1": "off" }, sub: "safety comes, middle opens" },
+  "STACK":       { mods: { "RUN:-1": true, "PASS:+1": "off" }, sub: "box loaded, pass leaks" },
+  "DOUBLE STAR": { mods: { "WR1:-2": true, "CAST:+1": "off" }, sub: "two on WR1, rest single" },
+  "SPY":         { mods: { "QB:-1": true, "DEEP:+1": "off" }, sub: "mirrors QB, deep leaks" },
+  "PREVENT":     { mods: { "DEEP:-1": true, "SHORT:+": true }, sub: "nothing deep, all short" }
+};
+const DEF_NAMES = Object.keys(DEF_CALLS);
+function callMods(playName, call, idx, dlabel, finisher) {
+  const P = PLAYS[playName];
+  let m = 0;
+  if (call === "NICKEL" && P.kind === "run" && idx === 1) m -= 1;
+  if (call === "DIME") {
+    if (P.kind === "run" && idx === 1) m -= 2;
+    if (P.kind === "pass" && idx === 0) m += 1;
+  }
+  if (call === "COVER 1 MAN" && idx === 1 && dlabel === "ROUTE") m -= 1;
+  if (call === "COVER 2") {
+    if (finisher === "WR1") m -= 1;
+    if (finisher === "TE") m += 1;
+    if (P.kind === "run") m += 1;
+  }
+  if (call === "COVER 3") {
+    if (dlabel === "COVERAGE" && idx === 1 && finisher !== "TE") m -= 1;
+    if (P.style === "quick" && idx === 1) m += 1;
+  }
+  if (call === "BLITZ EDGE" || call === "BLITZ SAFETY") {
+    if (P.prot && idx === 0) m -= 1;
+    if (call === "BLITZ SAFETY") {
+      if (finisher === "TE" && idx === 1) m -= 1;
+      if (P.kind === "run") m += 1;
+    }
+  }
+  if (call === "STACK" && idx === 1) m += P.kind === "run" ? -1 : 1;
+  if (call === "DOUBLE STAR") {
+    if (finisher === "WR1") m -= 2;
+    else if (idx === 1) m += 1;
+  }
+  if (call === "SPY") {
+    if (playName === "QB KEEPER") m -= 1;
+    if (P.style === "deep" && idx === 1) m += 1;
+  }
+  return m;
+}
+function finishShift(playName, call) {
+  if (call === "PREVENT" && PLAYS[playName].style === "deep") return -0.08;
+  if (call === "COVER 1 MAN" && playName === "DEEP SHOT") return 0.04;
+  if ((call === "BLITZ EDGE" || call === "BLITZ SAFETY") && PLAYS[playName].prot) return 0.06;
+  return 0;
+}
+
+/* ================= the referee layer (unchanged rates) ================= */
+const FB_FLAG_P = 0.092, FB_OFF_SHARE = 0.60;
+const FLAG_OFF_PRE = ["FALSE START", "DELAY OF GAME"];
+const FLAG_OFF_POST = ["HOLDING", "ILLEGAL BLOCK"];
+const FLAG_DEF = ["DEFENSIVE HOLDING", "PASS INTERFERENCE"];
+function referee(playName, isPass, ballOn) {
+  if (Math.random() >= FB_FLAG_P) return null;
+  if (Math.random() < FB_OFF_SHARE) {
+    const name = choice(FLAG_OFF_PRE.concat(FLAG_OFF_POST));
+    if (FLAG_OFF_PRE.includes(name)) return { side: "off", pre: true, name, yds: -5 };
+    return { side: "off", pre: false, name,
+             yds: isPass ? -10 : -Math.min(10, Math.max(ballOn - 1, 0)) };
+  }
+  const name = choice(FLAG_DEF);
+  if (name === "PASS INTERFERENCE" && !isPass) return { side: "def", pre: false, name: "DEFENSIVE HOLDING", yds: 5, auto1: true };
+  return { side: "def", pre: false, name, yds: name === "PASS INTERFERENCE" ? 15 : 5, auto1: true };
+}
+function fgMake(dist) {
+  if (dist <= 30) return 0.97; if (dist <= 40) return 0.92;
+  if (dist <= 48) return 0.80; if (dist <= 55) return 0.62; return 0.40;
+}
+const RUN_TABLE = { 4: 10.0, 3: 10.0, 2: 7.0, 1: 5.2, 0: 4.2, "-1": 3.3, "-2": 2.2, "-3": 1.0, "-4": 0.4 };
+
+/* ================= one snap (port of full-roster-sim play()) ================= */
+function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, policy) {
+  const P = PLAYS[playName];
+  const [os1, oa1, ds1, da1] = P.primary;
+  const [os2, oa2, ds2, da2] = P.secondary;
+  const r1 = matchup(osh, off.slot(os1), oa1, dsh, defSpot(deff, ds1), da1,
+                     0, callMods(playName, defCall, 0, da1, P.fin), policy);
+  let mod2 = callMods(playName, defCall, 1, da2, P.fin);
+  if (playName === "PLAY ACTION" && r1.m > 0) mod2 -= 1; /* the bite */
+  const r2 = matchup(osh, off.slot(os2), oa2, dsh, defSpot(deff, ds2), da2,
+                     0, mod2, policy);
+  const texts = [r1.text, r2.text];
+  const four = [off.slot(os1).name, defSpot(deff, ds1).name,
+                off.slot(os2).name, defSpot(deff, ds2).name];
+  const net = r1.m + r2.m, wins = (r1.m > 0 ? 1 : 0) + (r2.m > 0 ? 1 : 0);
+  const carrier = off.slot(P.fin), qb = off.slot("QB");
+  if (P.prot && r1.m <= -2 && Math.random() < 0.35) {
+    if (ballOn <= 2) return { yds: 0, safety: true, texts, four, note: "SACK IN THE END ZONE: SAFETY" };
+    return { yds: -7, texts, four, note: "SACK" };
+  }
+  if (playName === "PLAY ACTION" && r1.m <= -2 && r2.m <= -1 && Math.random() < 0.15) {
+    if (ballOn <= 2) return { yds: 0, safety: true, texts, four, note: "SAFETY (sacked)" };
+    return { yds: -7, texts, four, note: "SACK (nobody bit, the coverage held)" };
+  }
+  if (playName === "FLEA FLICKER" && r1.m <= -1 && Math.random() < 0.25)
+    return { yds: 0, tov: true, texts, four, note: "FUMBLE on the exchange" };
+  if (P.kind === "run") {
+    let g = gain(RUN_TABLE[clamp(net, -4, 4)], 2.6, -4, 34) + (net >= 4 ? 6 : 0);
+    if (playName === "DRAW" && r1.m <= -1) g *= 0.45;
+    if (playName === "PITCH" && net <= -3) g = gain(-2.0, 1.5, -6, 0);
+    if (ballOn + g <= 0) return { yds: -ballOn, safety: true, texts, four, note: "SAFETY" };
+    if (Math.random() < 0.012) return { yds: 0, tov: true, texts, four, note: `FUMBLE by ${carrier.name}` };
+    return { yds: pyr(g), texts, four, note: "" };
+  }
+  const cmpPct = qb.ab["ACCURACY"].official.v / 100.0;
+  const finP = off.slot(P.fin);
+  const goalLine = ballOn >= 95;
+  let p;
+  if (P.style === "deep") {
+    if (goalLine) p = cmpPct - 0.30 + 0.05 * (wins - 1);
+    else if (playName === "PLAY ACTION") p = cmpPct - 0.32 + 0.05 * r2.m + (r1.m > 0 ? 0.04 : 0);
+    else p = cmpPct - 0.32 + 0.045 * net + (net >= 4 ? 0.05 : 0);
+  } else if (P.style === "screen") {
+    p = cmpPct + 0.10 + 0.03 * net;
+  } else {
+    p = cmpPct + 0.05 * net + (playName === "QUICK PASS" ? 0.06 : 0);
+  }
+  p += finishShift(playName, defCall);
+  p = clamp(p, 0.05, 0.95);
+  const stuffed = net <= -2;
+  if (Math.random() < p) {
+    let yds;
+    if (P.style === "deep") {
+      yds = goalLine ? 100 - ballOn
+        : pyr(gain(31, 9, 18, 80) * (0.8 + 0.1 * finP.ab["YARDAGE"].official.z));
+    } else if (P.style === "screen") {
+      const per = finP.ab["RECEIVING"].official.v / Math.max(finP.ab["HANDS"].official.v, 1);
+      const f = { "-4": 0.10, "-3": 0.10, "-2": 0.35, "-1": 0.55, 0: 0.85, 1: 1.10, 2: 1.45, 3: 1.90, 4: 2.40 }[clamp(net, -4, 4)];
+      yds = pyr(gain(per, 2.0, -3, 60) * f);
+      if (stuffed) yds = -2;
+    } else {
+      const pc = finP.ab["PER CATCH"].official.v;
+      yds = goalLine ? pyr(gain(2.2, 1.4, 0, 6))
+        : pyr(gain(pc, 2.8, 0, 45) * (0.55 + 0.30 * wins + (net >= 4 ? 0.45 : 0)));
+    }
+    return { yds, texts, four, note: "" };
+  }
+  const intP = P.style === "deep" ? (stuffed ? 0.12 : 0.05) : (stuffed ? 0.10 : 0.0);
+  if (Math.random() < intP)
+    return { yds: 0, tov: true, texts, four, note: `INTERCEPTED (thrown at ${finP.name})` };
+  return { yds: 0, texts, four, note: "incomplete" };
+}
+function candidates(down, togo) {
+  if (togo <= 2) return ["INSIDE RUN", "QB KEEPER", "DRAW"];
+  if (down >= 3 && togo >= 9) return ["DEEP SHOT", "QUICK PASS"];
+  if (down === 1) return ["INSIDE RUN", "QUICK PASS", "SCREEN", "OUTSIDE RUN", "CROSSER", "PLAY ACTION"];
+  if (down === 4) return ["INSIDE RUN"];
+  return ["QUICK PASS", "OUTSIDE RUN", "SCREEN", "DEEP SHOT", "CROSSER", "INTERMEDIATE", "PITCH", "PLAY ACTION"];
+}
+function cpuOffCall(offKey, down, togo, ballOn) {
+  if (!G.flea[offKey] && down <= 2 && ballOn >= 40 && ballOn <= 70 && Math.random() < 0.10) {
+    G.flea[offKey] = true; return "FLEA FLICKER";
+  }
+  const c = choice(candidates(down, togo));
+  if (c === "FLEA FLICKER") G.flea[offKey] = true;
+  return c;
+}
+function cpuDefCall(history, down, togo, ballOn) {
+  const last6 = history.slice(-6);
+  const starN = last6.filter((h) => PLAYS[h].fin === "WR1").length;
+  if (starN >= 3 && Math.random() < 0.6) return "DOUBLE STAR";
+  if (togo <= 2) return choice(["STACK", "BASE", "BLITZ EDGE"]);
+  if (down >= 3 && togo >= 8) return choice(["DOUBLE STAR", "COVER 2"]);
+  if (ballOn >= 80) return "PREVENT";
+  return choice(["BASE", "BASE", "NICKEL", "COVER 1 MAN", "COVER 3", "BLITZ EDGE", "COVER 2", "DIME"]);
+}
+
+/* ================= game flow ================= */
+const $ = (id) => document.getElementById(id);
+let G = null;
+const oppKey = (k) => (k === "SF" ? "KC" : "SF");
+function spotText(offKey, ballOn) {
+  if (ballOn === 50) return "midfield";
+  if (ballOn < 50) return `the ${offKey} ${ballOn}`;
+  return `the ${oppKey(offKey)} ${100 - ballOn}`;
+}
+function downText() {
+  const names = ["", "1st", "2nd", "3rd", "4th"];
+  const tg = G.ballOn + G.togo >= 100 ? "goal" : G.togo;
+  return `${names[G.down]} & ${tg} at ${spotText(G.offKey, G.ballOn)}`;
+}
+function cardHTML(p) {
+  const chips = p.order.map((l) =>
+    `<span class="chip">${l}<b class="g${p.ab[l].official.g}">${p.ab[l].official.g}</b></span>`).join("");
+  const on = G && G.lastFour && G.lastFour.includes(p.name) ? " onball" : "";
+  return `<div class="card${on}"><div class="nm">${p.name}</div>` +
+    `<div class="sub">${p.pos} · OVR <b class="g${p.ovr}">${p.ovr}</b> · ${p.notches} Notches</div>` +
+    `<div class="chips">${chips}</div></div>`;
+}
+function render() {
+  const off = TEAMS[G.offKey], deff = TEAMS[oppKey(G.offKey)];
+  $("scoreSF").textContent = G.scores.SF;
+  $("scoreKC").textContent = G.scores.KC;
+  $("cellSF").className = "scorecell" + (G.offKey === "SF" ? " ball" : "");
+  $("cellKC").className = "scorecell" + (G.offKey === "KC" ? " ball" : "");
+  $("drivestate").innerHTML =
+    `<span class="big">${downText()}</span><br>` +
+    `${G.offKey === "SF" ? "Your ball" : "Kansas City's ball"} · Drive ${Math.min(G.drive, G.total)} of ${G.total}` +
+    (G.flea.SF ? "" : " · Your flea flicker is still in the book") +
+    (G.offKey === "KC" && !G.flea.KC ? " · Their flea flicker is still live" : "");
+  $("ballmark").style.left = G.ballOn + "%";
+  $("balldot").style.left = G.ballOn + "%";
+  $("gainmark").style.left = Math.min(99, G.ballOn + G.togo) + "%";
+  $("labOff").textContent = `${off.name.toUpperCase()} OFFENSE`;
+  $("cardsOff").innerHTML = off.offense.map(cardHTML).join("");
+  $("labDef").textContent = `${deff.name.toUpperCase()} DEFENSE`;
+  $("cardsDef").innerHTML = deff.defense.map(cardHTML).join("");
+}
+function logEnt(html) {
+  const d = document.createElement("div");
+  d.className = "ent"; d.innerHTML = html;
+  $("log").appendChild(d);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+function showResult(html) { $("result").innerHTML = html; }
+function muLines(texts) { return texts.map((t) => `<div class="mu">${t}</div>`).join(""); }
+function setActions(buttons) {
+  $("actions").innerHTML = "";
+  for (const b of buttons) {
+    if (b.group) {
+      const g = document.createElement("div");
+      g.className = "group"; g.textContent = b.group;
+      $("actions").appendChild(g); continue;
+    }
+    const btn = document.createElement("button");
+    btn.className = "play" + (b.cls ? " " + b.cls : "") + (b.wide ? " wide" : "");
+    btn.innerHTML = b.label + (b.sub ? `<small>${b.sub}</small>` : "");
+    btn.disabled = !!b.disabled;
+    btn.addEventListener("click", b.fn);
+    $("actions").appendChild(btn);
+  }
+}
+function promptSnap() {
+  render();
+  if (G.over) return;
+  const off = TEAMS[G.offKey], deff = TEAMS[oppKey(G.offKey)];
+  if (G.offKey === "SF") {
+    if (G.down === 4 && !G.fourthGo) {
+      $("prompt").textContent = "Fourth down. Your call:";
+      setActions([
+        { label: "GO FOR IT", fn: () => { G.fourthGo = true; promptSnap(); } },
+        { label: `FIELD GOAL (${(100 - G.ballOn) + 17} yards)`, cls: "kick", fn: userFG },
+        { label: "PUNT", cls: "kick", fn: userPunt }
+      ]);
+      return;
+    }
+    $("prompt").textContent = "Call the play:";
+    const sub = (pn) => {
+      const P = PLAYS[pn];
+      return `${lastName(off.slot(P.primary[0]))} v ${lastName(defSpot(deff, P.primary[2]))} · ` +
+             `${lastName(off.slot(P.secondary[0]))} v ${lastName(defSpot(deff, P.secondary[2]))}`;
+    };
+    const mk = (pn) => ({ label: pn, sub: sub(pn), fn: () => userPlay(pn),
+                          disabled: pn === "FLEA FLICKER" && G.flea.SF });
+    setActions([
+      { group: "RUNS" }, ...["INSIDE RUN", "OUTSIDE RUN", "PITCH", "DRAW", "QB KEEPER"].map(mk),
+      { group: "PASSES" }, ...["QUICK PASS", "CROSSER", "INTERMEDIATE", "DEEP SHOT", "PLAY ACTION", "SCREEN"].map(mk),
+      { group: "TRICK (ONCE A GAME)" }, { ...mk("FLEA FLICKER"), wide: true }
+    ]);
+  } else {
+    $("prompt").textContent = "Kansas City has the ball. Call the defense:";
+    setActions(DEF_NAMES.map((c) => ({
+      label: c, sub: DEF_CALLS[c].sub, cls: "def", fn: () => userDef(c)
+    })));
+  }
+}
+function userPlay(pn) {
+  if (pn === "FLEA FLICKER") G.flea.SF = true;
+  const dc = cpuDefCall(G.history.SF, G.down, G.togo, G.ballOn);
+  snap(pn, dc);
+}
+function userDef(dc) {
+  /* the CPU's fourth-down book runs before the snap */
+  if (G.down === 4) {
+    const dist = (100 - G.ballOn) + 17;
+    if (dist <= 55) { cpuFG(); return; }
+    if (G.togo > 2 || G.ballOn < 55) { cpuPunt(); return; }
+  }
+  const pn = cpuOffCall("KC", G.down, G.togo, G.ballOn);
+  snap(pn, dc);
+}
+function snap(pn, dc) {
+  const offKey = G.offKey, defKey = oppKey(offKey);
+  const off = TEAMS[offKey], deff = TEAMS[defKey];
+  const isPass = PLAYS[pn].kind === "pass";
+  const hd = `<span class="hd">${downText()} · ${offKey} ${pn} vs ${dc}</span>`;
+  const ref = referee(pn, isPass, G.ballOn);
+  if (ref && ref.pre) {
+    G.ballOn = Math.max(1, G.ballOn - 5); G.togo += 5;
+    const msg = `FLAG: ${ref.name} on the offense, 5 yards. The snap never happened.`;
+    showResult(`<span class="out">${msg}</span>`);
+    logEnt(`${hd}<br>${msg}`);
+    G.fourthGo = G.down === 4 && G.fourthGo; /* keep the go decision */
+    promptSnap(); return;
+  }
+  G.history[offKey].push(pn);
+  const res = resolvePlay(off, deff, G.sheets[offKey], G.sheets[defKey],
+                          pn, dc, G.ballOn, "best");
+  G.lastFour = res.four;
+  if (ref && ref.side === "off") {
+    G.ballOn = Math.max(1, G.ballOn + ref.yds); G.togo -= ref.yds;
+    const msg = `FLAG: ${ref.name} on the offense. The play is wiped out, ${-ref.yds} yards.`;
+    showResult(muLines(res.texts) + `<span class="out">${msg}</span>`);
+    logEnt(`${hd}<br>${res.texts.join("<br>")}<br>${msg}`);
+    promptSnap(); return;
+  }
+  let dpiHold = false, flagNote = "";
+  if (ref && ref.side === "def") {
+    res.yds += ref.yds; dpiHold = true;
+    flagNote = ` FLAG: ${ref.name}, +${ref.yds} and an automatic first down.`;
+  }
+  const preDown = G.down, preTogo = G.togo;
+  if (res.safety) {
+    G.scores[defKey] += 2;
+    const msg = `${res.note}. Safety: 2 points to ${deff.name}.`;
+    showResult(muLines(res.texts) + `<span class="out">${msg}</span>`);
+    logEnt(`${hd}<br>${res.texts.join("<br>")}<br>${msg}`);
+    endDrive(25); return;
+  }
+  if (res.tov) {
+    const msg = `${res.note}. Turnover: the drive is over.`;
+    showResult(muLines(res.texts) + `<span class="out">${msg}</span>`);
+    logEnt(`${hd}<br>${res.texts.join("<br>")}<br>${msg}`);
+    endDrive(25); return;
+  }
+  G.ballOn += res.yds;
+  let outcome;
+  if (res.note === "SACK" || res.note.startsWith("SACK")) outcome = `${res.note}: ${res.yds} yards.`;
+  else if (res.note === "incomplete") outcome = `Incomplete. No gain.`;
+  else if (res.yds > 0) outcome = `Gain of ${res.yds}.`;
+  else if (res.yds < 0) outcome = `Loss of ${-res.yds}.`;
+  else outcome = `No gain.`;
+  outcome += flagNote;
+  if (G.ballOn >= 100) {
+    showResult(muLines(res.texts) + `<span class="out">TOUCHDOWN, ${off.name}. ${outcome}</span>`);
+    logEnt(`${hd}<br>${res.texts.join("<br>")}<br>TOUCHDOWN. ${outcome}`);
+    afterTD(offKey); return;
+  }
+  if (dpiHold || res.yds >= preTogo) {
+    G.down = 1; G.togo = Math.min(10, 100 - G.ballOn);
+  } else {
+    G.down += 1; G.togo = preTogo - res.yds;
+  }
+  if (G.down > 4) {
+    const msg = `${outcome} Turnover on downs.`;
+    showResult(muLines(res.texts) + `<span class="out">${msg}</span>`);
+    logEnt(`${hd}<br>${res.texts.join("<br>")}<br>${msg}`);
+    endDrive(25); return;
+  }
+  showResult(muLines(res.texts) + `<span class="out">${outcome}</span>`);
+  logEnt(`${hd}<br>${res.texts.join("<br>")}<br>${outcome}`);
+  promptSnap();
+}
+function afterTD(offKey) {
+  G.fourthGo = false;
+  if (offKey === "KC") {
+    if (Math.random() < 0.94) { G.scores.KC += 7 + 1; logEnt("Kansas City kicks the PAT. Good."); }
+    else { G.scores.KC += 7; logEnt("Kansas City's PAT misses."); }
+    endDrive(25); return;
+  }
+  G.scores.SF += 7;
+  render();
+  $("prompt").textContent = "Touchdown. The try:";
+  setActions([
+    { label: "KICK THE PAT", sub: "94% in this book", cls: "kick", fn: () => {
+        if (Math.random() < 0.94) { G.scores.SF += 1; showResult(`<span class="out">The kick is good.</span>`); logEnt("Your PAT is good."); }
+        else { showResult(`<span class="out">The kick misses.</span>`); logEnt("Your PAT misses."); }
+        endDrive(25);
+      } },
+    { label: "GO FOR 2: INSIDE RUN", sub: "against a stacked box", cls: "kick", fn: () => userTwoPoint("INSIDE RUN") },
+    { label: "GO FOR 2: QUICK PASS", sub: "against a stacked box", cls: "kick", fn: () => userTwoPoint("QUICK PASS") }
+  ]);
+}
+function userTwoPoint(pn) {
+  const off = SF, deff = KC, P = PLAYS[pn];
+  const m1 = matchup(G.sheets.SF, off.slot(P.primary[0]), P.primary[1],
+                     G.sheets.KC, defSpot(deff, P.primary[2]), P.primary[3],
+                     0, callMods(pn, "STACK", 0, P.primary[3], P.fin) + 1, "best");
+  const m2 = matchup(G.sheets.SF, off.slot(P.secondary[0]), P.secondary[1],
+                     G.sheets.KC, defSpot(deff, P.secondary[2]), P.secondary[3],
+                     0, callMods(pn, "STACK", 1, P.secondary[3], P.fin), "best");
+  const table = { 4: 0.95, 3: 0.95, 2: 0.92, 1: 0.88, 0: 0.62, "-1": 0.38, "-2": 0.16, "-3": 0.08, "-4": 0.08 };
+  const ok = Math.random() < table[clamp(m1.m + m2.m, -4, 4)];
+  if (ok) G.scores.SF += 2;
+  const msg = ok ? "The try is GOOD. Two points." : "The try fails.";
+  showResult(muLines([m1.text, m2.text]) + `<span class="out">${msg}</span>`);
+  logEnt(`<span class="hd">2-point try: ${pn} vs STACK</span><br>${m1.text}<br>${m2.text}<br>${msg}`);
+  endDrive(25);
+}
+function userFG() {
+  const dist = (100 - G.ballOn) + 17;
+  if (Math.random() < fgMake(dist)) {
+    G.scores.SF += 3;
+    showResult(`<span class="out">The ${dist}-yard field goal is GOOD.</span>`);
+    logEnt(`<span class="hd">${downText()}</span><br>Field goal from ${dist}: good.`);
+  } else {
+    showResult(`<span class="out">The ${dist}-yard field goal misses.</span>`);
+    logEnt(`<span class="hd">${downText()}</span><br>Field goal from ${dist}: no good.`);
+  }
+  endDrive(25);
+}
+function userPunt() {
+  showResult(`<span class="out">Punted away. Kansas City takes over at their 15.</span>`);
+  logEnt(`<span class="hd">${downText()}</span><br>Punt. Kansas City ball at their 15.`);
+  endDrive(15);
+}
+function cpuFG() {
+  const dist = (100 - G.ballOn) + 17;
+  if (Math.random() < fgMake(dist)) {
+    G.scores.KC += 3;
+    showResult(`<span class="out">Kansas City's ${dist}-yard field goal is GOOD.</span>`);
+    logEnt(`<span class="hd">${downText()} · KC field goal</span><br>From ${dist}: good.`);
+  } else {
+    showResult(`<span class="out">Kansas City's ${dist}-yard field goal misses.</span>`);
+    logEnt(`<span class="hd">${downText()} · KC field goal</span><br>From ${dist}: no good.`);
+  }
+  endDrive(25);
+}
+function cpuPunt() {
+  showResult(`<span class="out">Kansas City punts. Your ball at your 15.</span>`);
+  logEnt(`<span class="hd">${downText()} · KC punt</span><br>Your ball at your 15.`);
+  endDrive(15);
+}
+function endDrive(nextStart) {
+  G.drive += 1; G.fourthGo = false;
+  if (G.drive > G.total) { gameOver(); return; }
+  G.offKey = oppKey(G.offKey);
+  G.ballOn = nextStart; G.down = 1; G.togo = Math.min(10, 100 - nextStart);
+  promptSnap();
+}
+function gameOver() {
+  G.over = true;
+  render();
+  $("prompt").textContent = "";
+  setActions([{ label: "PLAY AGAIN", wide: true, fn: () => location.reload() }]);
+  const w = G.scores.SF > G.scores.KC ? "You win." : G.scores.SF < G.scores.KC ? "Kansas City wins." : "A tie.";
+  $("final").style.display = "block";
+  $("final").innerHTML = `<b>FINAL: San Francisco ${G.scores.SF}, Kansas City ${G.scores.KC}.</b> ${w}`;
+  showResult(`<span class="out">Final: San Francisco ${G.scores.SF}, Kansas City ${G.scores.KC}. ${w}</span>`);
+}
+function renderRosters() {
+  let html = "";
+  for (const T of [SF, KC]) {
+    html += `<div style="margin-top:8px"><b>${T.name}</b> · team Notches ${T.players.reduce((a, p) => a + p.notches, 0)}</div>`;
+    for (const p of T.players)
+      html += `<div class="rp">${p.pos} <b>${p.name}</b> OVR <b class="g${p.ovr}">${p.ovr}</b> · ` +
+        p.order.map((l) => `${l} <b class="g${p.ab[l].official.g}">${p.ab[l].official.g}</b>`).join(" · ") + `</div>`;
+  }
+  $("rosters").innerHTML = html;
+}
+function newGame() {
+  G = { drive: 1, total: 8, offKey: "SF", ballOn: 25, down: 1, togo: 10,
+        scores: { SF: 0, KC: 0 }, sheets: { SF: newSheet(), KC: newSheet() },
+        flea: { SF: false, KC: false }, history: { SF: [], KC: [] },
+        over: false, fourthGo: false, lastFour: [] };
+  renderRosters();
+  promptSnap();
+}
+newGame();
+</script>
+</body>
+</html>
