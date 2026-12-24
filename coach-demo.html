@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Creature Construct: Coach Demo</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #26292f; color: #d7d9dc;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  #app { max-width: 560px; margin: 0 auto; padding: 10px 10px 28px; }
+  h1 { font-size: 19px; margin: 4px 0 2px; color: #ece5cf; letter-spacing: .4px; }
+  h1 .gold { color: #e8c268; }
+  #howto { font-size: 13px; color: #aeb4bc; margin: 0 0 10px; line-height: 1.35; }
+  #scorebug {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin-bottom: 8px;
+  }
+  .scorecell {
+    flex: 1 1 140px; background: #2b3038; border: 1px solid #454b54; border-radius: 8px;
+    padding: 7px 10px; font-size: 14px;
+  }
+  .scorecell b { color: #ece5cf; font-size: 17px; }
+  .scorecell.ball { border-color: #e8c268; }
+  .scorecell .tm { display: block; font-size: 11px; letter-spacing: 1px; color: #aeb4bc; }
+  #drivestate {
+    background: #2b3038; border: 1px solid #454b54; border-radius: 8px;
+    padding: 8px 10px; font-size: 15px; margin-bottom: 8px; line-height: 1.4;
+  }
+  #drivestate .big { color: #ece5cf; font-weight: 700; font-size: 17px; }
+  #fieldwrap { margin: 2px 0 10px; }
+  #field {
+    position: relative; height: 26px; border-radius: 5px; overflow: hidden;
+    background: repeating-linear-gradient(90deg, #33402f 0, #33402f 10%, #2c3829 10%, #2c3829 20%);
+    border: 1px solid #454b54;
+  }
+  #ballmark, #gainmark {
+    position: absolute; top: 0; bottom: 0; width: 3px; background: #e8c268;
+  }
+  #gainmark { background: #ece5cf; opacity: .75; width: 2px; }
+  #balldot {
+    position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+    background: #e8c268; border: 2px solid #26292f; transform: translate(-50%, -50%);
+  }
+  .teamlabel { font-size: 11px; letter-spacing: 1px; color: #aeb4bc; margin: 10px 0 5px; }
+  .cards { display: flex; flex-wrap: wrap; gap: 6px; }
+  .card {
+    flex: 1 1 160px; background: #2b3038; border: 1px solid #454b54; border-radius: 8px;
+    padding: 7px 9px; min-width: 0;
+  }
+  .card.onball { border-color: #e8c268; }
+  .card .nm { font-weight: 700; color: #ece5cf; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .sub { font-size: 11px; color: #aeb4bc; margin-bottom: 5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip {
+    font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #26292f;
+    border: 1px solid #454b54; white-space: nowrap;
+  }
+  .chip b { margin-left: 3px; }
+  .gS { color: #e8c268; } .gA { color: #9fd18b; } .gB { color: #d7d9dc; }
+  .gC { color: #d99a5b; } .gD { color: #cf6b52; }
+  #prompt { font-size: 15px; color: #ece5cf; margin: 14px 0 7px; font-weight: 700; }
+  #actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.play {
+    flex: 1 1 46%; min-height: 54px; font-size: 16px; font-weight: 700;
+    background: #3a4a63; color: #ece5cf; border: 1px solid #5b8db8; border-radius: 9px;
+    padding: 10px 6px; cursor: pointer; touch-action: manipulation;
+  }
+  button.play small { display: block; font-weight: 400; font-size: 11px; color: #c9d4e2; margin-top: 2px; }
+  button.play:active { background: #4a5f80; }
+  button.wide { flex: 1 1 100%; }
+  button.kick { background: #4a3f28; border-color: #e8c268; }
+  #result {
+    background: #22252b; border: 1px solid #454b54; border-left: 4px solid #e8c268;
+    border-radius: 6px; padding: 9px 10px; font-size: 14px; line-height: 1.5;
+    margin: 12px 0 4px; overflow-wrap: break-word;
+  }
+  #result .mu { color: #aeb4bc; font-size: 13px; }
+  #result .out { color: #ece5cf; font-weight: 700; font-size: 15px; }
+  h2 { font-size: 13px; letter-spacing: 1px; color: #aeb4bc; margin: 16px 0 6px; }
+  #log {
+    background: #22252b; border: 1px solid #3a3f47; border-radius: 6px;
+    padding: 8px 10px; font-size: 12.5px; line-height: 1.55; max-height: 320px;
+    overflow-y: auto; overflow-x: hidden; overflow-wrap: break-word;
+  }
+  #log .ent { margin-bottom: 7px; }
+  #log .hd { color: #e8c268; font-weight: 700; }
+  #log .mu { color: #9aa1a9; }
+  #final {
+    display: none; background: #2b3038; border: 1px solid #e8c268; border-radius: 8px;
+    padding: 12px; margin-top: 12px; font-size: 16px; line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>CREATURE CONSTRUCT <span class="gold">COACH DEMO</span></h1>
+  <p id="howto">You coach the Purdy package. Call a play on offense, call the coverage on defense. Grades set the called number; one roll decides each matchup.</p>
+
+  <div id="scorebug">
+    <div class="scorecell" id="cellA"><span class="tm">PURDY PACKAGE (YOU)</span><b id="scoreA">0</b></div>
+    <div class="scorecell" id="cellB"><span class="tm">MAHOMES PACKAGE</span><b id="scoreB">0</b></div>
+  </div>
+
+  <div id="drivestate"></div>
+  <div id="fieldwrap"><div id="field"><div id="gainmark"></div><div id="ballmark"></div><div id="balldot"></div></div></div>
+
+  <div class="teamlabel">YOUR CARDS</div>
+  <div class="cards" id="cardsA"></div>
+  <div class="teamlabel">THEIR CARDS</div>
+  <div class="cards" id="cardsB"></div>
+
+  <div id="prompt"></div>
+  <div id="actions"></div>
+
+  <div id="result">First drive: your ball at your own 25. Call a play.</div>
+
+  <div id="final"></div>
+
+  <h2>PLAY BY PLAY</h2>
+  <div id="log"></div>
+</div>
+
+<script>
+"use strict";
+/* Card data: the six built NFL cards on the adopted 60/40 recipe
+   (official / season / career lines), dumped from coach-mode-sim.py.
+   l = stat label, v = per-game value, g = grade, z = zone, f = family. */
+const CARDS = {"Brock Purdy": {"name": "Brock Purdy", "pos": "QB", "power": 97.8, "ovr": "A", "lines": {"official": [{"l": "YDS", "v": 239.46, "g": "A", "z": 4, "f": "VOLUME"}, {"l": "TD", "v": 2.02, "g": "A", "z": 4, "f": "STRIKE"}, {"l": "CMP%", "v": 68.8, "g": "A", "z": 4, "f": "CRAFT"}, {"l": "RTG", "v": 101.9, "g": "B", "z": 3, "f": "CRAFT"}], "season": [{"l": "YDS", "v": 240.7778, "g": "A", "z": 4, "f": "VOLUME"}, {"l": "TD", "v": 2.2222, "g": "S", "z": 5, "f": "STRIKE"}, {"l": "CMP%", "v": 69.4, "g": "A", "z": 4, "f": "CRAFT"}, {"l": "RTG", "v": 100.5, "g": "B", "z": 3, "f": "CRAFT"}], "career": [{"l": "YDS", "v": 237.4797, "g": "A", "z": 4, "f": "VOLUME"}, {"l": "TD", "v": 1.7073, "g": "B", "z": 3, "f": "STRIKE"}, {"l": "CMP%", "v": 67.9, "g": "A", "z": 4, "f": "CRAFT"}, {"l": "RTG", "v": 104.0, "g": "A", "z": 4, "f": "CRAFT"}]}}, "Christian McCaffrey": {"name": "Christian McCaffrey", "pos": "RB", "power": 92.1, "ovr": "A", "lines": {"official": [{"l": "RUSH", "v": 70.53, "g": "B", "z": 3, "f": "VOLUME"}, {"l": "RUSH TD", "v": 0.58, "g": "C", "z": 2, "f": "STRIKE"}, {"l": "REC", "v": 5.92, "g": "S", "z": 5, "f": "ENGINE"}, {"l": "REC YDS", "v": 52.58, "g": "A", "z": 4, "f": "VOLUME"}], "season": [{"l": "RUSH", "v": 70.7059, "g": "B", "z": 3, "f": "VOLUME"}, {"l": "RUSH TD", "v": 0.5882, "g": "C", "z": 2, "f": "STRIKE"}, {"l": "REC", "v": 6.0, "g": "S", "z": 5, "f": "ENGINE"}, {"l": "REC YDS", "v": 54.3529, "g": "A", "z": 4, "f": "VOLUME"}], "career": [{"l": "RUSH", "v": 70.2667, "g": "B", "z": 3, "f": "VOLUME"}, {"l": "RUSH TD", "v": 0.575, "g": "C", "z": 2, "f": "STRIKE"}, {"l": "REC", "v": 5.8, "g": "S", "z": 5, "f": "ENGINE"}, {"l": "REC YDS", "v": 49.9083, "g": "A", "z": 4, "f": "VOLUME"}]}}, "George Kittle": {"name": "George Kittle", "pos": "TE", "power": 94.7, "ovr": "A", "lines": {"official": [{"l": "REC", "v": 5.03, "g": "A", "z": 4, "f": "ENGINE"}, {"l": "YDS", "v": 60.05, "g": "A", "z": 4, "f": "VOLUME"}, {"l": "TD", "v": 0.55, "g": "A", "z": 4, "f": "STRIKE"}, {"l": "AVG", "v": 12.0, "g": "B", "z": 3, "f": "CRAFT"}], "season": [{"l": "REC", "v": 5.1818, "g": "A", "z": 4, "f": "ENGINE"}, {"l": "YDS", "v": 57.0909, "g": "A", "z": 4, "f": "VOLUME"}, {"l": "TD", "v": 0.6364, "g": "S", "z": 5, "f": "STRIKE"}, {"l": "AVG", "v": 11.0, "g": "C", "z": 2, "f": "CRAFT"}], "career": [{"l": "REC", "v": 4.7899, "g": "A", "z": 4, "f": "ENGINE"}, {"l": "YDS", "v": 64.4783, "g": "A", "z": 4, "f": "VOLUME"}, {"l": "TD", "v": 0.4203, "g": "C", "z": 2, "f": "STRIKE"}, {"l": "AVG", "v": 13.5, "g": "S", "z": 5, "f": "CRAFT"}]}}, "Patrick Mahomes": {"name": "Patrick Mahomes", "pos": "QB", "power": 86.4, "ovr": "A", "lines": {"official": [{"l": "YDS", "v": 267.82, "g": "A", "z": 4, "f": "VOLUME"}, {"l": "TD", "v": 1.79, "g": "B", "z": 3, "f": "STRIKE"}, {"l": "CMP%", "v": 64.16, "g": "B", "z": 3, "f": "CRAFT"}, {"l": "RTG", "v": 94.08, "g": "B", "z": 3, "f": "CRAFT"}], "season": [{"l": "YDS", "v": 256.2143, "g": "A", "z": 4, "f": "VOLUME"}, {"l": "TD", "v": 1.5714, "g": "B", "z": 3, "f": "STRIKE"}, {"l": "CMP%", "v": 62.8, "g": "B", "z": 3, "f": "CRAFT"}, {"l": "RTG", "v": 89.6, "g": "C", "z": 2, "f": "CRAFT"}], "career": [{"l": "YDS", "v": 285.2286, "g": "S", "z": 5, "f": "VOLUME"}, {"l": "TD", "v": 2.1214, "g": "S", "z": 5, "f": "STRIKE"}, {"l": "CMP%", "v": 66.2, "g": "B", "z": 3, "f": "CRAFT"}, {"l": "RTG", "v": 100.8, "g": "B", "z": 3, "f": "CRAFT"}]}}, "Justin Jefferson": {"name": "Justin Jefferson", "pos": "WR", "power": 61.5, "ovr": "C", "lines": {"official": [{"l": "REC", "v": 5.42, "g": "B", "z": 3, "f": "ENGINE"}, {"l": "YDS", "v": 73.0, "g": "B", "z": 3, "f": "VOLUME"}, {"l": "TD", "v": 0.25, "g": "D", "z": 1, "f": "STRIKE"}, {"l": "AVG", "v": 13.34, "g": "B", "z": 3, "f": "CRAFT"}], "season": [{"l": "REC", "v": 4.9412, "g": "B", "z": 3, "f": "ENGINE"}, {"l": "YDS", "v": 61.6471, "g": "C", "z": 2, "f": "VOLUME"}, {"l": "TD", "v": 0.1176, "g": "D", "z": 1, "f": "STRIKE"}, {"l": "AVG", "v": 12.5, "g": "C", "z": 2, "f": "CRAFT"}], "career": [{"l": "REC", "v": 6.1465, "g": "A", "z": 4, "f": "ENGINE"}, {"l": "YDS", "v": 90.0191, "g": "S", "z": 5, "f": "VOLUME"}, {"l": "TD", "v": 0.4459, "g": "C", "z": 2, "f": "STRIKE"}, {"l": "AVG", "v": 14.6, "g": "B", "z": 3, "f": "CRAFT"}]}}, "Lamar Jackson": {"name": "Lamar Jackson", "pos": "QB", "power": 84.9, "ovr": "B", "lines": {"official": [{"l": "YDS", "v": 195.6, "g": "B", "z": 3, "f": "VOLUME"}, {"l": "TD", "v": 1.61, "g": "B", "z": 3, "f": "STRIKE"}, {"l": "CMP%", "v": 64.08, "g": "B", "z": 3, "f": "CRAFT"}, {"l": "RTG", "v": 103.16, "g": "A", "z": 4, "f": "CRAFT"}], "season": [{"l": "YDS", "v": 196.0769, "g": "B", "z": 3, "f": "VOLUME"}, {"l": "TD", "v": 1.6154, "g": "B", "z": 3, "f": "STRIKE"}, {"l": "CMP%", "v": 63.6, "g": "B", "z": 3, "f": "CRAFT"}, {"l": "RTG", "v": 103.8, "g": "A", "z": 4, "f": "CRAFT"}], "career": [{"l": "YDS", "v": 194.8966, "g": "B", "z": 3, "f": "VOLUME"}, {"l": "TD", "v": 1.6138, "g": "B", "z": 3, "f": "STRIKE"}, {"l": "CMP%", "v": 64.8, "g": "B", "z": 3, "f": "CRAFT"}, {"l": "RTG", "v": 102.2, "g": "B", "z": 3, "f": "CRAFT"}]}}};
+const TEAM_A = ["Brock Purdy", "Christian McCaffrey", "George Kittle"];
+const TEAM_B = ["Patrick Mahomes", "Justin Jefferson", "Lamar Jackson"];
+const TEAM_NAME = { A: "Purdy package", B: "Mahomes package" };
+const GPOINTS = { S: 4, A: 3, B: 2, C: 1, D: 0 };
+function notches(card) { return card.lines.official.reduce((s, x) => s + GPOINTS[x.g], 0); }
+function lastName(card) { return card.name.split(" ").slice(-1)[0]; }
+
+/* ---------------- random helpers ---------------- */
+function uniform(a, b) { return a + Math.random() * (b - a); }
+let _spare = null;
+function gauss(mu, sd) {
+  if (_spare !== null) { const v = _spare; _spare = null; return mu + sd * v; }
+  let u = 0, v = 0, s = 0;
+  do { u = Math.random() * 2 - 1; v = Math.random() * 2 - 1; s = u * u + v * v; } while (s >= 1 || s === 0);
+  const m = Math.sqrt(-2 * Math.log(s) / s);
+  _spare = v * m;
+  return mu + sd * u * m;
+}
+function pyr(x) { /* python round(): half to even */
+  const f = Math.floor(x), d = x - f;
+  if (d < 0.5) return f;
+  if (d > 0.5) return f + 1;
+  return (f % 2 === 0) ? f : f + 1;
+}
+function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+
+/* ---------------- the grade matrix (the stick) ---------------- */
+const FORM = [[-1, 1], [0, 4], [1, 1]];
+const BANDS = ["STUFF", "HELD", "EVEN", "EDGE", "CRUSH"];
+function marginDist(zc, za) {
+  const d = {};
+  for (const [f1, w1] of FORM) for (const [f2, w2] of FORM) {
+    const k = (zc + f1) - (za + f2);
+    d[k] = (d[k] || 0) + w1 * w2 / 36;
+  }
+  return d;
+}
+function bandProbs(zc, za) {
+  const d = marginDist(zc, za);
+  const s = (lo, hi) => 100 * Object.keys(d).reduce((acc, k) => {
+    k = +k; return (k >= lo && k <= hi) ? acc + d[k] : acc;
+  }, 0);
+  return { STUFF: s(-9, -2), HELD: s(-1, -1), EVEN: s(0, 0), EDGE: s(1, 1), CRUSH: s(2, 9) };
+}
+function cumEdges(zc, za) {
+  const b = bandProbs(zc, za), e = [];
+  let run = 0;
+  for (let i = 0; i < 4; i++) { run += b[BANDS[i]]; e.push(run); }
+  return e;
+}
+function marginFromRoll(zc, za, u) {
+  const e = cumEdges(zc, za);
+  for (let i = 0; i < 4; i++) if (u < e[i]) return -2 + i;
+  return 2;
+}
+function bandName(m) { return BANDS[m + 2]; }
+
+/* ---------------- sheets: pure lines and exposure ---------------- */
+function statOf(stats, label) { for (const s of stats) if (s.l === label) return s; return null; }
+function lineStat(card, label, line) { return statOf(card.lines[line], label); }
+class Sheet {
+  constructor(names) {
+    this.cards = names.map(n => CARDS[n]);
+    this.pure = {}; this.exposed = {};
+    for (const n of names) { this.pure[n] = 0; this.exposed[n] = false; }
+  }
+  pick(card, label) {
+    const off = lineStat(card, label, "official");
+    let best = { st: off, ln: "official", z: off.z - (this.exposed[card.name] ? 1 : 0) };
+    if (this.pure[card.name] < 2) {
+      for (const ln of ["season", "career"]) {
+        const st = lineStat(card, label, ln);
+        if (!st) continue;
+        const z = st.z - (this.exposed[card.name] ? 1 : 0);
+        if (z > best.z) best = { st: st, ln: ln, z: z };
+      }
+    }
+    return best;
+  }
+  spend(card, ln) {
+    this.exposed[card.name] = (ln !== "official");
+    if (ln !== "official") this.pure[card.name]++;
+  }
+}
+
+/* One positional contest: grades post the called number, one roll decides. */
+function matchup(offSheet, offCard, offLabel, defSheet, defCard, defLabel, offShade, defShade) {
+  const a = offSheet.pick(offCard, offLabel);
+  const d = defSheet.pick(defCard, defLabel);
+  offSheet.spend(offCard, a.ln);
+  defSheet.spend(defCard, d.ln);
+  const aZ = clamp(a.z + offShade, 1, 5), dZ = clamp(d.z + defShade, 1, 5);
+  const line = 100 - bandProbs(aZ, dZ).CRUSH;   /* the called number */
+  const u = Math.random() * 100;
+  const m = marginFromRoll(aZ, dZ, u);
+  return { m: m, aSt: a.st, dSt: d.st, aLn: a.ln, dLn: d.ln, aZ: aZ, dZ: dZ, line: line, u: u };
+}
+
+/* ---------------- positional proxies (families) ---------------- */
+function famBest(sheet, fam, skipPos) {
+  let best = -1, bc = null;
+  for (const c of sheet.cards) {
+    if (skipPos && c.pos === skipPos) continue;
+    for (const s of c.lines.official) if (s.f === fam && s.z > best) { best = s.z; bc = c; }
+  }
+  if (!bc && skipPos) return famBest(sheet, fam, null);
+  return bc;
+}
+function famStat(sheet, card, fam) {
+  let best = null;
+  for (const s of card.lines.official) if (s.f === fam && (!best || s.z > best.z)) best = s;
+  return best || card.lines.official[0];
+}
+function cardWith(sheet, label) {
+  const positions = Array.prototype.slice.call(arguments, 2);
+  for (const p of positions) for (const c of sheet.cards)
+    if (c.pos === p && lineStat(c, label, "official")) return c;
+  const cands = sheet.cards.filter(c => lineStat(c, label, "official"));
+  if (cands.length) {
+    let b = cands[0];
+    for (const c of cands)
+      if (lineStat(c, label, "official").z > lineStat(b, label, "official").z) b = c;
+    return b;
+  }
+  return sheet.cards[0];
+}
+
+const FB_PLAYS = ["SHORT PASS", "SCREEN", "DEEP SHOT", "INSIDE RUN", "OUTSIDE RUN", "QB KEEPER"];
+const FB_SHADES = ["BASE", "STACK", "DOUBLE STAR", "BLITZ", "PREVENT"];
+
+function fbMatchups(play, off, def) {
+  const qb = cardWith(off, "CMP%", "QB");
+  let rb, runLabel;
+  if (off.cards.some(c => lineStat(c, "RUSH", "official"))) { rb = cardWith(off, "RUSH", "RB"); runLabel = "RUSH"; }
+  else { rb = qb; runLabel = "YDS"; }
+  const wr = cardWith(off, "YDS", "WR"), te = cardWith(off, "AVG", "TE");
+  const cov = famBest(def, "CRAFT", "QB"), front = famBest(def, "VOLUME", "QB"),
+        lb = famBest(def, "ENGINE", "QB"), rush = famBest(def, "STRIKE", "QB");
+  const fs = (card, fam) => famStat(def, card, fam).l;
+  if (play === "INSIDE RUN") {
+    const secLabel = lineStat(rb, "REC", "official") ? "REC" : "RTG";
+    return [[rb, runLabel, front, fs(front, "VOLUME")], [rb, secLabel, lb, fs(lb, "ENGINE")]];
+  }
+  if (play === "OUTSIDE RUN") {
+    let sec;
+    if (off.cards.some(c => lineStat(c, "AVG", "official"))) sec = [te, "AVG", cov, fs(cov, "CRAFT")];
+    else { const sl = lineStat(rb, "REC", "official") ? "REC" : "RTG"; sec = [rb, sl, cov, fs(cov, "CRAFT")]; }
+    return [[rb, runLabel, rush, fs(rush, "STRIKE")], sec];
+  }
+  if (play === "SHORT PASS") {
+    let tgt = null;
+    for (const c of off.cards) {
+      const st = lineStat(c, "REC", "official");
+      if (st && (!tgt || st.z > lineStat(tgt, "REC", "official").z)) tgt = c;
+    }
+    return [[qb, "CMP%", lb, fs(lb, "ENGINE")], [tgt, "REC", cov, fs(cov, "CRAFT")]];
+  }
+  if (play === "DEEP SHOT")
+    return [[qb, "TD", rush, fs(rush, "STRIKE")], [wr, "YDS", cov, fs(cov, "CRAFT")]];
+  if (play === "QB KEEPER")
+    return [[qb, "YDS", front, fs(front, "VOLUME")], [qb, "RTG", lb, fs(lb, "ENGINE")]];
+  if (play === "SCREEN") {
+    const scr = cardWith(off, "REC", "RB");
+    const yl = lineStat(scr, "REC YDS", "official") ? "REC YDS" : "YDS";
+    return [[scr, "REC", lb, fs(lb, "ENGINE")], [scr, yl, cov, fs(cov, "CRAFT")]];
+  }
+  throw new Error(play);
+}
+
+function fbShadeMods(play, shade) {
+  let mods = [[0, 0], [0, 0]];
+  if (shade === "STACK") {
+    if (play.indexOf("RUN") >= 0 || play === "QB KEEPER") mods = [[0, 1], [0, 1]];
+    else mods = [[0, 0], [0, -1]];
+  } else if (shade === "DOUBLE STAR") {
+    if (["SHORT PASS", "DEEP SHOT", "SCREEN"].indexOf(play) >= 0) mods = [[0, 0], [0, 2]];
+    if (["SHORT PASS", "SCREEN"].indexOf(play) >= 0) mods[0] = [0, -1];
+  } else if (shade === "BLITZ") {
+    if (["DEEP SHOT", "SHORT PASS"].indexOf(play) >= 0) mods[0] = [0, 1];
+    if (play.indexOf("RUN") >= 0 || play === "QB KEEPER") mods = [[0, -1], [0, -1]];
+  } else if (shade === "PREVENT") {
+    if (play === "DEEP SHOT") mods = [[0, 0], [0, 1]];
+    if (["SHORT PASS", "SCREEN", "INSIDE RUN", "OUTSIDE RUN"].indexOf(play) >= 0) mods = [[0, -1], [0, -1]];
+  }
+  return mods;
+}
+
+/* ---------------- referee layer: 2025 NFL rates ---------------- */
+const FB_FLAG_P = 0.092, FB_OFF_SHARE = 0.60;
+function fbReferee(play) {
+  if (Math.random() >= FB_FLAG_P) return null;
+  if (Math.random() < FB_OFF_SHARE) {
+    const r = Math.random();
+    if (r < 0.345) return { kind: "pre", yds: -5, name: "False start" };
+    if (r < 0.345 + 0.353) return { kind: "off", yds: -10, name: "Holding, offense" };
+    return { kind: "off", yds: -5, name: "Penalty, offense" };
+  }
+  const r = Math.random();
+  if (["SHORT PASS", "DEEP SHOT", "SCREEN"].indexOf(play) >= 0 && r < 0.24)
+    return { kind: "def", sub: "DPI", name: "Pass interference" };
+  if (r < 0.40) return { kind: "def", sub: "HOLD", name: "Defensive holding" };
+  return { kind: "def", sub: "YARDS", name: "Penalty, defense" };
+}
+
+function fbGain(mu, sd, lo, hi) { return clamp(gauss(mu, sd), lo, hi); }
+function fbFgMake(dist) {
+  const t = [[23, .97], [33, .93], [38, .88], [43, .80], [48, .70], [53, .58], [58, .45]];
+  for (const [d, p] of t) if (dist <= d) return Math.random() < p;
+  return Math.random() < 0.30;
+}
+
+/* ---------------- one snap ---------------- */
+function fbPlay(off, def, play, shade, down, togo, ballOn) {
+  const mods = fbShadeMods(play, shade);
+  const mu = fbMatchups(play, off, def);
+  const r1 = matchup(off, mu[0][0], mu[0][1], def, mu[0][2], mu[0][3], mods[0][0], mods[0][1]);
+  const r2 = matchup(off, mu[1][0], mu[1][1], def, mu[1][2], mu[1][3], mods[1][0], mods[1][1]);
+  const m1 = r1.m, m2 = r2.m;
+  const wins = (m1 > 0 ? 1 : 0) + (m2 > 0 ? 1 : 0);
+  const crush = (m1 >= 2 || m2 >= 2), stuff = (m1 <= -2 || m2 <= -2), net = m1 + m2;
+  const qb = cardWith(off, "CMP%", "QB");
+  const cmpPct = lineStat(qb, "CMP%", "official").v / 100;
+  const goalLine = (100 - ballOn) <= 3;
+  const base = { r1: r1, r2: r2, mu: mu, net: net };
+  if (["INSIDE RUN", "OUTSIDE RUN", "QB KEEPER"].indexOf(play) >= 0) {
+    const table = { 4: 10.0, 3: 10.0, 2: 7.0, 1: 5.2, 0: 4.2, "-1": 3.3, "-2": 2.2, "-3": 1.0, "-4": 0.4 };
+    const g = fbGain(table[net], 2.6, -4, 34) + (crush ? 6 : 0);
+    if (stuff && ballOn <= 1 && Math.random() < 0.5)
+      return Object.assign(base, { yds: 0, tov: false, safety: true, note: "Stuffed in the end zone" });
+    if (wins === 0 && Math.random() < 0.03)
+      return Object.assign(base, { yds: Math.trunc(g), tov: true, safety: false, note: "Fumble, defense recovers" });
+    return Object.assign(base, { yds: pyr(g), tov: false, safety: false, note: "" });
+  }
+  if (play === "SHORT PASS" || play === "SCREEN") {
+    const tgt = mu[1][0];
+    let p = cmpPct + (play === "SCREEN" ? 0.06 : 0) + 0.05 * net + (crush ? 0.04 : 0) - (stuff ? 0.08 : 0);
+    if (goalLine && play === "SHORT PASS") p -= 0.12;
+    if (Math.random() < p) {
+      let avg;
+      const avgSt = lineStat(tgt, "AVG", "official");
+      if (avgSt) avg = avgSt.v;
+      else {
+        const yl = lineStat(tgt, "REC YDS", "official") ? "REC YDS" : "YDS";
+        avg = lineStat(tgt, yl, "official").v / Math.max(1, lineStat(tgt, "REC", "official").v);
+      }
+      let yds;
+      if (play === "SCREEN") {
+        const factor = { 4: 1.15, 3: 1.15, 2: 1.00, 1: 0.90, 0: 0.80, "-1": 0.60, "-2": 0.35, "-3": 0.10, "-4": 0.10 }[net];
+        yds = avg * factor * uniform(0.7, 1.3);
+        if (stuff) yds = -2;
+      } else if (goalLine) yds = fbGain(2.2, 1.4, 0, 6);
+      else yds = avg * clamp(0.82 + 0.11 * net, 0.3, 1.5) * uniform(0.7, 1.3);
+      return Object.assign(base, { yds: pyr(yds), tov: false, safety: false, note: "" });
+    }
+    if (stuff && Math.random() < 0.10)
+      return Object.assign(base, { yds: 0, tov: true, safety: false, note: "Intercepted" });
+    return Object.assign(base, { yds: 0, tov: false, safety: false, note: "Incomplete" });
+  }
+  /* DEEP SHOT */
+  if (m1 <= -2 && Math.random() < 0.35) {
+    if (ballOn <= 2)
+      return Object.assign(base, { yds: 0, tov: false, safety: true, note: "Sacked in the end zone" });
+    return Object.assign(base, { yds: -7, tov: false, safety: false, note: "Sack, loss of 7" });
+  }
+  let p = cmpPct - 0.32 + 0.045 * net + (crush ? 0.05 : 0);
+  if (shade === "PREVENT") p -= 0.08;
+  if (shade === "BLITZ" && m1 > 0) p += 0.04;
+  if (goalLine) p = cmpPct - 0.30 + 0.05 * (wins - 1);
+  if (Math.random() < p) {
+    if (goalLine) return Object.assign(base, { yds: 100 - ballOn, tov: false, safety: false, note: "" });
+    const yds = fbGain(31, 9, 18, 80) * (0.8 + 0.1 * r2.aSt.z);
+    return Object.assign(base, { yds: pyr(yds), tov: false, safety: false, note: "" });
+  }
+  if (Math.random() < (stuff ? 0.12 : 0.05))
+    return Object.assign(base, { yds: 0, tov: true, safety: false, note: "Intercepted" });
+  return Object.assign(base, { yds: 0, tov: false, safety: false, note: "Incomplete" });
+}
+
+/* ---------------- the reading defense and the CPU caller ---------------- */
+function readShade(history, down, togo, ballOn) {
+  if (history.length >= 4) {
+    const counts = {};
+    for (const h of history) counts[h] = (counts[h] || 0) + 1;
+    let top = null, tc = 0;
+    for (const k in counts) if (counts[k] > tc) { tc = counts[k]; top = k; }
+    if (tc / history.length >= 0.6)
+      return { "SHORT PASS": "DOUBLE STAR", "SCREEN": "DOUBLE STAR", "DEEP SHOT": "PREVENT",
+               "INSIDE RUN": "STACK", "OUTSIDE RUN": "STACK", "QB KEEPER": "STACK" }[top];
+  }
+  if (down >= 3 && togo >= 8) return "DOUBLE STAR";
+  if (ballOn >= 80) return "PREVENT";
+  if (down >= 3 && togo <= 3) return "STACK";
+  if (Math.random() < 0.25) return "BLITZ";
+  return "BASE";
+}
+function cpuCandidates(down, togo) {
+  if (togo <= 2) return ["INSIDE RUN", "QB KEEPER"];
+  if (down >= 3 && togo >= 9) return ["DEEP SHOT", "SHORT PASS"];
+  if (down === 1) return ["INSIDE RUN", "SHORT PASS", "SCREEN", "OUTSIDE RUN"];
+  if (down === 4) return ["INSIDE RUN"];
+  return ["SHORT PASS", "OUTSIDE RUN", "SCREEN", "DEEP SHOT"];
+}
+function cpuCall(down, togo) {
+  const c = cpuCandidates(down, togo);
+  return c.length === 1 ? c[0] : c[Math.floor(Math.random() * c.length)];
+}
+</script>
+<script>
+"use strict";
+/* ---------------- game flow ---------------- */
+const $ = id => document.getElementById(id);
+let G = null;
+
+function offKey() { return (G.drive % 2 === 1) ? "A" : "B"; }
+function offSheet() { return offKey() === "A" ? G.sheetA : G.sheetB; }
+function defSheet() { return offKey() === "A" ? G.sheetB : G.sheetA; }
+function addScore(key, pts) { if (key === "A") G.scoreA += pts; else G.scoreB += pts; }
+function ordinal(n) { return ["1st", "2nd", "3rd", "4th"][n - 1] || (n + "th"); }
+function spotText(ballOn) {
+  if (ballOn === 50) return "midfield";
+  if (ballOn < 50) return "own " + ballOn;
+  return "opp " + (100 - ballOn);
+}
+
+function cardHTML(card, onBall) {
+  const chips = card.lines.official.map(s =>
+    `<span class="chip">${s.l}<b class="g${s.g}">${s.g}</b></span>`).join("");
+  return `<div class="card${onBall ? " onball" : ""}"><div class="nm">${card.name}</div>` +
+    `<div class="sub">${card.pos} · OVR <b class="g${card.ovr}">${card.ovr}</b> · ${notches(card)} Notches</div>` +
+    `<div class="chips">${chips}</div></div>`;
+}
+function renderState() {
+  $("scoreA").textContent = G.scoreA;
+  $("scoreB").textContent = G.scoreB;
+  $("cellA").className = "scorecell" + (offKey() === "A" ? " ball" : "");
+  $("cellB").className = "scorecell" + (offKey() === "B" ? " ball" : "");
+  const half = G.drive <= 4 ? "1st half" : "2nd half";
+  $("drivestate").innerHTML =
+    `<span class="big">${ordinal(G.down)} &amp; ${G.togo}</span> at the ${spotText(G.ballOn)} · ` +
+    `${TEAM_NAME[offKey()]} ball · Drive ${G.drive} of 8 (${half})`;
+  $("ballmark").style.left = G.ballOn + "%";
+  $("balldot").style.left = G.ballOn + "%";
+  $("gainmark").style.left = Math.min(100, G.ballOn + G.togo) + "%";
+  $("cardsA").innerHTML = G.sheetA.cards.map(c => cardHTML(c, offKey() === "A")).join("");
+  $("cardsB").innerHTML = G.sheetB.cards.map(c => cardHTML(c, offKey() === "B")).join("");
+}
+function logHTML(html) {
+  const el = document.createElement("div");
+  el.className = "ent";
+  el.innerHTML = html;
+  const log = $("log");
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+}
+function setResult(html) { $("result").innerHTML = html; }
+function muLine(oc, ol, dc, dl, r) {
+  const pure = r.aLn !== "official" ? ` (${r.aLn} line)` : "";
+  const dpure = r.dLn !== "official" ? ` (${r.dLn} line)` : "";
+  return `${lastName(oc)} ${ol} <b class="g${r.aSt.g}">${r.aSt.g}</b>${pure} vs ` +
+         `${lastName(dc)} ${dl} <b class="g${r.dSt.g}">${r.dSt.g}</b>${dpure}: ` +
+         `line ${Math.round(r.line)}, rolled ${Math.floor(r.u)}: ${bandName(r.m)} (${r.m > 0 ? "+" + r.m : r.m})`;
+}
+function clearActions() { $("actions").innerHTML = ""; }
+function addButton(label, sub, cls, fn) {
+  const b = document.createElement("button");
+  b.className = "play" + (cls ? " " + cls : "");
+  b.innerHTML = label + (sub ? `<small>${sub}</small>` : "");
+  b.addEventListener("click", fn);
+  $("actions").appendChild(b);
+  return b;
+}
+
+function takeTurn() {
+  renderState();
+  if (G.over) return;
+  if (offKey() === "A") {
+    if (G.down === 4 && !G.goForIt) { phaseFourth(); return; }
+    phaseCall();
+  } else {
+    if (cpuFourthBook()) return;
+    phaseShade();
+  }
+}
+function phaseCall() {
+  $("prompt").textContent = "Call the play.";
+  clearActions();
+  const subs = {
+    "SHORT PASS": "Quick throw, move the chains",
+    "SCREEN": "McCaffrey in space, rides the blocks",
+    "DEEP SHOT": "The big one, if the rush holds",
+    "INSIDE RUN": "Between the tackles",
+    "OUTSIDE RUN": "Beat the edge",
+    "QB KEEPER": "Purdy's legs"
+  };
+  for (const p of FB_PLAYS)
+    addButton(p, subs[p], "", () => {
+      const shade = readShade(G.history, G.down, G.togo, G.ballOn);
+      resolveSnap(p, shade);
+    });
+}
+function phaseFourth() {
+  $("prompt").textContent = "Fourth down. Your call, coach.";
+  clearActions();
+  addButton("GO FOR IT", `${G.togo} yards to gain`, "", () => { G.goForIt = true; phaseCall(); });
+  addButton("FIELD GOAL", `${100 - G.ballOn + 17} yard try`, "", () => {
+    const dist = 100 - G.ballOn + 17;
+    const made = fbFgMake(dist);
+    if (made) addScore("A", 3);
+    logHTML(`<span class="hd">Drive ${G.drive}:</span> Field goal from ${dist}: ${made ? "GOOD, 3 points" : "no good"}.`);
+    setResult(`<span class="out">Field goal ${made ? "is good" : "misses"}.</span> ${dist} yards out.`);
+    endDrive({});
+  });
+  addButton("PUNT", "Pin them deep", "", () => {
+    logHTML(`<span class="hd">Drive ${G.drive}:</span> Punt. They start at their 15.`);
+    setResult(`<span class="out">Punt.</span> The Mahomes package takes over deep.`);
+    endDrive({ punt: true });
+  });
+}
+function phaseShade() {
+  $("prompt").textContent = "Mahomes package has the ball. Call the coverage.";
+  clearActions();
+  const subs = {
+    "BASE": "Balanced, no lean",
+    "STACK": "Load the box against the run",
+    "DOUBLE STAR": "Double their best weapon",
+    "BLITZ": "Send pressure, risk the deep ball",
+    "PREVENT": "Guard the deep shot, give the short stuff"
+  };
+  for (const s of FB_SHADES)
+    addButton(s, subs[s], "", () => {
+      const play = cpuCall(G.down, G.togo);
+      resolveSnap(play, s);
+    });
+}
+function cpuFourthBook() {
+  if (G.down !== 4) return false;
+  const dist = 100 - G.ballOn + 17;
+  if (100 - G.ballOn <= 38) {
+    const made = fbFgMake(dist);
+    if (made) addScore("B", 3);
+    logHTML(`<span class="hd">Drive ${G.drive}:</span> Field goal from ${dist}: ${made ? "GOOD, 3 points" : "no good"}.`);
+    setResult(`<span class="out">Field goal ${made ? "is good" : "misses"}.</span> The Mahomes package takes the ${dist} yard try on fourth down.`);
+    endDrive({});
+    return true;
+  }
+  if (G.togo > 2 || G.ballOn < 55) {
+    logHTML(`<span class="hd">Drive ${G.drive}:</span> Punt. You start at your 15.`);
+    setResult(`<span class="out">Punt.</span> The Mahomes package gives it back. Your ball, deep.`);
+    endDrive({ punt: true });
+    return true;
+  }
+  return false;
+}
+
+function resolveSnap(play, shade) {
+  G.iter++;
+  if (G.iter > 22) {
+    setResult(`<span class="out">The drive stalls out.</span> Too many snaps, no score.`);
+    logHTML(`<span class="hd">Drive ${G.drive}:</span> Drive stalls out.`);
+    endDrive({});
+    return;
+  }
+  const off = offSheet(), def = defSheet();
+  const ref = fbReferee(play);
+  const head = `<span class="hd">Drive ${G.drive} · ${ordinal(G.down)}&amp;${G.togo} at the ${spotText(G.ballOn)}:</span> ${play} vs ${shade}`;
+  if (ref && ref.kind === "pre") {
+    G.ballOn = Math.max(1, G.ballOn + ref.yds);
+    G.togo -= ref.yds;
+    logHTML(`<span class="hd">Drive ${G.drive}:</span> FLAG: ${ref.name}, ${ref.yds} yards. ${ordinal(G.down)}&amp;${G.togo} at the ${spotText(G.ballOn)}.`);
+    setResult(`<span class="out">Flag before the snap.</span> ${ref.name}: ${ref.yds} yards. The down repeats, call it again.`);
+    takeTurn();
+    return;
+  }
+  G.history.push(play);
+  const res = fbPlay(off, def, play, shade, G.down, G.togo, G.ballOn);
+  const mu1 = muLine(res.mu[0][0], res.mu[0][1], res.mu[0][2], res.mu[0][3], res.r1);
+  const mu2 = muLine(res.mu[1][0], res.mu[1][1], res.mu[1][2], res.mu[1][3], res.r2);
+  const muHTML = `<span class="mu">${mu1}<br>${mu2}</span>`;
+  if (res.safety) {
+    addScore(offKey() === "A" ? "B" : "A", 2);
+    logHTML(`${head}<br><span class="mu">${mu1}<br>${mu2}</span><br>${res.note}: SAFETY, 2 points to the defense.`);
+    setResult(`${muHTML}<br><span class="out">${res.note}: SAFETY.</span> Two points to the defense.`);
+    endDrive({});
+    return;
+  }
+  if (ref && ref.kind === "off") {
+    G.ballOn = Math.max(1, G.ballOn + ref.yds);
+    logHTML(`${head}<br><span class="mu">${mu1}<br>${mu2}</span><br>FLAG on the offense (${ref.name}, ${ref.yds}): play wiped, down replayed.`);
+    setResult(`${muHTML}<br><span class="out">Flag on the offense.</span> ${ref.name}, ${ref.yds} yards. The play is wiped and the down is replayed.`);
+    takeTurn();
+    return;
+  }
+  let yds = res.yds, flagNote = "";
+  if (ref && ref.kind === "def" && (ref.sub === "DPI" || ref.sub === "HOLD")) {
+    if (ref.sub === "DPI") yds = Math.max(yds, 15); else yds += 5;
+    G.ballOn += yds;
+    if (G.ballOn >= 100) {
+      logHTML(`${head}<br><span class="mu">${mu1}<br>${mu2}</span><br>FLAG on the defense (${ref.name}) and it carries in: TOUCHDOWN.`);
+      touchdown(muHTML, `${ref.name} on the play.`);
+      return;
+    }
+    G.down = 1; G.togo = Math.min(10, 100 - G.ballOn); G.goForIt = false;
+    logHTML(`${head}<br><span class="mu">${mu1}<br>${mu2}</span><br>FLAG on the defense (${ref.name}): automatic first down at the ${spotText(G.ballOn)}.`);
+    setResult(`${muHTML}<br><span class="out">Flag on the defense.</span> ${ref.name}: automatic first down.`);
+    takeTurn();
+    return;
+  }
+  if (ref && ref.kind === "def") { yds += 5; flagNote = " A defensive flag adds 5."; }
+  if (res.tov) {
+    logHTML(`${head}<br><span class="mu">${mu1}<br>${mu2}</span><br>${res.note}: turnover.`);
+    setResult(`${muHTML}<br><span class="out">${res.note}.</span> Turnover, drive over.`);
+    endDrive({});
+    return;
+  }
+  const preTogo = G.togo;
+  G.ballOn += yds;
+  if (G.ballOn >= 100) {
+    logHTML(`${head}<br><span class="mu">${mu1}<br>${mu2}</span><br>${yds} yards: TOUCHDOWN.`);
+    touchdown(muHTML, "");
+    return;
+  }
+  let tail = "";
+  if (yds >= preTogo) {
+    G.down = 1; G.togo = Math.min(10, 100 - G.ballOn); G.goForIt = false;
+    tail = " First down.";
+  } else {
+    G.down += 1; G.togo -= yds;
+    if (G.down > 4) {
+      logHTML(`${head}<br><span class="mu">${mu1}<br>${mu2}</span><br>${yds} yards: stopped short, turnover on downs.`);
+      setResult(`${muHTML}<br><span class="out">${yds} yards, stopped short.</span> Turnover on downs.`);
+      endDrive({});
+      return;
+    }
+  }
+  if (G.ballOn < 1) G.ballOn = 1;
+  const gainTxt = yds > 0 ? `Plus ${yds} yards.` : (yds < 0 ? `Loss of ${-yds}.` : "No gain.");
+  logHTML(`${head}<br><span class="mu">${mu1}<br>${mu2}</span><br>${res.note ? res.note + ". " : ""}${gainTxt}${tail}${flagNote}`);
+  setResult(`${muHTML}<br><span class="out">${res.note ? res.note + ". " : ""}${gainTxt}</span>${tail}${flagNote} Ball at the ${spotText(G.ballOn)}.`);
+  takeTurn();
+}
+
+function touchdown(muHTML, extraNote) {
+  const key = offKey();
+  addScore(key, 6);
+  if (key === "A") {
+    renderState();
+    setResult(`${muHTML}<br><span class="out">TOUCHDOWN, Purdy package.</span> ${extraNote} Kick the PAT or go for 2.`);
+    phasePAT();
+  } else {
+    const kickGood = Math.random() < 0.94;
+    if (kickGood) addScore("B", 1);
+    logHTML(`<span class="hd">Drive ${G.drive}:</span> Touchdown, Mahomes package. PAT kick ${kickGood ? "good" : "no good"}.`);
+    setResult(`${muHTML}<br><span class="out">TOUCHDOWN, Mahomes package.</span> ${extraNote} PAT kick ${kickGood ? "is good" : "misses"}.`);
+    endDrive({});
+  }
+}
+function phasePAT() {
+  $("prompt").textContent = "After the touchdown: your call.";
+  clearActions();
+  addButton("KICK THE PAT", "Good 94% of the time", "kick", () => {
+    const good = Math.random() < 0.94;
+    if (good) addScore("A", 1);
+    logHTML(`<span class="hd">Drive ${G.drive}:</span> PAT kick ${good ? "GOOD" : "no good"}.`);
+    setResult(`<span class="out">PAT kick ${good ? "is good" : "misses"}.</span>`);
+    endDrive({});
+  });
+  addButton("GO FOR 2", "One play from the 2; the defense stacks and knows it", "kick", () => {
+    const r = twoPointTry();
+    if (r.good) addScore("A", 2);
+    logHTML(`<span class="hd">Drive ${G.drive}:</span> 2-point try (${r.play}): ${r.good ? "GOOD" : "stopped"}.`);
+    setResult(`${r.muHTML}<br><span class="out">2-point try ${r.good ? "is GOOD" : "is stopped"}.</span>`);
+    endDrive({});
+  });
+}
+function twoPointTry() {
+  const off = offSheet(), def = defSheet();
+  const play = Math.random() < 0.5 ? "INSIDE RUN" : "SHORT PASS";
+  const mods = fbShadeMods(play, "STACK");
+  const mu = fbMatchups(play, off, def);
+  const r1 = matchup(off, mu[0][0], mu[0][1], def, mu[0][2], mu[0][3], mods[0][0], mods[0][1] + 1);
+  const r2 = matchup(off, mu[1][0], mu[1][1], def, mu[1][2], mu[1][3], mods[1][0], mods[1][1]);
+  const table = { 4: .95, 3: .95, 2: .92, 1: .88, 0: .62, "-1": .38, "-2": .16, "-3": .08, "-4": .08 };
+  const good = Math.random() < table[r1.m + r2.m];
+  const muHTML = `<span class="mu">${muLine(mu[0][0], mu[0][1], mu[0][2], mu[0][3], r1)}<br>${muLine(mu[1][0], mu[1][1], mu[1][2], mu[1][3], r2)}</span>`;
+  return { good: good, play: play, muHTML: muHTML };
+}
+
+function endDrive(opts) {
+  if (G.drive >= 8) { gameOver(); return; }
+  G.drive++;
+  G.ballOn = opts.punt ? 15 : 25;
+  G.down = 1; G.togo = Math.min(10, 100 - G.ballOn);
+  G.history = []; G.iter = 0; G.goForIt = false;
+  logHTML(`<span class="hd">Drive ${G.drive}:</span> ${TEAM_NAME[offKey()]} ball at the ${spotText(G.ballOn)}. Score: Purdy ${G.scoreA}, Mahomes ${G.scoreB}.`);
+  takeTurn();
+}
+function gameOver() {
+  G.over = true;
+  renderState();
+  $("prompt").textContent = "Final.";
+  clearActions();
+  const win = G.scoreA > G.scoreB ? "Your Purdy package wins it."
+    : G.scoreB > G.scoreA ? "The Mahomes package takes it." : "A tie game.";
+  const fin = $("final");
+  fin.style.display = "block";
+  fin.innerHTML = `<b>FINAL: Purdy package ${G.scoreA}, Mahomes package ${G.scoreB}.</b> ${win}`;
+  logHTML(`<span class="hd">FINAL:</span> Purdy package ${G.scoreA}, Mahomes package ${G.scoreB}. ${win}`);
+  addButton("PLAY AGAIN", "", "wide", () => { fin.style.display = "none"; newGame(); });
+}
+function newGame() {
+  G = {
+    sheetA: new Sheet(TEAM_A), sheetB: new Sheet(TEAM_B),
+    scoreA: 0, scoreB: 0, drive: 1, ballOn: 25, down: 1, togo: 10,
+    history: [], iter: 0, goForIt: false, over: false
+  };
+  $("log").innerHTML = "";
+  logHTML(`<span class="hd">Kickoff:</span> your ball, drive 1 of 8. Four drives each, alternating.`);
+  setResult("First drive: your ball at your own 25. Call a play.");
+  takeTurn();
+}
+newGame();
+</script>
+</body>
+</html>
