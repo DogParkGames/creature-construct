@@ -16,15 +16,38 @@
   h1 { font-size: 19px; margin: 4px 0 2px; color: #ece5cf; letter-spacing: .4px; }
   h1 .gold { color: #e8c268; }
   #howto { font-size: 13px; color: #aeb4bc; margin: 0 0 10px; line-height: 1.35; }
-  /* the state strip: pinned, one glance, always the same place */
+  /* the scoreboard: pinned, one glance, always the same
+     place. The two house franchise POP marks flank the score;
+     the live state rides the same strip (spec 11.5), so no
+     second strip repeats the numbers below it. */
   #strip {
     position: sticky; top: 0; z-index: 20;
     background: #2b3038; border: 1px solid #e8c268; border-radius: 8px;
-    padding: 8px 10px; margin-bottom: 8px; line-height: 1.4;
+    padding: 7px 8px; margin-bottom: 8px; line-height: 1.3;
+    display: flex; align-items: stretch; gap: 6px;
   }
-  #strip .l1 { color: #ece5cf; font-weight: 700; font-size: 16px; overflow-wrap: break-word; }
-  #strip .l2 { color: #aeb4bc; font-size: 12.5px; overflow-wrap: break-word; }
-  #strip .l2 b { color: #d7d9dc; }
+  .sb-team {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-start; gap: 3px; width: 74px; flex: none;
+    padding-bottom: 3px; border-bottom: 3px solid transparent;
+  }
+  .sb-team.hasball { border-bottom-color: #e8c268; }
+  .sb-mark {
+    width: 52px; height: 52px; border-radius: 8px; display: block;
+    border: 1px solid rgba(232,194,98,.45);
+  }
+  .sb-name {
+    font-size: 9.5px; font-weight: 700; letter-spacing: .6px;
+    color: #ece5cf; text-align: center; line-height: 1.25;
+  }
+  .sb-mid {
+    flex: 1; min-width: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 2px;
+    text-align: center;
+  }
+  .sb-score { color: #ece5cf; font-weight: 800; font-size: 31px; line-height: 1.05; letter-spacing: 1px; }
+  .sb-state { color: #ece5cf; font-weight: 700; font-size: 13.5px; overflow-wrap: break-word; }
+  .sb-state2 { color: #aeb4bc; font-size: 11.5px; overflow-wrap: break-word; }
   /* the field: the designed picture, the live state riding on it,
      and the broadcast card (the last snap) overlaid on the play
      surface (full-roster-spec 11.1) */
@@ -138,7 +161,21 @@
   <h1>CREATURE CONSTRUCT <span class="gold">COACH DEMO 4</span></h1>
   <p id="howto">Full rosters, personnel packages, play designs, one table, and the game on the field. Pick who is on the field for the down, then call the play, or one of its designs, that package opens. San Francisco (you) against Kansas City, eleven against eleven.</p>
 
-  <div id="strip"><div class="l1" id="stripL1"></div><div class="l2" id="stripL2"></div></div>
+  <div id="strip">
+    <div class="sb-team" id="sbTeamSF">
+      <img class="sb-mark" src="data:image/jpeg;base64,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" alt="San Francisco Prospectors mark">
+      <div class="sb-name">SAN FRANCISCO PROSPECTORS</div>
+    </div>
+    <div class="sb-mid">
+      <div class="sb-score" id="sbScore">0 — 0</div>
+      <div class="sb-state" id="sbState1"></div>
+      <div class="sb-state2" id="sbState2"></div>
+    </div>
+    <div class="sb-team" id="sbTeamKC">
+      <img class="sb-mark" src="data:image/jpeg;base64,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" alt="Kansas City Chieftains mark">
+      <div class="sb-name">KANSAS CITY CHIEFTAINS</div>
+    </div>
+  </div>
 
   <div id="field">
     <img src="coach-field.jpg" alt="The field: San Francisco's scarlet end zone to the left, Kansas City's cherry end zone to the right">
@@ -1456,6 +1493,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.043,
+     "int": 0.0,
+     "ff": 0.463
     }
    },
    "Jordan Elliott": {
@@ -1563,6 +1605,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.057,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Kalia Davis": {
@@ -1666,6 +1713,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.153,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Mykel Williams": {
@@ -1771,6 +1823,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.0,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Fred Warner": {
@@ -1876,6 +1933,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.485,
+     "int": 0.034,
+     "ff": 0.256
     }
    },
    "Dee Winters": {
@@ -1979,6 +2041,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.261,
+     "int": 0.043,
+     "ff": 0.0
     }
    },
    "Tatum Bethune": {
@@ -2085,6 +2152,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.235,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Renardo Green": {
@@ -2190,6 +2262,11 @@ const DATA = {
        "f": "ENGINE"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.725,
+     "int": 0.013,
+     "ff": 0.013
     }
    },
    "Deommodore Lenoir": {
@@ -2296,6 +2373,11 @@ const DATA = {
        "f": "ENGINE"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.333,
+     "int": 0.111,
+     "ff": 0.005
     }
    },
    "Malik Mustapha": {
@@ -2399,6 +2481,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.264,
+     "int": 0.079,
+     "ff": 0.0
     }
    },
    "Ji'Ayir Brown": {
@@ -2504,6 +2591,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.342,
+     "int": 0.112,
+     "ff": 0.043
     }
    },
    "Brian Robinson Jr.": {
@@ -3124,6 +3216,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.01,
+     "int": 0.0,
+     "ff": 0.063
     }
    },
    "Bryce Huff": {
@@ -3227,6 +3324,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.061,
+     "int": 0.0,
+     "ff": 0.101
     }
    },
    "Alfred Collins": {
@@ -3330,6 +3432,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.125,
+     "int": 0.0,
+     "ff": 0.125
     }
    },
    "CJ West": {
@@ -3433,6 +3540,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.0,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Keion White": {
@@ -3536,6 +3648,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.119,
+     "int": 0.0,
+     "ff": 0.018
     }
    },
    "Luke Gifford": {
@@ -3639,6 +3756,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.048,
+     "int": 0.003,
+     "ff": 0.003
     }
    },
    "Curtis Robinson": {
@@ -3744,6 +3866,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.057,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Upton Stout": {
@@ -3849,6 +3976,11 @@ const DATA = {
        "f": "ENGINE"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.312,
+     "int": 0.0,
+     "ff": 0.062
     }
    },
    "Darrell Luter": {
@@ -3860,6 +3992,7 @@ const DATA = {
     "notches": 8,
     "flags": [
      "PFR lists him as Darrell Luter (no Jr. suffix), so the name is given without it.",
+     "Career ff pace note: his single career forced fumble (2024) came on special teams, on a Seahawks kickoff return, not on a defensive snap.",
      "TACKLING: verified 0.0 on an inverted feed; floored at 0.1 (print precision) for grading"
     ],
     "snap_share": 24.98,
@@ -3955,6 +4088,11 @@ const DATA = {
        "f": "ENGINE"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.049,
+     "int": 0.0,
+     "ff": 0.013
     }
    },
    "Jason Pinnock": {
@@ -4058,6 +4196,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.059,
+     "int": 0.011,
+     "ff": 0.027
     }
    },
    "Marques Sigle": {
@@ -4163,6 +4306,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.133,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Eddy Pineiro": {
@@ -5532,6 +5680,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.181,
+     "int": 0.0,
+     "ff": 0.007
     }
    },
    "Chris Jones": {
@@ -5637,6 +5790,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.171,
+     "int": 0.0,
+     "ff": 0.034
     }
    },
    "Derrick Nnadi": {
@@ -5740,6 +5898,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.007,
+     "int": 0.0,
+     "ff": 0.002
     }
    },
    "Mike Danna": {
@@ -5845,6 +6008,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.068,
+     "int": 0.0,
+     "ff": 0.028
     }
    },
    "Nick Bolton": {
@@ -5948,6 +6116,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.325,
+     "int": 0.062,
+     "ff": 0.052
     }
    },
    "Drue Tranquill": {
@@ -6053,6 +6226,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.076,
+     "int": 0.003,
+     "ff": 0.053
     }
    },
    "Leo Chenal": {
@@ -6156,6 +6334,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.123,
+     "int": 0.05,
+     "ff": 0.02
     }
    },
    "Trent McDuffie": {
@@ -6259,6 +6442,11 @@ const DATA = {
        "f": "ENGINE"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.566,
+     "int": 0.069,
+     "ff": 0.103
     }
    },
    "Jaylen Watson": {
@@ -6362,6 +6550,11 @@ const DATA = {
        "f": "ENGINE"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.42,
+     "int": 0.104,
+     "ff": 0.0
     }
    },
    "Bryan Cook": {
@@ -6465,6 +6658,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.31,
+     "int": 0.021,
+     "ff": 0.0
     }
    },
    "Chamarri Conner": {
@@ -6568,6 +6766,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.127,
+     "int": 0.067,
+     "ff": 0.095
     }
    },
    "Kareem Hunt": {
@@ -7194,6 +7397,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.032,
+     "int": 0.0,
+     "ff": 0.026
     }
    },
    "Ashton Gillotte": {
@@ -7299,6 +7507,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.059,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Jerry Tillery": {
@@ -7402,6 +7615,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.015,
+     "int": 0.0,
+     "ff": 0.015
     }
    },
    "Mike Pennel": {
@@ -7507,6 +7725,11 @@ const DATA = {
        "f": "CRAFT"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.009,
+     "int": 0.0,
+     "ff": 0.009
     }
    },
    "Jaden Hicks": {
@@ -7518,6 +7741,7 @@ const DATA = {
     "notches": 0,
     "flags": [
      "Career feeds: null, not estimated. His career runs 2024-2025 (34 GP over 2 seasons, verified from the player page Snap Counts table), but PFR returned a 429 rate limit before his 2024 standard Defense and Advanced Defense rows could be verified, so no career totals or aggregated rates are reported. The 2025 season line above is fully verified (Advanced Defense: 28 targets, 22 completions allowed, 7 missed tackles against 42 combined tackles).",
+     "Career ff is verified separately (0 forced fumbles across 2024-2025, Pro Football Reference Defense and Fumbles tables) and is reported; the other career feeds remain null as stated above.",
      "COVERAGE: career feed unverified; official grade rides on the verified line",
      "BALL SKILLS: career feed unverified; official grade rides on the verified line",
      "RUN SUPPORT: career feed unverified; official grade rides on the verified line",
@@ -7616,6 +7840,11 @@ const DATA = {
        "f": "FRAME"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.235,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Nohl Williams": {
@@ -7721,6 +7950,11 @@ const DATA = {
        "f": "ENGINE"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.412,
+     "int": 0.0,
+     "ff": 0.0
     }
    },
    "Kristian Fulton": {
@@ -7732,6 +7966,7 @@ const DATA = {
     "notches": 6,
     "flags": [
      "Career feeds: null, not estimated. His career runs 2020-2025 (65 GP over 6 seasons, verified from the player page Snap Counts table: TEN 2020-2023, LAC 2024, KAN 2025), but PFR returned a 429 rate limit before the Tennessee and Los Angeles standard Defense and Advanced Defense rows could be verified, so no career totals or aggregated rates are reported. The 2025 season line above is fully verified (Advanced Defense: 18 targets, 10 completions allowed, 144 yards allowed, 2 missed tackles against 16 combined tackles).",
+     "Career ff is verified separately (1 forced fumble, in 2022 with Tennessee, across 6 seasons through 2025, Pro Football Reference Defense and Fumbles tables) and is reported as a per-season pace; the other career feeds remain null as stated above.",
      "COVERAGE: career feed unverified; official grade rides on the verified line",
      "BALL SKILLS: career feed unverified; official grade rides on the verified line",
      "TACKLING: career feed unverified; official grade rides on the verified line",
@@ -7830,6 +8065,11 @@ const DATA = {
        "f": "ENGINE"
       }
      ]
+    },
+    "stops": {
+     "pd": 0.75,
+     "int": 0.0,
+     "ff": 0.007
     }
    },
    "Harrison Butker": {
@@ -8007,7 +8247,8 @@ function mkStandin(role) {
     order.push(l);
   }
   return { name: role + " (stand-in)", pos: "DB", side: "DEF",
-           ovr: "C", notches: 4, ab, order, flags: ["stand-in"] };
+           ovr: "C", notches: 4, ab, order, flags: ["stand-in"],
+           stops: { pd: 0, int: 0, ff: 0 } };
 }
 function buildTeam(key) {
   const src = DATA[key];
@@ -8023,7 +8264,11 @@ function buildTeam(key) {
       }
     players.push({ name, pos: e.pos, side: e.side, ovr: e.ovr,
                    notches: e.notches, ab, order, flags: e.flags || [],
-                   snapShare: e.snap_share, noSpot: !!e.no_spot });
+                   snapShare: e.snap_share, noSpot: !!e.no_spot,
+                   /* the 4th-down stop rates (spec 13.8): blended
+                      per-game pd / int / ff production, dumped
+                      from the sim's raw roster feeds */
+                   stops: e.stops || { pd: 0, int: 0, ff: 0 } });
   }
   const byPos = {};
   for (const p of players) (byPos[p.pos] = byPos[p.pos] || []).push(p);
@@ -8089,36 +8334,59 @@ function defAnswerer(T, spot, defPkg) {
    spots at the rates they really play. The CPU rotates by the
    same rules: the roll happens at every change of possession
    for both units, whoever holds the ball. */
-function wpick(poolIn, k) {
-  const poolArr = [...poolIn], out = [];
-  const n = Math.min(k, poolArr.length);
-  for (let i = 0; i < n; i++) {
-    const w = poolArr.map((p) => Math.max(p.snapShare || 1, 0.5));
-    const tot = w.reduce((a, b) => a + b, 0);
-    let r = Math.random() * tot, idx = poolArr.length - 1;
-    for (let j = 0; j < poolArr.length; j++) { r -= w[j]; if (r <= 0) { idx = j; break; } }
-    out.push(poolArr.splice(idx, 1)[0]);
-  }
-  return out;
+/* Stride-tracked draw (spec 12.3), mirroring the sim: each
+   group's series go to the men with the largest deficit
+   between their renormalized share of the group's series so
+   far and the series they have played, so on-field rates
+   track real shares within one series even in an 8-drive
+   game. The chosen men come back in depth order. */
+function wpick(T, group, poolIn, k) {
+  if (!T._stride) T._stride = {};
+  const st = T._stride[group] || (T._stride[group] = { n: 0, played: {} });
+  const pool = poolIn.map((p, idx) => ({ p, idx }));
+  const tot = pool.reduce((a, e) => a + Math.max(e.p.snapShare || 1, 0.5), 0);
+  const scored = pool.map((e) => {
+    const share = Math.max(e.p.snapShare || 1, 0.5) / tot;
+    const deficit = share * st.n - (st.played[e.p.name] || 0);
+    return { e, d: deficit + Math.random() * 0.02 };
+  }).sort((a, b) => (b.d - a.d) || (a.e.idx - b.e.idx));
+  const chosen = scored.slice(0, Math.min(k, pool.length));
+  st.n += 1;
+  for (const c of chosen) st.played[c.e.p.name] = (st.played[c.e.p.name] || 0) + 1;
+  /* spots are dealt in roster-file order (the depth chart's
+     own order), not pool order, so a chosen pair lines up as
+     the chart has them: the starting free safety takes FS,
+     the starting strong safety takes SS (spec 12.3) */
+  const ord = new Map(T.players.map((p, i) => [p.name, i]));
+  chosen.sort((a, b) => ord.get(a.e.p.name) - ord.get(b.e.p.name));
+  return chosen.map((c) => c.e.p);
 }
 function rollField(T) {
   const off = {}, def = {};
-  off.RB = wpick(T.depth.RB, 1)[0];
-  wpick(T.depth.WR, 3).forEach((p, i) => { off["WR" + (i + 1)] = p; });
-  off.TE = wpick(T.depth.TE, 1)[0];
-  const des = wpick(T.depth.DE, 2); def.DE1 = des[0]; def.DE2 = des[1];
-  const dts = wpick(T.depth.DT, 2);
+  off.RB = wpick(T, "RB", T.depth.RB, 1)[0];
+  wpick(T, "WR", T.depth.WR, 3).forEach((p, i) => { off["WR" + (i + 1)] = p; });
+  off.TE = wpick(T, "TE", T.depth.TE, 1)[0];
+  const des = wpick(T, "DE", T.depth.DE, 2); def.DE1 = des[0]; def.DE2 = des[1];
+  const dts = wpick(T, "DT", T.depth.DT, 2);
   let s = dts.reduce((a, b) => (a.ab["PASS RUSH"].official.z >= b.ab["PASS RUSH"].official.z ? a : b));
   let wk = dts.reduce((a, b) => (a.ab["RUN STUFF"].official.z <= b.ab["RUN STUFF"].official.z ? a : b));
   if (wk === s && dts.length > 1) wk = dts[0] === s ? dts[1] : dts[0];
   def.DT_STRONG = s; def.DT_WEAK = wk;
-  const lbs = wpick(T.depth.LB, 3);
+  const lbs = wpick(T, "LB", T.depth.LB, 3);
   def.MIKE = lbs[0]; def.WILL = lbs[1]; def.SAM = lbs[2];
-  const cbs = wpick(T.depth.CB, 4);
+  const cbs = wpick(T, "CB", T.depth.CB, 4);
   def.CB1 = cbs[0]; def.CB2 = cbs[1];
   if (cbs[2]) def.NB = cbs[2];
   if (cbs[3]) def.NB2 = cbs[3];
-  const saf = wpick(T.depth.S, 2); def.FS = saf[0]; def.SS = saf[1];
+  const saf = wpick(T, "S", T.depth.S, 2);
+  /* the safety spots are roles, not draw order (spec 12.3):
+     the chart's free safety takes FS when he is in the pair
+     and its strong safety takes SS; a third man fills the
+     open spot */
+  const fsMan = T.slot("FS"), ssMan = T.slot("SS");
+  const ord2 = new Map(T.players.map((p, i) => [p.name, i]));
+  saf.sort((a, b) => ((a === fsMan ? 0 : a === ssMan ? 2 : 1) - (b === fsMan ? 0 : b === ssMan ? 2 : 1)) || (ord2.get(a.name) - ord2.get(b.name)));
+  def.FS = saf[0]; def.SS = saf[1];
   return { off, def };
 }
 function fieldOf(T) { return G && G.fields ? G.fields[T.short] : null; }
@@ -8491,15 +8759,43 @@ function fourthBase(togo, playName) {
   }
   return base;
 }
+/* ================= defensive stops on 4th down (spec 13.8) =================
+   Shane's direction (2026-12-23, 11:03 PM PT): "Include any
+   defensive stop abilities for defense on 4th downs, such as
+   fumbles, and passes blocked." The stops are the SHAPE of a
+   failed attempt, never extra failure: the conversion roll
+   above is untouched, and the mass below it is partitioned
+   among the stop modes with weights driven by the defenders'
+   real blended per-game production (each man's stops block,
+   from the sim's raw feeds). A batted pass is the rushing
+   lineman's, off his passes defended (his HANDS); a breakup
+   and an interception are the answering coverage man's, off
+   his passes defended and interceptions (his BALL SKILLS, or
+   COVERAGE on a linebacker's card); a forced fumble is the
+   tackling defender's, off his forced-fumble production, on
+   runs, on catches, and on sacks. Every stop is named in the
+   readout with the man and the ability, and feeds the game
+   grades like other plays made and takeaways. The constants
+   and the partition are the sim's, so the two engines cannot
+   drift. */
+const STOP_W_PLAIN = 2.2, STOP_W_SACK = 1.6, STOP_W_INT = 6.0,
+      STOP_W_PBU = 3.0, STOP_W_BAT = 4.0, STOP_W_FFC = 3.0,
+      STOP_W_FFR = 3.0, STOP_W_SHORT = 3.0, STOP_STRIP = 2.2;
+function ballLabel(p) {
+  /* the card ability a coverage stop is credited to */
+  return (p.pos.indexOf("CB") === 0 || p.pos === "FS" || p.pos === "SS")
+    ? "BALL SKILLS" : "COVERAGE";
+}
 function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
-                       ballOn, togo, texts, shorts, fights, dp1, dp2, op1) {
+                       ballOn, togo, texts, shorts, fights, dp1, dp2, op1,
+                       da1, da2) {
   const goalLine = (100 - ballOn) <= 3;
   const style = P.style;
   if (P.kind === "run") {
     if (stuff && ballOn <= 1 && Math.random() < 0.5)
       return { yds: 0, safety: true, texts, shorts, fights, note: "stuffed in the end zone" };
   } else if (PROTECTION_PLAYS.includes(playName) && m1 <= -2 && ballOn <= 2 && Math.random() < 0.35) {
-    return { yds: 0, safety: true, texts, shorts, fights, note: "SACK in the end zone", sackBy: dp1, sackOn: op1 };
+    return { yds: 0, safety: true, texts, shorts, fights, note: `SACK in the end zone by ${dp1.name} (${da1})`, sackBy: dp1, sackOn: op1, stopMode: "SACK" };
   }
   const base = fourthBase(togo, playName);
   const effNet = playName === "QB KEEPER" ? net - FOURTH_KEEPER_REF : net;
@@ -8520,33 +8816,81 @@ function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
     if (yds > 0) yds = Math.min(yds, 100 - ballOn);
     return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", ...F };
   }
-  /* failure: the play's own modes partition the miss */
+  /* failure: the defensive stops partition the miss (13.8).
+     The conversion roll above is already spent; nothing here
+     can move the rate, only name how the attempt died. */
   if (P.kind === "run") {
-    if (wins === 0 && Math.random() < 0.03) {
-      const g = runGain(playName, net, crush, m1);
-      return { yds: g, tov: true, texts, shorts, fights, note: `FUMBLE by ${fin.name}`, fumBy: fin, ...F };
+    /* the tackler is the defender in the finisher's own
+       fight: the primary on DRAW and QB KEEPER, the
+       secondary everywhere else in the run book */
+    const tackler = (playName === "DRAW" || playName === "QB KEEPER") ? dp1 : dp2;
+    const tlabel = (playName === "DRAW" || playName === "QB KEEPER") ? da1 : da2;
+    if (wins === 0) {
+      /* both fights lost: the carrier is engulfed, and the
+         tackler's forced-fumble production gets its share
+         of the failure mass against the plain short stop */
+      const wFF = STOP_W_FFR * tackler.stops.ff;
+      if (Math.random() * (wFF + STOP_W_SHORT) < wFF) {
+        const g = runGain(playName, net, crush, m1);
+        return { yds: g, tov: true, texts, shorts, fights,
+                 note: `FORCED FUMBLE by ${tackler.name} (${tlabel}): ${fin.name} loses it`,
+                 fumBy: fin, takeBy: tackler, stopMode: "FF", ...F };
+      }
     }
     let yds = Math.max(-4, togo - 1);
     for (let i = 0; i < 80; i++) { yds = runGain(playName, net, crush, m1); if (yds < togo) break; }
     if (yds >= togo) yds = Math.max(-4, togo - 1);
-    return { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "", ...F };
+    return { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "", stopMode: "SHORT", ...F };
   }
-  if (PROTECTION_PLAYS.includes(playName) && m1 <= -2 && Math.random() < 0.35)
-    return { yds: -7, texts, shorts, fights, note: "SACK", sackBy: dp1, sackOn: op1, ...F };
   if (playName === "FLEA FLICKER" && m1 <= -2 && Math.random() < 0.25)
-    return { yds: 0, tov: true, texts, shorts, fights, note: "FUMBLE on the exchange", fumBy: op1, ...F };
-  const intP = style === "deep" ? (stuff ? 0.12 : 0.05) : (stuff ? 0.10 : 0.0);
-  if (Math.random() < intP)
-    return { yds: 0, tov: true, texts, shorts, fights, note: `INTERCEPTED (thrown at ${fin.name})`, intBy: qb, takeBy: dp2, ...F };
+    return { yds: 0, tov: true, texts, shorts, fights, note: "FUMBLE on the exchange", fumBy: op1, stopMode: "FUMBLE", ...F };
+  /* the answering coverage man: the secondary defender,
+     except the screen, whose coverage fight is the primary */
+  const answerer = playName === "SCREEN" ? dp1 : dp2;
+  const ar = answerer.stops;
+  const modes = [[STOP_W_PLAIN, "PLAIN"], [STOP_W_INT * ar.int, "INT"],
+                 [STOP_W_PBU * ar.pd, "PBU"], [STOP_W_FFC * ar.ff, "FF_CATCH"]];
+  if (PROTECTION_PLAYS.includes(playName)) {
+    if (m1 <= -2) modes.push([STOP_W_SACK, "SACK"]);
+    modes.push([STOP_W_BAT * dp1.stops.pd, "BATTED"]);
+  }
+  let pick = Math.random() * modes.reduce((a, mw) => a + mw[0], 0);
+  let mode = "PLAIN";
+  for (const mw of modes) { pick -= mw[0]; if (pick <= 0) { mode = mw[1]; break; } }
+  if (mode === "SACK") {
+    if (Math.random() < Math.min(0.5, STOP_STRIP * dp1.stops.ff))
+      return { yds: -7, tov: true, texts, shorts, fights,
+               note: `STRIP SACK by ${dp1.name} (${da1}): the ball comes out`,
+               sackBy: dp1, sackOn: op1, fumBy: qb, takeBy: dp1, stopMode: "SACK_FF", ...F };
+    return { yds: -7, texts, shorts, fights, note: `SACK by ${dp1.name} (${da1})`,
+             sackBy: dp1, sackOn: op1, stopMode: "SACK", ...F };
+  }
+  if (mode === "BATTED")
+    return { yds: 0, texts, shorts, fights, note: `BATTED DOWN by ${dp1.name} (HANDS)`,
+             batBy: dp1, stopMode: "BATTED", ...F };
+  if (mode === "INT")
+    return { yds: 0, tov: true, texts, shorts, fights,
+             note: `INTERCEPTED by ${answerer.name} (${ballLabel(answerer)})`,
+             intBy: qb, takeBy: answerer, stopMode: "INT", ...F };
+  if (mode === "PBU")
+    return { yds: 0, texts, shorts, fights,
+             note: `BROKEN UP by ${answerer.name} (${ballLabel(answerer)})`,
+             pbuBy: answerer, stopMode: "PBU", ...F };
+  if (mode === "FF_CATCH")
+    return { yds: 0, tov: true, texts, shorts, fights,
+             note: `CAUGHT AND STRIPPED by ${answerer.name} (${ballLabel(answerer)}): the ball comes out`,
+             fumBy: fin, takeBy: answerer, stopMode: "FF_CATCH", ...F };
+  /* PLAIN: the residual outcome, a completion stopped short
+     or no completion at all, from the play's own shape */
   let yds = 0;
   for (let i = 0; i < 80; i++) { yds = passGain(off, fin, style, net, stuff, goalLine, ballOn); if (yds < togo) break; }
   if (yds >= togo) yds = 0;
   if (yds > 0) {
     yds = Math.min(yds, 100 - ballOn);
-    return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", ...F };
+    return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", stopMode: "SHORT", ...F };
   }
-  if (yds < 0) return { yds, texts, shorts, fights, note: "", ...F };
-  return { yds: 0, texts, shorts, fights, note: "incomplete", ...F };
+  if (yds < 0) return { yds, texts, shorts, fights, note: "", stopMode: "SHORT", ...F };
+  return { yds: 0, texts, shorts, fights, note: "incomplete", stopMode: "INCOMPLETE", ...F };
 }
 
 /* ================= one snap (port of full-roster-sim play()) ================= */
@@ -8576,12 +8920,39 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
      design's own overrides already name their men, so this
      rides only on the base call. */
   if (!D) {
-    if (playName === "DRAW" && Math.random() < 0.5) os2 = "RG";
-    if (playName === "CROSSER") {
-      if (Math.random() < 0.5) os1 = "RG";
-      if (Math.random() < 0.40) { os2 = "WR3"; finName = "WR3"; }
+    if (playName === "DRAW") {
+      if (Math.random() < 0.5) os2 = "RG";
+      if (Math.random() < 0.5) ds1 = "DT_WEAK";   /* the draw tests either tackle (12.3) */
     }
-    if (playName === "OUTSIDE RUN" && Math.random() < 0.5) { os1 = "LT"; ds1 = "DE1"; }
+    if (playName === "CROSSER") {
+      /* interior pressure rotates among all three interior men
+         (spec 12.3): the C/RG coin flip starved the left guard */
+      const ri = Math.random();
+      if (ri < 1 / 3) os1 = "LG"; else if (ri < 2 / 3) os1 = "RG";
+      if (Math.random() < 0.40) { os2 = "WR3"; finName = "WR3"; }
+      if (Math.random() < 0.5) { ds2 = "FS"; da2 = "COVERAGE"; }   /* the crosser runs into the free safety's middle half the time (12.3) */
+    }
+    if (playName === "INSIDE RUN") {
+      /* the inside run rotates among the interior three (12.3) */
+      const rr = Math.random();
+      if (rr < 1 / 3) os1 = "LG"; else if (rr < 2 / 3) os1 = "RG";
+    }
+    if (playName === "DEEP SHOT" && Math.random() < 0.40) {
+      /* the deep ball is sometimes the free safety's fight:
+         the safety over the top answers (12.3) */
+      ds2 = "FS"; da2 = "COVERAGE";
+    }
+    if (playName === "QUICK PASS") {
+      if (Math.random() < 0.5) ds1 = "WILL";   /* either inside backer drops (12.3) */
+      if (Math.random() < 0.30) {
+        /* the quick pass is sometimes the tight end's (12.3) */
+        os2 = "TE"; oa2 = "ROUTE"; ds2 = "SS"; da2 = "COVERAGE"; finName = "TE";
+      }
+    }
+    if (playName === "OUTSIDE RUN") {
+      if (Math.random() < 0.5) { os1 = "LT"; ds1 = "DE1"; }
+      if (Math.random() < 0.5) ds2 = "SAM";   /* either edge backer answers (12.3) */
+    }
   }
   const op1 = fslot(off, os1), op2 = fslot(off, os2);
   const dp1 = defAnswerer(deff, ds1, defPkg), dp2 = defAnswerer(deff, ds2, defPkg);
@@ -8609,7 +8980,8 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
   const qb = fslot(off, "QB");
   if (down === 4)
     return resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff,
-                         m1, ballOn, togo, texts, shorts, fights, dp1, dp2, op1);
+                         m1, ballOn, togo, texts, shorts, fights, dp1, dp2, op1,
+                         da1, da2);
   if (P.kind === "run") {
     if (stuff && ballOn <= 1 && Math.random() < 0.5)
       return { yds: 0, safety: true, texts, shorts, fights, note: "stuffed in the end zone" };
@@ -8894,18 +9266,26 @@ function downText() {
   return `${names[G.down]} & ${tg} at ${spotText(G.offKey, G.ballOn)}`;
 }
 function renderStrip() {
+  /* the scoreboard (spec 11.5): the house marks flank the
+     score, and the strip's state lines carry the down, the
+     spot, the drive, and whose ball; the score itself lives
+     only here, never repeated in a second line */
+  $("sbScore").textContent = `${G.scores.SF} — ${G.scores.KC}`;
+  $("sbTeamSF").classList.toggle("hasball", G.offKey === "SF");
+  $("sbTeamKC").classList.toggle("hasball", G.offKey === "KC");
   if (G.phase === "pat") {
-    $("stripL1").textContent = `TOUCHDOWN, ${TEAMS[G.offKey].name.toUpperCase()} · THE TRY`;
+    $("sbState1").textContent = `TOUCHDOWN, ${TEAMS[G.offKey].name.toUpperCase()} · THE TRY`;
   } else {
-    $("stripL1").textContent =
+    $("sbState1").textContent =
       `${downText()} · ${G.offKey === "SF" ? "YOUR BALL" : "KANSAS CITY'S BALL"} · DRIVE ${Math.min(G.drive, G.total)} OF ${G.total}`;
   }
-  let l2 = `SAN FRANCISCO ${G.scores.SF} — KANSAS CITY ${G.scores.KC}`;
-  if (G.offPkg) l2 += ` · ${G.offKey} ${G.offPkg}`;
-  if (G.defPkg) l2 += ` vs ${oppKey(G.offKey)} ${G.defPkg}`;
-  if (G.offKey === "SF" && !G.flea.SF) l2 += " · your flea flicker is live";
-  if (G.offKey === "KC" && !G.flea.KC) l2 += " · their flea flicker is live";
-  $("stripL2").textContent = l2;
+  let l2 = "";
+  if (G.offPkg) l2 += `${G.offKey} ${G.offPkg}`;
+  if (G.defPkg) l2 += `${l2 ? " · " : ""}vs ${oppKey(G.offKey)} ${G.defPkg}`;
+  if (G.offKey === "SF" && !G.flea.SF) l2 += `${l2 ? " · " : ""}your flea flicker is live`;
+  if (G.offKey === "KC" && !G.flea.KC) l2 += `${l2 ? " · " : ""}their flea flicker is live`;
+  $("sbState2").textContent = l2;
+  $("sbState2").style.display = l2 ? "" : "none";
   renderField();
 }
 /* the field picture: goal lines measured off the artwork at
@@ -9000,6 +9380,7 @@ function renderRosters() {
 function lgFor(name) {
   if (!G.ledger[name])
     G.ledger[name] = { off: [], def: [], touches: 0, fum: 0, intFor: 0, take: 0, sack: 0, sackOn: 0,
+                       bat: 0, pbu: 0,
                        finYds: 0, passYds: 0, tdFor: 0, tdAllowed: 0 };
   return G.ledger[name];
 }
@@ -9013,6 +9394,7 @@ function computeGameGrades() {
     for (const p of T.players) {
       const L = G.ledger[p.name] ||
         { off: [], def: [], touches: 0, fum: 0, intFor: 0, take: 0, sack: 0, sackOn: 0,
+          bat: 0, pbu: 0,
           finYds: 0, passYds: 0, tdFor: 0, tdAllowed: 0 };
       const margins = [...L.off, ...L.def];
       const snaps = margins.length;
@@ -9041,9 +9423,12 @@ function computeGameGrades() {
       }
       const crushes = margins.filter((m) => m >= 2).length;
       score += 2 * crushes + 5 * tds + 10 * L.take + 6 * L.sack
+             + 4 * (L.bat || 0) + 4 * (L.pbu || 0)
              - 12 * L.fum - 10 * L.intFor - 6 * L.sackOn - 5 * (L.tdAllowed || 0);
       if (L.tdAllowed) parts.push(`${L.tdAllowed} TD allowed`);
       if (L.sack) parts.push(`${L.sack} sack${L.sack > 1 ? "s" : ""}`);
+      if (L.bat) parts.push(`${L.bat} batted down`);
+      if (L.pbu) parts.push(`${L.pbu} broken up`);
       if (L.take) parts.push(`${L.take} takeaway${L.take > 1 ? "s" : ""}`);
       if (L.fum) parts.push("lost a fumble");
       if (L.intFor) parts.push(`${L.intFor} interception${L.intFor > 1 ? "s" : ""} thrown`);
@@ -9304,14 +9689,19 @@ function snap(pn, dc, designId) {
     }
     if (res.passCredit) lgFor(res.passCredit[0].name).passYds += res.passCredit[1];
     if (res.fumBy) lgFor(res.fumBy.name).fum += 1;
-    if (res.intBy) {
-      lgFor(res.intBy.name).intFor += 1;
-      if (res.takeBy) lgFor(res.takeBy.name).take += 1;
-    }
+    if (res.intBy) lgFor(res.intBy.name).intFor += 1;
+    /* a takeaway is its own event (13.8): the interception's
+       man counts it here, and so does the man who forced a
+       fumble the offense lost, on a run, a catch, or a sack */
+    if (res.takeBy) lgFor(res.takeBy.name).take += 1;
     if (res.sackBy) {
       lgFor(res.sackBy.name).sack += 1;
       if (res.sackOn) lgFor(res.sackOn.name).sackOn += 1;
     }
+    /* the plays made (13.8): a pass batted down at the line
+       and a pass broken up in coverage */
+    if (res.batBy) lgFor(res.batBy.name).bat += 1;
+    if (res.pbuBy) lgFor(res.pbuBy.name).pbu += 1;
   }
   if (ref && ref.kind === "def" && ref.name !== "YARDS") {
     const yds = ref.name === "DPI" ? Math.max(res.yds, 15) : res.yds + 5;
@@ -9386,19 +9776,28 @@ function doTD(res) {
     renderBox();
   }
   if (offKey === "KC") {
+    /* the FG UNIT call (spec 13.9): the opponent's try is a
+       presented unit step in the broadcast readout, not
+       background. The unit takes the field as its own call,
+       the kicker is named with his grade and his real
+       percentage, the computer's kick-or-try decision is
+       stated as the unit call, then the attempt and result. */
+    const k = kickerOf(KC);
+    const head = "FG UNIT: KANSAS CITY";
     if (cpuTry() === "two") {
       const pn = Math.random() < 0.5 ? "INSIDE RUN" : "QUICK PASS";
       const r = twoPointTry(KC, SF, pn);
       if (r.ok) G.scores.KC += 2;
-      const head = `Kansas City 2-point try: ${pn} vs STACK (BASE personnel)`;
-      const out = r.ok ? "The try is GOOD. Two points." : "The try fails.";
+      const out = `${k.name}'s unit takes the field (EXTRA POINTS ${k.ab["EXTRA POINTS"].official.g}). The unit call: the 2-point try, ${pn} vs STACK (BASE personnel). ` +
+                  (r.ok ? "The try is GOOD. Two points." : "The try fails.");
       showReadout(head, r.shorts, out); logEnt(head, r.texts, out);
     } else {
-      const k = kickerOf(KC);
-      const good = Math.random() < patProb(KC);
+      const pp = patProb(KC);
+      const good = Math.random() < pp;
+      lgFor(k.name).touches += 1;   /* a kick attempt is his tested snap (spec 12.3) */
       if (good) G.scores.KC += 1;
-      const head = `Kansas City PAT: ${k.name} (EXTRA POINTS ${k.ab["EXTRA POINTS"].official.g})`;
-      const out = good ? `${k.name}'s kick is good.` : `${k.name}'s kick misses.`;
+      const out = `${k.name} (EXTRA POINTS ${k.ab["EXTRA POINTS"].official.g}, ${Math.round(pp * 1000) / 10}%) trots on with the unit. The unit call: the PAT. ` +
+                  (good ? `${k.name}'s kick is good.` : `${k.name}'s kick misses.`);
       showReadout(head, [], out); logEnt(head, [], out);
     }
     endDrive(false); return;
@@ -9420,10 +9819,15 @@ function cpuTry() {
 }
 function patKick() {
   const k = kickerOf(SF);
-  const good = Math.random() < patProb(SF);
+  const pp = patProb(SF);
+  const good = Math.random() < pp;
+  lgFor(k.name).touches += 1;   /* a kick attempt is his tested snap (spec 12.3) */
   if (good) G.scores.SF += 1;
-  const head = `Your PAT: ${k.name} (EXTRA POINTS ${k.ab["EXTRA POINTS"].official.g})`;
-  const out = good ? `${k.name}'s kick is good.` : `${k.name}'s kick misses.`;
+  /* the player's own unit carries the same name (spec 13.9);
+     his choice of the kick was the decision, this is its call */
+  const head = "FG UNIT: SAN FRANCISCO";
+  const out = `${k.name} (EXTRA POINTS ${k.ab["EXTRA POINTS"].official.g}, ${Math.round(pp * 1000) / 10}%) trots on with the unit. The unit call: the PAT. ` +
+              (good ? `${k.name}'s kick is good.` : `${k.name}'s kick misses.`);
   showReadout(head, [], out); logEnt(head, [], out);
   endDrive(false);
 }
@@ -9439,10 +9843,11 @@ function userFG() {
   const dist = (100 - G.ballOn) + 17;
   const k = kickerOf(SF);
   const good = fgMake(dist, SF);
+  lgFor(k.name).touches += 1;   /* a kick attempt is his tested snap (spec 12.3) */
   if (good) G.scores.SF += 3;
-  const head = `${downText()} · Field goal unit: ${k.name} (ACCURACY ${k.ab["ACCURACY"].official.g})`;
-  const out = good ? `${k.name}'s ${dist}-yard field goal is GOOD.`
-                   : `${k.name}'s ${dist}-yard field goal misses.`;
+  const head = "FG UNIT: SAN FRANCISCO";
+  const out = `${downText()}: ${k.name} (ACCURACY ${k.ab["ACCURACY"].official.g}) comes on with the unit. The unit call: a ${dist}-yard field goal (${Math.round(fgProb(SF, dist) * 100)}% on the book). ` +
+              (good ? `${k.name}'s kick is GOOD.` : `${k.name}'s kick misses.`);
   showReadout(head, [], out); logEnt(head, [], out);
   endDrive(false);
 }
@@ -9455,10 +9860,13 @@ function cpuFG() {
   const dist = (100 - G.ballOn) + 17;
   const k = kickerOf(KC);
   const good = fgMake(dist, KC);
+  lgFor(k.name).touches += 1;   /* a kick attempt is his tested snap (spec 12.3) */
   if (good) G.scores.KC += 3;
-  const head = `${downText()} · KC field goal unit: ${k.name} (ACCURACY ${k.ab["ACCURACY"].official.g})`;
-  const out = good ? `${k.name}'s ${dist}-yard field goal is GOOD.`
-                   : `${k.name}'s ${dist}-yard field goal misses.`;
+  /* the FG UNIT call (spec 13.9): Kansas City's field goal
+     is presented as its own unit step, like its try */
+  const head = "FG UNIT: KANSAS CITY";
+  const out = `${downText()}: ${k.name} (ACCURACY ${k.ab["ACCURACY"].official.g}) comes on with the unit. The unit call: a ${dist}-yard field goal (${Math.round(fgProb(KC, dist) * 100)}% on the book). ` +
+              (good ? `${k.name}'s kick is GOOD.` : `${k.name}'s kick misses.`);
   showReadout(head, [], out); logEnt(head, [], out);
   endDrive(false);
 }
@@ -9504,6 +9912,7 @@ function gameOver() {
   showReadout("", [], `Final: San Francisco ${G.scores.SF}, Kansas City ${G.scores.KC}. ${w}`);
 }
 function newGame() {
+  SF._stride = {}; KC._stride = {};   /* rotation tracking is per game (spec 12.3) */
   G = { drive: 1, total: 8, offKey: "SF", ballOn: 25, down: 1, togo: 10,
         scores: { SF: 0, KC: 0 },
         sheets: { SF: { o: newSheet(), d: newSheet() }, KC: { o: newSheet(), d: newSheet() } },
