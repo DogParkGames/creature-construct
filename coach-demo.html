@@ -182,7 +182,7 @@ function cumEdges(zc, za) {
 }
 function marginFromRoll(zc, za, u) {
   const e = cumEdges(zc, za);
-  for (let i = 0; i < 4; i++) if (u < e[i]) return -2 + i;
+  for (let i = 0; i < 4; i++) if (u <= e[i]) return -2 + i;  /* at an edge, the band below holds (audit fix, 2026-12-23) */
   return 2;
 }
 function bandName(m) { return BANDS[m + 2]; }
