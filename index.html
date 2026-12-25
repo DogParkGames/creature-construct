@@ -84,6 +84,15 @@
     text-transform:uppercase; border-bottom:1px solid var(--gold-d);
     padding-bottom:8px;
   }
+  .cat-head .awards-sub{
+    display:block; margin-top:6px; font-size:14.5px; font-weight:normal;
+    letter-spacing:1px; text-transform:none; color:#d9d2ba;
+  }
+  .awardline{
+    margin-top:10px; font-family:Arial,sans-serif; font-size:12px;
+    font-weight:bold; letter-spacing:2px; color:var(--gold);
+    text-transform:uppercase;
+  }
   .grid{
     max-width:1180px; margin:0 auto; padding:22px 14px 10px;
     display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
@@ -842,6 +851,30 @@
     </div>
   </section>
 </main>
+<h2 class="cat-head" data-cat="AWARDS">AWARDS<span class="awards-sub">The true 1/1 cards are the Awards cards.</span></h2>
+<main class="grid" data-cat="AWARDS">
+  <section class="unit game-unit" id="card-019-a" data-slug="jalisa-won-awards" data-category="AWARDS" data-grade="S" data-total="101">
+    <div class="flip" role="button" tabindex="0" aria-label="Flip Jalisa Won awards card">
+      <div class="flip-inner">
+        <div class="face front"><img src="previews/awards-019-jalisa-won-front-preview.png" alt="Jalisa Won awards card front"></div>
+        <div class="face back"><img src="previews/awards-019-jalisa-won-back-preview.png" alt="Jalisa Won awards card back"></div>
+      </div>
+    </div>
+    <div class="hint">Tap to flip</div>
+    <div class="meta">
+      <div class="pname">Jalisa Won</div>
+      <div class="beast">Nightcoil Boa</div>
+      <div class="teamline">Las Vegas High Rollers · C</div>
+      <div><span class="type-chip">OVERALL: S</span> <span class="type-chip">TOTAL: 101 OF 115</span></div>
+      <div class="awardline">2026 WNBA Most Valuable Player</div>
+      <div><span class="badge-status available">AVAILABLE</span></div>
+      <div class="runline">TRUE 1 OF 1 · THE ONLY COPY</div>
+      <div class="copies"></div>
+      <div class="price">$10</div>
+      <button class="buy" disabled>SOON</button>
+    </div>
+  </section>
+</main>
 
 <h2 class="cat-head">The Leagues</h2>
 <h3 class="league-head"><a href="nba.html">NBA</a></h3>
@@ -1092,6 +1125,11 @@ const GAME_CARDS = {
     "link": "https://buy.stripe.com/28E5kEcogbst1do5wNbQY1d",
     "run": 25
   },
+  "jalisa-won-awards": {
+    "price": "$10",
+    "link": "https://buy.stripe.com/4gM7sM2NG9klbS2f7nbQY1h",
+    "run": 1
+  },
   "tajuan-oso": {
     "price": "$5",
     "link": "https://buy.stripe.com/6oU7sMcogdAB2hsgbrbQY19",
@@ -1123,6 +1161,7 @@ const GAME_COPIES_SOLD = {
   "balkar-situk": 0,
   "vartan-dapkis": 0,
   "jalisa-won": 0,
+  "jalisa-won-awards": 0,
   "tajuan-oso": 0,
   "klaus-pense": 0
 };
