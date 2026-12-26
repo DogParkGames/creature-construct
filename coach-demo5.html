@@ -194,6 +194,20 @@
 .fcard .balldot { position: absolute; right: -5px; top: -5px; width: 13px; height: 13px;
   border-radius: 50%; background: #7a4a21; border: 2px solid #ece5cf; z-index: 10; }
 .fcard.takeaway .tile, .fcard.takeaway .front-img { outline: 3px solid #d84f4f; }
+/* the field tokens (Shane's phone verdict: cards are too much on the
+   field, show them as X/O): chalkboard men, O for the offense, X for
+   the defense, spot and overall grade riding under the letter. */
+.tok { display: block; width: max-content; min-width: 32px; margin: 0 auto; text-align: center;
+  background: rgba(15,17,21,.88); border: 2px solid #f5f1e6; border-radius: 9px;
+  padding: 3px 4px 4px; color: #f5f1e6; box-sizing: border-box; }
+.tok.def { border-color: #ef9a9a; color: #f6c9c9; }
+.tok-xo { display: block; font-size: 17px; font-weight: 800; line-height: 1; }
+.tok-lab { display: block; font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.tok.feat { background: #e8c268; border-color: #e8c268; color: #191b1f; }
+.tok.feat .tok-lab b { color: #191b1f; }
+.fcard.ballcarrier .tok { outline: 3px solid #e8c268; }
+.fcard.takeaway .tok { outline: 3px solid #d84f4f; }
+.fcard.ballcarrier .balldot { right: calc(50% - 27px); top: -7px; }
 .tile { background: linear-gradient(#343a44, #252a31); border: 1px solid #8a6d2f;
   border-radius: 7px; padding: 4px; color: #d7d9dc; box-sizing: border-box; }
 .tile-top { display: flex; align-items: center; gap: 4px; }
@@ -11378,6 +11392,16 @@ function d5Card(p, teamKey, cls) {
 function d5Mini(p, teamKey, spot) {
   return `<div class="mini" data-name="${p.name}"><img class="mini-mark" src="${d5Mark(teamKey)}" alt=""><span class="mini-pos">${spot}</span><span class="mini-ovr g${p.ovr}">${p.ovr}</span></div>`;
 }
+/* the field token (Shane's phone verdict, 2026-12-25: "Cards might
+   be to much. Show them as x/o"): a chalkboard O for the offense,
+   X for the defense, carrying the spot and the overall grade. The
+   hand and the tray keep the cards; only the field rides on tokens. */
+const D5_TOK_LAB = { WR1: "WR", WR2: "WR", WR3: "WR", CB1: "CB", CB2: "CB",
+  DE1: "DE", DE2: "DE", DT_STRONG: "DT", DT_WEAK: "DT", MIKE: "LB", JUMBO: "TE" };
+function d5Tok(p, spot, isOff, feat) {
+  const lab = D5_TOK_LAB[spot] || spot || p.pos;
+  return `<div class="tok ${isOff ? "off" : "def"}${feat ? " feat" : ""}"><span class="tok-xo">${isOff ? "O" : "X"}</span><span class="tok-lab">${lab} <b class="g${p.ovr}">${p.ovr}</b></span></div>`;
+}
 function d5OffSlots(T, pkg) {
   const s = { LT: T.slot("LT"), LG: T.slot("LG"), C: T.slot("C"), RG: T.slot("RG"), RT: T.slot("RT"),
               QB: T.slot("QB"), RB: fslot(T, "RB"), WR1: fslot(T, "WR1"), WR2: fslot(T, "WR2"), TE: fslot(T, "TE") };
@@ -11407,9 +11431,10 @@ function d5FormationHTML(teamKey, slots, pkg, isOff, B) {
     else xy = D5_DEF_POS[spot];
     if (!xy) continue;
     const top = d5Y(B, B + xy[1]).toFixed(1), left = xy[0];
-    const inner = D5_LINE_SLOTS[spot] ? d5Mini(p, teamKey, spot.replace("_", " "))
-      : d5Card(p, teamKey, "") + (isOff || teamKey === "SF" ? d5CapHTML(p, teamKey) : d5CapHTML(p, teamKey));
-    h += `<div class="fcard ${isOff ? "" : "defc"}" data-name="${p.name}" style="left:${left}%;top:${top}%">${inner}</div>`;
+    let feat = false;
+    if (isOff && D5.play && PLAYS[D5.play] && slots[PLAYS[D5.play].fin] === p) feat = true;
+    if (!isOff && teamKey === "SF" && D5.keySpot && slots[D5.keySpot] === p) feat = true;
+    h += `<div class="fcard ${isOff ? "" : "defc"}" data-name="${p.name}" style="left:${left}%;top:${top}%">${d5Tok(p, spot, isOff, feat)}</div>`;
   }
   return h;
 }
@@ -11422,17 +11447,17 @@ function d5KickSceneHTML(kickKey, type, call, reveal) {
   h += `<div class="ez" style="top:0;height:${(((d5WinTop(A) - 100) / D5_WIN) * 100).toFixed(1)}%"><span>${defT.name.toUpperCase()} END ZONE</span></div>`;
   h += `<div class="posts" style="left:50%;top:${(d5Y(A, 102.5)).toFixed(1)}%"></div>`;
   h += `<div class="los" style="top:${d5Y(A, A).toFixed(1)}%"></div>`;
-  h += `<div class="fcard" data-name="${k.name}" style="left:44%;top:${d5Y(A, A - 2).toFixed(1)}%">${d5Card(k, kickKey, "")}</div>`;
+  h += `<div class="fcard" data-name="${k.name}" style="left:44%;top:${d5Y(A, A - 2).toFixed(1)}%">${d5Tok(k, "K", true, false)}</div>`;
   const holder = (kickT.byPos["QB"] || [])[1] || kickT.slot("QB");
-  h += `<div class="fcard" data-name="${holder.name}" style="left:57%;top:${d5Y(A, A - 0.6).toFixed(1)}%">${d5Mini(holder, kickKey, "HOLD")}</div>`;
-  h += `<div class="fcard defc" data-name="${u.e1.name}" style="left:14%;top:${d5Y(A, A + 1.2).toFixed(1)}%">${d5Card(u.e1, defKey, "")}</div>`;
-  h += `<div class="fcard defc" data-name="${u.e2.name}" style="left:86%;top:${d5Y(A, A + 1.2).toFixed(1)}%">${d5Card(u.e2, defKey, "")}</div>`;
-  h += `<div class="fcard defc" data-name="${u.dt.name}" style="left:43%;top:${d5Y(A, A + 1.4).toFixed(1)}%">${d5Mini(u.dt, defKey, "DT")}</div>`;
-  h += `<div class="fcard defc" data-name="${u.dt2.name}" style="left:57%;top:${d5Y(A, A + 1.4).toFixed(1)}%">${d5Mini(u.dt2, defKey, "DT")}</div>`;
-  h += `<div class="fcard defc" data-name="${u.lb.name}" style="left:50%;top:${d5Y(A, A + 3.4).toFixed(1)}%">${d5Mini(u.lb, defKey, "LB")}</div>`;
+  h += `<div class="fcard" data-name="${holder.name}" style="left:57%;top:${d5Y(A, A - 0.6).toFixed(1)}%">${d5Tok(holder, "HOLD", true, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.e1.name}" style="left:14%;top:${d5Y(A, A + 1.2).toFixed(1)}%">${d5Tok(u.e1, "DE", false, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.e2.name}" style="left:86%;top:${d5Y(A, A + 1.2).toFixed(1)}%">${d5Tok(u.e2, "DE", false, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.dt.name}" style="left:43%;top:${d5Y(A, A + 1.4).toFixed(1)}%">${d5Tok(u.dt, "DT", false, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.dt2.name}" style="left:57%;top:${d5Y(A, A + 1.4).toFixed(1)}%">${d5Tok(u.dt2, "DT", false, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.lb.name}" style="left:50%;top:${d5Y(A, A + 3.4).toFixed(1)}%">${d5Tok(u.lb, "LB", false, false)}</div>`;
   if (type === "FG" && reveal && call === "RETURN") {
     const ret = d5Returner(defT);
-    if (ret) h += `<div class="fcard defc" data-name="${ret.name}" style="left:50%;top:${d5Y(A, 99).toFixed(1)}%">${d5Card(ret, defKey, "")}</div>`;
+    if (ret) h += `<div class="fcard defc" data-name="${ret.name}" style="left:50%;top:${d5Y(A, 99).toFixed(1)}%">${d5Tok(ret, ret.pos, false, false)}</div>`;
   }
   if (reveal && D5.scene && D5.scene.result) {
     const res = D5.scene.result;
@@ -11456,8 +11481,8 @@ function d5SceneHTML() {
     const pu = (kickT.byPos["P"] || [])[0], ret = d5Returner(defT);
     const B = clamp(G.ballOn, 0, 100);
     let h = `<div class="los" style="top:${d5Y(B, B).toFixed(1)}%"></div>`;
-    if (pu) h += `<div class="fcard" data-name="${pu.name}" style="left:50%;top:${d5Y(B, Math.max(B - 13, 1)).toFixed(1)}%">${d5Card(pu, sc.punt, "")}</div>`;
-    if (ret) h += `<div class="fcard defc" data-name="${ret.name}" style="left:50%;top:${d5Y(B, Math.min(B + 42, 98)).toFixed(1)}%">${d5Card(ret, oppKey(sc.punt), "")}</div>`;
+    if (pu) h += `<div class="fcard" data-name="${pu.name}" style="left:50%;top:${d5Y(B, Math.max(B - 13, 1)).toFixed(1)}%">${d5Tok(pu, "P", true, false)}</div>`;
+    if (ret) h += `<div class="fcard defc" data-name="${ret.name}" style="left:50%;top:${d5Y(B, Math.min(B + 42, 98)).toFixed(1)}%">${d5Tok(ret, ret.pos, false, false)}</div>`;
     h += `<div class="pkgchip chip-t">${kickT.name} PUNT UNIT${pu ? " · " + pu.name : ""}</div>`;
     return h;
   }
