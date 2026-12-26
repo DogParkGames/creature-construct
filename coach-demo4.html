@@ -149,6 +149,15 @@
     border-left: 3px solid #5b8db8; padding: 1px 6px; display: inline-block;
     margin-top: 2px; font-size: 11.5px;
   }
+  /* the cap energy bar in the box score: his scrimmage share
+     filling toward his own grade cap */
+  #boxEntries .bar-row { margin: 1px 0 6px; }
+  #boxEntries .ebar {
+    display: inline-block; width: 96px; height: 8px; background: #17181c;
+    border: 1px solid #454b54; border-radius: 4px; vertical-align: middle;
+    overflow: hidden;
+  }
+  #boxEntries .efill { display: block; height: 100%; background: #e8c268; }
   #boxEntries b, #rosterEntries b { color: #d7d9dc; }
   #final {
     display: none; background: #2b3038; border: 1px solid #e8c268; border-radius: 8px;
@@ -9679,19 +9688,19 @@ function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
   }
   if (mode === "BATTED")
     return { yds: 0, texts, shorts, fights, note: `BATTED DOWN by ${dp1.name} (HANDS)`,
-             batBy: dp1, stopMode: "BATTED", ...F };
+             batBy: dp1, stopMode: "BATTED", tgt: fin, ...F };
   if (mode === "INT")
     return { yds: 0, tov: true, texts, shorts, fights,
              note: `INTERCEPTED by ${answerer.name} (${ballLabel(answerer)})`,
-             intBy: qb, takeBy: answerer, stopMode: "INT", ...F };
+             intBy: qb, takeBy: answerer, stopMode: "INT", tgt: fin, ...F };
   if (mode === "PBU")
     return { yds: 0, texts, shorts, fights,
              note: `BROKEN UP by ${answerer.name} (${ballLabel(answerer)})`,
-             pbuBy: answerer, stopMode: "PBU", ...F };
+             pbuBy: answerer, stopMode: "PBU", tgt: fin, ...F };
   if (mode === "FF_CATCH")
     return { yds: 0, tov: true, texts, shorts, fights,
              note: `CAUGHT AND STRIPPED by ${answerer.name} (${ballLabel(answerer)}): the ball comes out`,
-             fumBy: fin, takeBy: answerer, stopMode: "FF_CATCH", ...F };
+             fumBy: fin, takeBy: answerer, stopMode: "FF_CATCH", tgt: fin, caught: true, ...F };
   /* PLAIN: the residual outcome, a completion stopped short
      or no completion at all, from the play's own shape */
   let yds = 0;
@@ -9701,8 +9710,8 @@ function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
     yds = Math.min(yds, 100 - ballOn);
     return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", stopMode: "SHORT", ...F };
   }
-  if (yds < 0) return { yds, texts, shorts, fights, note: "", stopMode: "SHORT", ...F };
-  return { yds: 0, texts, shorts, fights, note: "incomplete", stopMode: "INCOMPLETE", ...F };
+  if (yds < 0) return { yds, texts, shorts, fights, note: "", stopMode: "SHORT", tgt: fin, caught: true, ...F };
+  return { yds: 0, texts, shorts, fights, note: "incomplete", stopMode: "INCOMPLETE", tgt: fin, ...F };
 }
 
 /* ================= one snap (port of full-roster-sim play()) ================= */
@@ -9848,8 +9857,8 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
   }
   const intP = style === "deep" ? (stuff ? 0.12 : 0.05) : (stuff ? 0.10 : 0.0);
   if (Math.random() < intP)
-    return { yds: 0, tov: true, texts, shorts, fights, note: `INTERCEPTED (thrown at ${fin.name})`, intBy: qb, takeBy: dp2 };
-  return { yds: 0, texts, shorts, fights, note: "incomplete" };
+    return { yds: 0, tov: true, texts, shorts, fights, note: `INTERCEPTED (thrown at ${fin.name})`, intBy: qb, takeBy: dp2, tgt: fin };
+  return { yds: 0, texts, shorts, fights, note: "incomplete", tgt: fin };
 }
 
 /* ================= production and the caps (points-distribution table) ================= */
@@ -9861,6 +9870,7 @@ class Production {
   constructor(roster) {
     this.roster = roster;
     this.rush = {}; this.recv = {}; this.passing = {}; this.tds = {};
+    this.tdRush = {}; this.tdRecv = {};   /* the credited TD split, by the kind of play that scored it */
     this.poolRush = 0.0; this.poolRecv = 0.0; this.poolTd = 0.0;
     this.castRush = 0.0; this.castRecv = 0.0; this.castTd = 0.0;
   }
@@ -9891,10 +9901,12 @@ class Production {
     if (kind === "rush") { this.poolRush += yds; this.castRush += left; }
     else { this.poolRecv += yds; this.castRecv += left; }
   }
-  creditTd(p, chain) {
+  creditTd(p, chain, kind) {
     for (const cand of [p, ...chain]) {
       if ((this.tds[cand.name] || 0) < CAP_TD[cand.ovr] * Math.max(this.poolTd, TD_PROJ)) {
         this.tds[cand.name] = (this.tds[cand.name] || 0) + 1;
+        if (kind === "rush") this.tdRush[cand.name] = (this.tdRush[cand.name] || 0) + 1;
+        else if (kind === "recv") this.tdRecv[cand.name] = (this.tdRecv[cand.name] || 0) + 1;
         this.poolTd += 1;
         return cand.name;
       }
@@ -10132,33 +10144,72 @@ function logEnt(head, texts, out) {
   $("logEntries").appendChild(d);
 }
 function renderBox() {
+  /* the box score: every dressed man's line, from the game's
+     own books. Yards and touchdowns print from the production
+     ledger (the caps and the flow already decided them there);
+     attempts, completions and targets are the counting book;
+     the defense reads the fight ledger; the kicking line is
+     the kicker's own. The bar under a producer is his
+     scrimmage share filling toward his grade cap, from the
+     approved table. The quarterback's passing yards sit in
+     their exempt column and never enter his bar. */
+  const ZERO = { passAtt: 0, passCmp: 0, passTD: 0, intThrown: 0,
+                 rushAtt: 0, recTgt: 0, recCmp: 0,
+                 fgAtt: 0, fgMade: 0, patAtt: 0, patMade: 0 };
   let html = "";
   for (const key of ["SF", "KC"]) {
     const T = TEAMS[key], prod = G.prods[key];
     const pool = prod.poolRush + prod.poolRecv;
     html += `<div style="margin-top:6px"><b>${T.name}</b> · scrimmage pool ${pool.toFixed(0)} yards</div>`;
-    const rows = [];
     for (const p of T.players) {
-      if (p.side !== "OFF") continue;
-      const held = (prod.rush[p.name] || 0) + (prod.recv[p.name] || 0);
-      const tds = prod.tds[p.name] || 0;
-      if (held !== 0 || tds !== 0 || (prod.passing[p.name] || 0) !== 0)
-        rows.push({ p, held, tds });
-    }
-    rows.sort((a, b) => b.held - a.held);
-    for (const r of rows) {
-      const share = pool > 0 ? r.held / pool : 0;
-      html += `<div>${r.p.pos} <b>${r.p.name}</b> OVR <b class="g${r.p.ovr}">${r.p.ovr}</b>: ` +
-        `${(prod.rush[r.p.name] || 0).toFixed(0)} rush + ${(prod.recv[r.p.name] || 0).toFixed(0)} rec = ` +
-        `<b>${r.held.toFixed(0)}</b> (${(share * 100).toFixed(0)}% of pool, cap ${(CAP_SCRIM[r.p.ovr] * 100).toFixed(0)}%)` +
-        (r.tds ? ` · ${r.tds} TD` : "") +
-        ((prod.passing[r.p.name] || 0) ? ` · ${(prod.passing[r.p.name]).toFixed(0)} passing (exempt)` : "") + `</div>`;
+      const S = (G.stats && G.stats[p.name]) || ZERO;
+      const L = (G.ledger && G.ledger[p.name]) || null;
+      const rushY = prod.rush[p.name] || 0, recvY = prod.recv[p.name] || 0;
+      const held = rushY + recvY;
+      const passY = prod.passing[p.name] || 0;
+      const segs = [];
+      if (S.passAtt > 0)
+        segs.push(`PASS <b>${S.passCmp}/${S.passAtt}</b> · <b>${passY.toFixed(0)}</b> yds` +
+          (S.passTD ? ` · <b>${S.passTD}</b> TD` : "") +
+          (S.intThrown ? ` · <b>${S.intThrown}</b> INT` : "") + ` (exempt column)`);
+      if (S.rushAtt > 0 || rushY !== 0)
+        segs.push(`RUSH <b>${S.rushAtt}</b> att · <b>${rushY.toFixed(0)}</b> yds` +
+          ((prod.tdRush[p.name] || 0) ? ` · <b>${prod.tdRush[p.name]}</b> TD` : ""));
+      if (S.recTgt > 0 || recvY !== 0)
+        segs.push(`REC <b>${S.recCmp}/${S.recTgt}</b> tgt · <b>${recvY.toFixed(0)}</b> yds` +
+          ((prod.tdRecv[p.name] || 0) ? ` · <b>${prod.tdRecv[p.name]}</b> TD` : ""));
+      const defFights = L ? L.def.length : 0;
+      if (defFights > 0 || (L && (L.sack > 0 || L.take > 0))) {
+        let d = `DEF <b>${defFights}</b> fight${defFights === 1 ? "" : "s"}`;
+        if (L.sack) d += ` · <b>${L.sack}</b> sack${L.sack > 1 ? "s" : ""}`;
+        if (L.take) d += ` · <b>${L.take}</b> takeaway${L.take > 1 ? "s" : ""}`;
+        segs.push(d);
+      }
+      if (S.fgAtt > 0 || S.patAtt > 0) {
+        let k = "KICK";
+        if (S.fgAtt > 0) k += ` FG <b>${S.fgMade}/${S.fgAtt}</b>`;
+        if (S.patAtt > 0) k += `${S.fgAtt > 0 ? " · " : " "}PAT <b>${S.patMade}/${S.patAtt}</b>`;
+        segs.push(k);
+      }
+      if (!segs.length) {
+        const fights = L ? L.off.length + L.def.length : 0;
+        segs.push(fights > 0 ? `<b>${fights}</b> fight${fights === 1 ? "" : "s"}, no credited production`
+                             : "did not feature");
+      }
+      html += `<div>${p.pos} <b>${p.name}</b> OVR <b class="g${p.ovr}">${p.ovr}</b>: ${segs.join(" · ")}</div>`;
+      const skill = ["QB", "RB", "FB", "TE"].includes(p.pos) || p.pos.indexOf("WR") === 0;
+      if (skill || held !== 0) {
+        const cap = CAP_SCRIM[p.ovr];
+        const share = pool > 0 ? held / pool : 0;
+        const fill = Math.max(0, Math.min(100, cap > 0 ? (share / cap) * 100 : 0));
+        html += `<div class="bar-row"><span class="ebar"><span class="efill" style="width:${fill.toFixed(1)}%"></span></span> ` +
+          `scrimmage <b>${(share * 100).toFixed(0)}%</b> of pool · cap <b>${(cap * 100).toFixed(0)}%</b></div>`;
+      }
     }
     const cast = prod.castRush + prod.castRecv;
     if (cast > 0 || prod.castTd > 0)
       html += `<div>The cast: ${cast.toFixed(0)} yards (${pool > 0 ? (cast / pool * 100).toFixed(0) : 0}% of pool)` +
         (prod.castTd ? ` · ${prod.castTd} TD` : "") + `</div>`;
-    if (!rows.length && cast === 0) html += `<div>No credited production yet.</div>`;
   }
   $("boxEntries").innerHTML = html;
 }
@@ -10195,6 +10246,18 @@ function lgFor(name) {
                        bat: 0, pbu: 0,
                        finYds: 0, passYds: 0, tdFor: 0, tdAllowed: 0 };
   return G.ledger[name];
+}
+/* the stat line's counting book (per-match statistics, on the
+   approved distribution table): attempts, completions, targets
+   and kick attempts, counted from the engine's own outcomes.
+   The yards and touchdowns themselves print from the
+   production books, where the caps and the flow decided them. */
+function stFor(name) {
+  if (!G.stats[name])
+    G.stats[name] = { passAtt: 0, passCmp: 0, passTD: 0, intThrown: 0,
+                      rushAtt: 0, recTgt: 0, recCmp: 0,
+                      fgAtt: 0, fgMade: 0, patAtt: 0, patMade: 0 };
+  return G.stats[name];
 }
 const GG_BANDS = [["S", 85], ["A", 70], ["B", 55], ["C", 40]];
 const GG_ORDER = { S: 5, A: 4, B: 3, C: 2, D: 1 };
@@ -10515,6 +10578,32 @@ function snap(pn, dc, designId) {
     if (res.batBy) lgFor(res.batBy.name).bat += 1;
     if (res.pbuBy) lgFor(res.pbuBy.name).pbu += 1;
   }
+  /* the stat line's counting book, on the same standing play:
+     a run attempt for the man the engine names as carrier
+     (the credit, or the fumble he lost), a pass attempt and a
+     target wherever the ball was actually thrown, a catch
+     where it was caught. Sacks and exchange fumbles are not
+     attempts: no throw, no carry. */
+  {
+    const kind = PLAYS[pn].kind;
+    if (kind === "run") {
+      if (res.credit) stFor(res.credit[0].name).rushAtt += 1;
+      else if (res.fumBy) stFor(res.fumBy.name).rushAtt += 1;
+    } else {
+      const tgtP = (res.credit && res.credit[1] === "recv") ? res.credit[0] : res.tgt;
+      if (tgtP) {
+        const qbP = res.passCredit ? res.passCredit[0]
+                  : (res.intBy || fslot(off, "QB"));
+        stFor(qbP.name).passAtt += 1;
+        stFor(tgtP.name).recTgt += 1;
+        if (res.credit || res.caught) {
+          stFor(qbP.name).passCmp += 1;
+          stFor(tgtP.name).recCmp += 1;
+        }
+      }
+      if (res.intBy) stFor(res.intBy.name).intThrown += 1;
+    }
+  }
   if (ref && ref.kind === "def" && ref.name !== "YARDS") {
     const yds = ref.name === "DPI" ? Math.max(res.yds, 15) : res.yds + 5;
     G.ballOn += yds;
@@ -10584,7 +10673,11 @@ function doTD(res) {
   G.scores[offKey] += 6;
   if (res.credit) {
     const [fin, kind] = res.credit;
-    prod.creditTd(fin, flowChain(off, fin, kind, G.offPkg));
+    prod.creditTd(fin, flowChain(off, fin, kind, G.offPkg), kind);
+    /* the passing touchdown is the quarterback's own column
+       (spec 3.1): the pool credit above belongs to the
+       finisher, this line is the thrower's */
+    if (res.passCredit) stFor(res.passCredit[0].name).passTD += 1;
     renderBox();
   }
   if (offKey === "KC") {
@@ -10607,6 +10700,7 @@ function doTD(res) {
       const pp = patProb(KC);
       const good = Math.random() < pp;
       lgFor(k.name).touches += 1;   /* a kick attempt is his tested snap (spec 12.3) */
+      stFor(k.name).patAtt += 1; if (good) stFor(k.name).patMade += 1;
       if (good) G.scores.KC += 1;
       const out = `${k.name} (EXTRA POINTS ${k.ab["EXTRA POINTS"].official.g}, ${Math.round(pp * 1000) / 10}%) trots on with the unit. The unit call: the PAT. ` +
                   (good ? `${k.name}'s kick is good.` : `${k.name}'s kick misses.`);
@@ -10634,6 +10728,7 @@ function patKick() {
   const pp = patProb(SF);
   const good = Math.random() < pp;
   lgFor(k.name).touches += 1;   /* a kick attempt is his tested snap (spec 12.3) */
+  stFor(k.name).patAtt += 1; if (good) stFor(k.name).patMade += 1;
   if (good) G.scores.SF += 1;
   /* the player's own unit carries the same name (spec 13.9);
      his choice of the kick was the decision, this is its call */
@@ -10656,6 +10751,7 @@ function userFG() {
   const k = kickerOf(SF);
   const good = fgMake(dist, SF);
   lgFor(k.name).touches += 1;   /* a kick attempt is his tested snap (spec 12.3) */
+  stFor(k.name).fgAtt += 1; if (good) stFor(k.name).fgMade += 1;
   if (good) G.scores.SF += 3;
   const head = "FG UNIT: SAN FRANCISCO";
   const out = `${downText()}: ${k.name} (ACCURACY ${k.ab["ACCURACY"].official.g}) comes on with the unit. The unit call: a ${dist}-yard field goal (${Math.round(fgProb(SF, dist) * 100)}% on the book). ` +
@@ -10673,6 +10769,7 @@ function cpuFG() {
   const k = kickerOf(KC);
   const good = fgMake(dist, KC);
   lgFor(k.name).touches += 1;   /* a kick attempt is his tested snap (spec 12.3) */
+  stFor(k.name).fgAtt += 1; if (good) stFor(k.name).fgMade += 1;
   if (good) G.scores.KC += 3;
   /* the FG UNIT call (spec 13.9): Kansas City's field goal
      is presented as its own unit step, like its try */
@@ -10688,6 +10785,7 @@ function cpuPunt() {
   endDrive(true);
 }
 function endDrive(punted) {
+  renderBox();   /* the box score is current at every change of possession, kicks included */
   G.drive += 1;
   if (G.drive > G.total) { gameOver(); return; }
   G.offKey = oppKey(G.offKey);
@@ -10737,7 +10835,7 @@ function newGame() {
         sheets: { SF: { o: newSheet(), d: newSheet() }, KC: { o: newSheet(), d: newSheet() } },
         prods: { SF: new Production(SF), KC: new Production(KC) },
         flea: { SF: false, KC: false }, hist: [], snaps: 0,
-        designUsed: { SF: {}, KC: {} }, ledger: {}, gameGrades: null,
+        designUsed: { SF: {}, KC: {} }, ledger: {}, stats: {}, gameGrades: null,
         fields: { SF: { off: rollOffense(SF), def: starterField(SF).def },
                   KC: { off: starterField(KC).off, def: rollDefense(KC) } },
         over: false, phase: "offPkg", offPkg: null, defPkg: null, defCall: null };
