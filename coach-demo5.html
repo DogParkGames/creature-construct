@@ -230,6 +230,7 @@
 #tray { margin-bottom: 8px; }
 #tray:empty { display: none; }
 .trayhead { font-weight: 800; font-size: 15px; margin-bottom: 6px; }
+.traytime { font-size: 13px; font-weight: 700; color: #e8c766; margin: 2px 0 6px; }
 .trayhint { color: #aeb4bc; font-size: 11px; font-weight: 400; }
 .traypair { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .traycard { flex: 1 1 0; min-width: 0; }
@@ -9833,6 +9834,50 @@ function finishShift(playName, call, m1) {
   return s;
 }
 
+/* ================= PASS TIME (pass-time-spec, 2026-12-25) =================
+   The clock inside every pass play. TIME NEEDED by concept:
+   quick game and screens 2.0, standard dropback 2.5, deep and
+   play action 3.0 to 3.3 (the flea flicker slowest). The
+   defensive call sets the rush count; pressure is a chance, not
+   a fixed arrival: mean arrival by rush count (four 3.15, five
+   2.91, six or more 2.78; three 3.38 by the same decay), spread
+   0.7, fitted to the verified 2025 charted rates (26.2 percent
+   against four rushers, 38.3 against five, 45.3 against six or
+   more, at the league's 2.7 second average need). The
+   protection fight's margin moves the mean arrival PT_STEP
+   seconds a step (spec range 0.15 to 0.25). A blitz arrives
+   more often, not faster; the thin coverage behind it is
+   already priced in the call mods and the finish shift. */
+const PT_SD = 0.7;
+const PT_MEAN = { 3: 3.38, 4: 3.15, 5: 2.91, 6: 2.78 };
+const PT_RUSH = { "BLITZ EDGE": 5, "BLITZ SAFETY": 5, "PREVENT": 3 };
+const PT_STEP = 0.20;
+const PT_DEEP_NEED = { "DEEP SHOT": 3.2, "PLAY ACTION": 3.2, "FLEA FLICKER": 3.3 };
+function ptNeed(playName, P) {
+  if (P.style === "quick" || P.style === "screen") return 2.0;
+  if (P.style === "deep") return PT_DEEP_NEED[playName] || 3.2;
+  return 2.5;
+}
+function ptPhi(x) {   /* the standard normal CDF */
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const d = Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI);
+  const p = d * t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return x >= 0 ? 1 - p : p;
+}
+function ptPressure(need, rush, shift) {
+  return ptPhi((need - (PT_MEAN[rush] + shift)) / PT_SD);
+}
+/* the pressured split, priced from the verified 2025 lines:
+   sacks about a fifth of pressured dropbacks (a 6 to 7 percent
+   league sack rate at a 30 percent pressure rate), the QB's
+   LEGS grade moving both the sack share and the scramble
+   share, the checkdown completed at the QB's accuracy less
+   the pressure discount, landing pressured completions in the
+   low 50s against the clean mid 60s. */
+const PT_SACK_BASE = 0.20, PT_SACK_LEG = 0.025;
+const PT_SCR_BASE = 0.06, PT_SCR_LEG = 0.035;
+const PT_TA_SHARE = 0.18, PT_CD_OFF = -0.03;
+
 /* ================= personnel packages (spec section 10) ================= */
 const OFF_PKGS = {
   "BASE":   { opens: OFF_PLAYS.slice() },
@@ -10064,7 +10109,20 @@ function ballLabel(p) {
 }
 function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
                        ballOn, togo, texts, shorts, fights, dp1, dp2, op1,
-                       da1, da2) {
+                       da1, da2, deff, defPkg, defCall) {
+  /* the tackle on a conversion or a short stop, priced by
+     distance like any other snap (defense-distance-spec) */
+  const finDp4 = P.primary[0] === P.fin ? dp1 : dp2;
+  const m2_4 = net - m1;
+  const dd4 = (yds, kind) => {
+    if (ballOn + yds >= 100) return null;
+    return ddTackle(deff, defPkg, defCall,
+      { kind, fin, finSpot: P.fin, yds, dpA: finDp4,
+        dpB: finDp4 === dp1 ? dp2 : dp1,
+        holeSpot: P.primary[0], need: ptNeed(playName, P), style: P.style,
+        boostA: ddBoostA(finDp4 === dp1 ? m1 : m2_4),
+        boostB: ddBoostB(finDp4 === dp1 ? m2_4 : m1) });
+  };
   const goalLine = (100 - ballOn) <= 3;
   const style = P.style;
   if (P.kind === "run") {
@@ -10084,13 +10142,19 @@ function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
       for (let i = 0; i < 80; i++) { yds = runGain(playName, net, crush, m1); if (yds >= togo) break; }
       if (yds < togo) yds = togo;
       if (yds > 0) yds = Math.min(yds, 100 - ballOn);
-      return { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "", ...F };
+      const cvR = { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "", ...F };
+      const tkR = dd4(yds, "run");
+      if (tkR) { cvR.tackBy = tkR.by; cvR.tackYbc = tkR.ybc; if (tkR.calledIt) cvR.calledIt = true; }
+      return cvR;
     }
     let yds = togo;
     for (let i = 0; i < 80; i++) { yds = passGain(off, fin, style, net, stuff, goalLine, ballOn); if (yds >= togo) break; }
     if (yds < togo) yds = togo;
     if (yds > 0) yds = Math.min(yds, 100 - ballOn);
-    return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", ...F };
+    const cvP = { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", ...F };
+    const tkP = dd4(yds, "pass");
+    if (tkP) { cvP.tackBy = tkP.by; if (tkP.calledIt) cvP.calledIt = true; }
+    return cvP;
   }
   /* failure: the defensive stops partition the miss (13.8).
      The conversion roll above is already spent; nothing here
@@ -10116,7 +10180,10 @@ function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
     let yds = Math.max(-4, togo - 1);
     for (let i = 0; i < 80; i++) { yds = runGain(playName, net, crush, m1); if (yds < togo) break; }
     if (yds >= togo) yds = Math.max(-4, togo - 1);
-    return { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "", stopMode: "SHORT", ...F };
+    const shR = { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "", stopMode: "SHORT", ...F };
+    const tkS = dd4(yds, "run");
+    if (tkS) { shR.tackBy = tkS.by; shR.tackYbc = tkS.ybc; if (tkS.calledIt) shR.calledIt = true; }
+    return shR;
   }
   if (playName === "FLEA FLICKER" && m1 <= -2 && Math.random() < 0.25)
     return { yds: 0, tov: true, texts, shorts, fights, note: "FUMBLE on the exchange", fumBy: op1, stopMode: "FUMBLE", ...F };
@@ -10163,10 +10230,270 @@ function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
   if (yds >= togo) yds = 0;
   if (yds > 0) {
     yds = Math.min(yds, 100 - ballOn);
-    return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", stopMode: "SHORT", ...F };
+    const shP = { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", stopMode: "SHORT", ...F };
+    const tkQ = dd4(yds, "pass");
+    if (tkQ) { shP.tackBy = tkQ.by; if (tkQ.calledIt) shP.calledIt = true; }
+    return shP;
   }
-  if (yds < 0) return { yds, texts, shorts, fights, note: "", stopMode: "SHORT", tgt: fin, caught: true, ...F };
+  if (yds < 0) {
+    const shN = { yds, texts, shorts, fights, note: "", stopMode: "SHORT", tgt: fin, caught: true, ...F };
+    const tkN = dd4(yds, "pass");
+    if (tkN) { shN.tackBy = tkN.by; if (tkN.calledIt) shN.calledIt = true; }
+    return shN;
+  }
   return { yds: 0, texts, shorts, fights, note: "incomplete", stopMode: "INCOMPLETE", tgt: fin, ...F };
+}
+
+/* the clock beat the call (pass-time-spec section 3): the
+   route dies and the QB lives on his traits. A sack is not an
+   attempt; a scramble is a rush; a throwaway and a checkdown
+   are attempts, the checkdown at reduced value. */
+function resolvePressure(off, deff, playName, D, qb, fin, dpRush, opProt,
+                         defPkg, ballOn, texts, shorts, fights, need, pPress, defCall) {
+  const base = { texts, shorts, fights, pressure: true, ptNeed: need, ptP: pPress };
+  const legsZ = zoneOf(qb, "LEGS");
+  const u = Math.random();
+  const sackP = clamp(PT_SACK_BASE + (3 - legsZ) * PT_SACK_LEG, 0.10, 0.34);
+  if (u < sackP) {
+    const sackBy = dpRush || defAnswerer(deff, "DE1", defPkg);
+    if (ballOn <= 2)
+      return { ...base, yds: 0, safety: true, note: "SACK in the end zone", sackBy, sackOn: opProt };
+    return { ...base, yds: -7, note: (D && D.sackNote) || "SACK (the rush got home)", sackBy, sackOn: opProt };
+  }
+  const scrP = clamp(PT_SCR_BASE + legsZ * PT_SCR_LEG, 0, 0.30);
+  if (u < sackP + scrP) {
+    let yds = pyr(gain(1.5 + 1.3 * legsZ, 4.0, -1, 22));
+    if (yds > 0) yds = Math.min(yds, 100 - ballOn);
+    const scrRes = { ...base, yds, note: `PRESSURE: ${qb.name} scrambles`, credit: [qb, "rush", yds], scramble: true };
+    if (ballOn + yds < 100) {
+      /* the tackle on the scramble, priced by distance; the
+         rusher who flushed him carries the tested boost */
+      const tk = ddTackle(deff, defPkg, defCall,
+        { kind: "run", fin: qb, finSpot: "QB", yds, dpA: null, dpB: dpRush,
+          holeSpot: "QB", baseT: need * 0.75 });
+      if (tk) { scrRes.tackBy = tk.by; scrRes.tackYbc = tk.ybc; if (tk.calledIt) scrRes.calledIt = true; }
+    }
+    return scrRes;
+  }
+  if (Math.random() < PT_TA_SHARE)
+    return { ...base, yds: 0, note: "PRESSURE: thrown away", tgt: fin };
+  const rb = fslot(off, "RB"), te = fslot(off, "TE");
+  const cd = playName === "SCREEN" ? fin : (fin !== rb ? rb : te);
+  const pCD = clamp(value(qb, "ACCURACY") / 100 + PT_CD_OFF, 0.35, 0.85);
+  if (Math.random() < pCD) {
+    let yds = playName === "SCREEN" ? pyr(gain(1.0, 3.2, -4, 11))
+                                    : pyr(gain(4.2, 3.4, -2, 15));
+    if (yds > 0) yds = Math.min(yds, 100 - ballOn);
+    const cdRes = { ...base, yds, note: `PRESSURE: checkdown to ${cd.name}`,
+             credit: [cd, "recv", yds], passCredit: [qb, yds], tgt: cd };
+    if (ballOn + yds < 100) {
+      /* the tackle on the checkdown, priced by distance */
+      const cdSpot = cd === rb ? "RB" : cd === te ? "TE" : cd.pos;
+      const tk = ddTackle(deff, defPkg, defCall,
+        { kind: "pass", fin: cd, finSpot: cdSpot, yds, dpA: null, dpB: dpRush,
+          need, style: playName === "SCREEN" ? "screen" : "quick" });
+      if (tk) { cdRes.tackBy = tk.by; if (tk.calledIt) cdRes.calledIt = true; }
+    }
+    return cdRes;
+  }
+  return { ...base, yds: 0, note: `PRESSURE: the checkdown to ${cd.name} is hurried off`, tgt: cd };
+}
+
+/* ================= defense by distance (defense-distance-spec) =================
+   Shane's ruling (2026-12-26): the keyed man gets credit when
+   he makes the play, and the other ten defenders make their
+   plays priced by distance. Every run and completed pass now
+   names its tackler from a weighted draw over all eleven:
+   weight = his grade for the play type x his proximity to the
+   finish point inside his reach, where reach = his speed (from
+   his grades) x the play's duration. A finish beyond a man's
+   reach prices him at zero: the backside corner does not tackle
+   the dive, the deep safety runs down the long one. Sacks,
+   pressures and coverage wins stay with their tests; this
+   prices only the tackle. The coordinates are football
+   coordinates (lateral percent of the 53.3-yard width, yards
+   from the line), not the display's spread-out formation.
+   Anchors counted 2026-12-26 from nflverse play-by-play 2025
+   (REG, solo 1.0 / assist 0.5, defense-cache/anchors.md):
+   tackle shares on runs + completions DL 19.3 / LB 34.1 /
+   DB 46.7; runs only 30.7 / 37.7 / 31.6; completions only
+   4.1 / 29.3 / 66.6; safety share 11.0% on gains of 3 or
+   less, 41.3% on gains of 15+. */
+const DD_SPOTS = ["DE1", "DT_STRONG", "DT_WEAK", "DE2", "MIKE", "WILL", "SAM",
+                  "CB1", "CB2", "FS", "SS"];
+const DD_DEF_POS = { DE1: [30, 1], DT_STRONG: [44, 1], DT_WEAK: [56, 1], DE2: [70, 1],
+                     MIKE: [50, 4.5], WILL: [34, 4], SAM: [66, 4],
+                     CB1: [8, 1.5], CB2: [92, 1.5], SS: [62, 8], FS: [42, 12] };
+const DD_OFF_POS = { QB: [50, -5], RB: [50, -7], TE: [74, -0.5],
+                     WR1: [8, -0.5], WR2: [92, -0.5], WR3: [24, -1],
+                     LT: [38, 0], LG: [44, 0], C: [50, 0], RG: [56, 0], RT: [62, 0] };
+const DD_SPD = { DL: 7.3, LB: 8.35, DB: 9.65 };        /* yards a second, by group */
+const DD_PACE = 6.0;                                    /* the carrier's effective pace over a run, yards a second */
+const DD_SHED_RUN = { DL: 1.8, LB: 1.5, DB: 0.5 };      /* yards of engagement a man sheds before he pursues */
+const DD_SHED_PASS = { DL: 0, LB: 1.0, DB: 0.5 };       /* a rushing lineman is engaged and turned around */
+const DD_TAU_RUN = 0.8, DD_TAU_PASS = 1.5;              /* the race fade, in seconds behind the first arrival */
+const DD_DELAY_RUN = { DL: 0, LB: 0.30, DB: 0.10 };     /* read-and-shed time before a man pursues, by group */
+const DD_DELAY_PASS = { DL: 0, LB: 0.15, DB: 0 };
+const DD_DETAIN_RUN = { DL: 0.30, LB: 0.30, DB: 0.22 }; /* how far engagement drags a free arrival toward the whistle */
+const DD_DETAIN_PASS = { DL: 0.30, LB: 0.32, DB: 0.10 };
+const DD_SPD_STEP = 0.22;                               /* per grade zone off the middle */
+const DD_PASS_EFF = { DL: 0.30, LB: 0.85, DB: 0.90 };   /* pursuit efficiency while a pass is in the air */
+const DD_CATCH = { quick: 5, screen: -1, mid: 9, deep: 24 };
+const DD_FIN_BOOST = 2.1, DD_TEST_BOOST = 1.32;
+let DD_KEY = null;   /* the user's keyed defender for this snap (set by the Demo 5 wrapper) */
+let DD_LAST = null;  /* the last draw's bookkeeping, for the calibration battery */
+function ddGroup(p) {
+  if (p.pos === "DE" || p.pos === "DT") return "DL";
+  if (p.pos === "LB") return "LB";
+  return "DB";
+}
+function ddZone(p, label) { return p.ab[label] ? p.ab[label].official.z : 3; }
+function ddCarrierSpeed(fin) {
+  const base = fin.pos === "RB" ? 9.2 : fin.pos === "TE" ? 8.8
+             : fin.pos === "QB" ? 9.0 : 9.6;
+  const lab = fin.pos === "RB" ? "RUSH" : fin.pos === "QB" ? "LEGS" : "YARDAGE";
+  return base + DD_SPD_STEP * (ddZone(fin, lab) - 3);
+}
+/* the tested men's boosts ride their fight margins (the spec:
+   the finishing test's defender carries the largest weight
+   WHEN HE WINS HIS TEST). A man the offense beat in his fight
+   was blocked or wrong-footed on this snap: his weight
+   craters, and the cleanup belongs to the men the play ran
+   into next. Margins are from the offense's side. */
+function ddBoostA(m) { return m <= -2 ? 2.8 : m === -1 ? 2.6 : m === 0 ? 2.0 : m === 1 ? 1.15 : 0.55; }
+function ddBoostB(m) { return m <= -2 ? 2.2 : m === -1 ? 1.8 : m === 0 ? 1.45 : m === 1 ? 1.0 : 0.5; }
+function ddCpuKey(deff, defPkg, defCall, dpA, dpB) {
+  /* the computer keys by the same rules, hidden until the snap:
+     its call names its man the way the user's key names his */
+  if (defCall === "COVER 2") return defAnswerer(deff, "FS", defPkg);
+  if (defCall === "STACK") return defAnswerer(deff, "MIKE", defPkg);
+  if (defCall === "BLITZ EDGE")
+    return (dpA && dpA.pos === "DE") ? dpA : defAnswerer(deff, "DE1", defPkg);
+  if (defCall === "COVER 1 MAN") return dpB || null;
+  return null;
+}
+function ddTackle(deff, defPkg, defCall, o) {
+  /* o: { kind: "run"|"pass", fin, finSpot, yds, dpA (the defender in the
+     finisher's own fight), dpB (the other tested defender), holeSpot
+     (runs: the primary offensive spot), need, style (passes) } */
+  const finPos = DD_OFF_POS[o.finSpot] || [50, -1];
+  const cSpd = ddCarrierSpeed(o.fin);
+  let fx, dur, startPt = null;
+  if (o.kind === "run") {
+    const holeX = o.holeSpot && DD_OFF_POS[o.holeSpot] ? DD_OFF_POS[o.holeSpot][0] : 50;
+    fx = 0.6 * holeX + 0.4 * finPos[0];
+    startPt = { x: finPos[0] * 0.533, y: finPos[1] };
+    const path = Math.hypot(fx * 0.533 - startPt.x, o.yds - startPt.y);
+    if (o.baseT != null) {
+      dur = o.baseT + path / cSpd;   /* a scramble: the clock already ran */
+    } else {
+      /* the play's duration at the carrier's effective pace:
+         he accelerates, cuts and fights through contact, so
+         the path takes far longer than his sprint speed
+         implies (real plays run about 4 to 6 seconds); every
+         defender's reach is priced against that clock */
+      dur = 0.55 + path / DD_PACE;
+    }
+  } else {
+    fx = finPos[0];
+    const cd = o.style === "screen" ? -1
+             : clamp(o.yds, 0, DD_CATCH[o.style] || 9);
+    dur = (o.need || 2.5) + Math.abs(o.yds - cd) / cSpd;
+  }
+  const F = { x: fx * 0.533, y: o.yds };
+  const rows = [];
+  const seen = new Set();
+  for (const spot of DD_SPOTS) {
+    const p = defAnswerer(deff, spot, defPkg);
+    if (!p || seen.has(p.name)) continue;
+    seen.add(p.name);
+    let al = DD_DEF_POS[spot];
+    if ((defPkg === "NICKEL" || defPkg === "DIME") && spot === "SAM") al = [24, 2.5];
+    if (defPkg === "DIME" && spot === "WILL") al = [76, 2.5];
+    const grp = ddGroup(p);
+    const zTkl = ddZone(p, "TACKLING");
+    let zMain;
+    if (o.kind === "run")
+      zMain = ddZone(p, grp === "DL" ? "RUN STUFF" : grp === "LB" ? "RUN FIT"
+                        : (p.pos === "FS" || p.pos === "SS") ? "RUN SUPPORT" : "TACKLING");
+    else
+      zMain = ddZone(p, p.ab["COVERAGE"] ? "COVERAGE" : "TACKLING");
+    /* grades separate men modestly on runs (a zone is a band,
+       not a doubling); they speak louder in coverage */
+    const eMain = o.kind === "run" ? 1.15 : 1.30, eTkl = o.kind === "run" ? 1.08 : 1.16;
+    const gradeF = Math.pow(eMain, zMain - 3) * Math.pow(eTkl, zTkl - 3);
+    const dist = Math.hypot(al[0] * 0.533 - F.x, al[1] - F.y);
+    let spd = DD_SPD[grp] + DD_SPD_STEP * (zMain - 3);
+    if (o.kind === "pass") spd *= DD_PASS_EFF[grp];
+    /* arrival at the finish: he sheds his engagement (the
+       front's shed radius), then runs his distance at his
+       speed. The play ends when the first man arrives, so
+       the draw is a race: weight fades exponentially with
+       how far behind the earliest arrival a man is, and a
+       man who cannot arrive by the whistle (plus the beat
+       the tackle itself takes) is out, bar a thin tail. */
+    let dly = (o.kind === "run" ? DD_DELAY_RUN : DD_DELAY_PASS)[grp];
+    if (o.kind === "run" && grp === "DB")
+      /* corners turn and run to the ball; safeties read from
+         depth, honor the fake, then come down */
+      dly = (spot === "FS" || spot === "SS") ? 0.35 : 0.05;
+    let arr = Math.max(0, dist - (o.kind === "run" ? DD_SHED_RUN : DD_SHED_PASS)[grp]) / spd + dly;
+    if (o.kind === "run") {
+      /* an untested front man was blocked by design: he sheds
+         a full block the fights never priced. And a man who
+         starts well behind the finish depth is chasing a
+         carrier moving away from him: his arrival slips by
+         the yards he has to chase. */
+      const tested = p === o.dpA || p === o.dpB;
+      if (!tested && grp === "DL") arr += 0.35;
+      if (!tested && grp === "LB") arr += 0.15;
+      if (al[1] < o.yds - 3) arr += (o.yds - 3 - al[1]) * (grp === "DB" ? 0.03 : grp === "LB" ? 0.06 : 0.05);
+    }
+    const boost = p === o.dpA ? (o.boostA != null ? o.boostA : DD_FIN_BOOST)
+                : p === o.dpB ? (o.boostB != null ? o.boostB : DD_TEST_BOOST) : 1;
+    rows.push({ p, spot, grp, ax: al[0] * 0.533, ay: al[1], dist, arr, gradeF, boost, w: 0 });
+  }
+  /* detention: a free arrival is not when a man makes the
+     play. In the branch of the world where the gain reached
+     its finish, the men who could have arrived early were
+     held up getting there: engagement and traffic push every
+     arrival toward the whistle, front men most, backs in
+     space least. The race runs on the detained arrivals. */
+  const det = o.kind === "run" ? DD_DETAIN_RUN : DD_DETAIN_PASS;
+  for (const r of rows) r.arrEff = r.arr + det[r.grp] * Math.max(0, dur - r.arr);
+  const tau = o.kind === "run" ? DD_TAU_RUN : DD_TAU_PASS;
+  const minArr = rows.reduce((a, r) => Math.min(a, r.arrEff), Infinity);
+  for (const r of rows) {
+    const fade = Math.exp(-(r.arrEff - minArr) / tau);
+    r.w = r.gradeF * r.boost * (r.arr <= dur + 0.35 ? fade
+          : r.arr <= dur + 1.1 ? 0.05 * fade : 0);
+  }
+  const tot = rows.reduce((a, r) => a + r.w, 0);
+  let win = null;
+  if (tot > 0) {
+    let pick = Math.random() * tot;
+    for (const r of rows) { pick -= r.w; if (pick <= 0) { win = r; break; } }
+    if (!win) win = rows[rows.length - 1];
+  } else {
+    win = rows.find((r) => r.p === o.dpA) || rows[0] || null;
+  }
+  if (!win) { DD_LAST = null; return null; }
+  const out = { by: win.p };
+  if (o.kind === "run" && startPt) {
+    /* the YBC proxy: where the tackler's closest approach meets
+       the carrier's path, in yards past the line */
+    const vx = F.x - startPt.x, vy = F.y - startPt.y;
+    const L2 = vx * vx + vy * vy;
+    const t = L2 > 0 ? clamp(((win.ax - startPt.x) * vx + (win.ay - startPt.y) * vy) / L2, 0, 1) : 1;
+    out.ybc = startPt.y + t * vy;
+  }
+  const keyed = DD_KEY || ddCpuKey(deff, defPkg, defCall, o.dpA, o.dpB);
+  if (keyed && keyed === win.p) out.calledIt = true;
+  DD_LAST = { winner: win.p.name, winnerSpot: win.spot, dist: win.dist, arr: win.arrEff, dur,
+              calledIt: !!out.calledIt, keyed: keyed ? keyed.name : null,
+              rows: rows.map((r) => ({ name: r.p.name, spot: r.spot, dist: +r.dist.toFixed(1),
+                                       arr: +r.arrEff.toFixed(2), w: +r.w.toFixed(3) })) };
+  return out;
 }
 
 /* ================= one snap (port of full-roster-sim play()) ================= */
@@ -10257,7 +10584,7 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
   if (down === 4)
     return resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff,
                          m1, ballOn, togo, texts, shorts, fights, dp1, dp2, op1,
-                         da1, da2);
+                         da1, da2, deff, defPkg, defCall);
   if (P.kind === "run") {
     if (stuff && ballOn <= 1 && Math.random() < 0.5)
       return { yds: 0, safety: true, texts, shorts, fights, note: "stuffed in the end zone" };
@@ -10271,23 +10598,47 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
        in the readout, the record, and every ledger downstream;
        the score is unchanged. */
     if (yds > 0) yds = Math.min(yds, 100 - ballOn);
-    return { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "" };
+    const runRes = { yds, texts, shorts, fights, credit: [fin, "rush", yds], note: "" };
+    if (ballOn + yds < 100) {
+      /* the tackle, priced by distance (defense-distance-spec) */
+      const finDp = P.primary[0] === finName ? dp1 : dp2;
+      let bA4 = ddBoostA(finDp === dp1 ? m1 : m2);
+      const bB4 = ddBoostB(finDp === dp1 ? m2 : m1);
+      /* the climb: when the other fight's lineman won, he
+         climbed to the second level and blocked the
+         finisher's linebacker on his way to the ball */
+      const otherOs = finDp === dp1 ? os2 : os1, otherM = finDp === dp1 ? m2 : m1;
+      if (deff[finDp] && deff[finDp].pos === "LB" && otherM >= 1
+          && ["LT", "LG", "C", "RG", "RT"].includes(otherOs)) bA4 *= 0.55;
+      const tk = ddTackle(deff, defPkg, defCall,
+        { kind: "run", fin, finSpot: finName, yds, dpA: finDp,
+          dpB: finDp === dp1 ? dp2 : dp1, holeSpot: os1,
+          boostA: bA4, boostB: bB4 });
+      if (tk) { runRes.tackBy = tk.by; runRes.tackYbc = tk.ybc; if (tk.calledIt) runRes.calledIt = true; }
+    }
+    return runRes;
   }
   /* passes */
   const cmpPct = value(qb, "ACCURACY") / 100.0;
   const style = P.style;
-  if (PROTECTION_PLAYS.includes(playName) && m1 <= -2 && Math.random() < 0.35) {
-    if (ballOn <= 2) return { yds: 0, safety: true, texts, shorts, fights, note: "SACK in the end zone", sackBy: dp1, sackOn: op1 };
-    return { yds: -7, texts, shorts, fights, note: "SACK", sackBy: dp1, sackOn: op1 };
-  }
-  if (D && D.sackNote && m1 <= -2 && Math.random() < 0.35) {
-    if (ballOn <= 2) return { yds: 0, safety: true, texts, shorts, fights, note: "SACK in the end zone", sackBy: dp1, sackOn: op1 };
-    return { yds: -7, texts, shorts, fights, note: D.sackNote, sackBy: dp1, sackOn: op1 };
-  }
-  if (playName === "PLAY ACTION" && !(D && D.noBite) && m1 <= -2 && m2 <= -1 && Math.random() < 0.15) {
-    if (ballOn <= 2) return { yds: 0, safety: true, texts, shorts, fights, note: "SACK in the end zone (nobody bit)", sackBy: dp1, sackOn: op1 };
-    return { yds: -7, texts, shorts, fights, note: "SACK (nobody bit, the coverage held)", sackBy: dp1, sackOn: op1 };
-  }
+  /* PASS TIME (pass-time-spec): the clock runs before the route.
+     The protection fight is the effective primary when it tests
+     pass block against pass rush, and its margin moves the
+     arrival; plays the book does not protect get the league
+     average line. If pressure lands, the called route dies in
+     resolvePressure. The old margin-gated sack branches are
+     retired: the clock prices every sack now, and a design's
+     sack note rides its pressured sacks. */
+  const need = ptNeed(playName, P);
+  const protFight = oa1 === "PASS BLOCK" && da1 === "PASS RUSH";
+  const pPress = ptPressure(need, PT_RUSH[defCall] || 4,
+                            protFight ? PT_STEP * m1 : 0);
+  if (Math.random() < pPress)
+    return resolvePressure(off, deff, playName, D, qb, fin,
+                           protFight ? dp1 : null,
+                           protFight ? op1 : fslot(off, "LT"),
+                           defPkg, ballOn, texts, shorts, fights,
+                           need, pPress, defCall);
   if (playName === "FLEA FLICKER" && m1 <= -2 && Math.random() < 0.25)
     return { yds: 0, tov: true, texts, shorts, fights, note: "FUMBLE on the exchange", fumBy: op1 };
   let p;
@@ -10308,12 +10659,23 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
   if (Math.random() < p) {
     let yds = passGain(off, fin, style, net, stuff, goalLine, ballOn);
     if (yds > 0) yds = Math.min(yds, 100 - ballOn);   /* goal-line crediting (spec 12) */
-    return { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "" };
+    const cmpRes = { yds, texts, shorts, fights, credit: [fin, "recv", yds], passCredit: [qb, yds], note: "", ptNeed: need, ptP: pPress };
+    if (ballOn + yds < 100) {
+      /* the tackle, priced by distance (defense-distance-spec) */
+      const finDp = P.primary[0] === finName ? dp1 : dp2;
+      const tk = ddTackle(deff, defPkg, defCall,
+        { kind: "pass", fin, finSpot: finName, yds, dpA: finDp,
+          dpB: finDp === dp1 ? dp2 : dp1, need, style,
+          boostA: ddBoostA(finDp === dp1 ? m1 : m2),
+          boostB: ddBoostB(finDp === dp1 ? m2 : m1) });
+      if (tk) { cmpRes.tackBy = tk.by; if (tk.calledIt) cmpRes.calledIt = true; }
+    }
+    return cmpRes;
   }
   const intP = style === "deep" ? (stuff ? 0.12 : 0.05) : (stuff ? 0.10 : 0.0);
   if (Math.random() < intP)
-    return { yds: 0, tov: true, texts, shorts, fights, note: `INTERCEPTED (thrown at ${fin.name})`, intBy: qb, takeBy: dp2, tgt: fin };
-  return { yds: 0, texts, shorts, fights, note: "incomplete", tgt: fin };
+    return { yds: 0, tov: true, texts, shorts, fights, note: `INTERCEPTED (thrown at ${fin.name})`, intBy: qb, takeBy: dp2, tgt: fin, ptNeed: need, ptP: pPress };
+  return { yds: 0, texts, shorts, fights, note: "incomplete", tgt: fin, ptNeed: need, ptP: pPress };
 }
 
 /* ================= production and the caps (points-distribution table) ================= */
@@ -10654,8 +11016,10 @@ function renderBox() {
         segs.push(`REC <b>${S.recCmp}/${S.recTgt}</b> tgt · <b>${recvY.toFixed(0)}</b> yds` +
           ((prod.tdRecv[p.name] || 0) ? ` · <b>${prod.tdRecv[p.name]}</b> TD` : ""));
       const defFights = L ? L.def.length : 0;
-      if (defFights > 0 || (L && (L.sack > 0 || L.take > 0))) {
+      if (defFights > 0 || (L && (L.sack > 0 || L.take > 0 || L.tkl > 0))) {
         let d = `DEF <b>${defFights}</b> fight${defFights === 1 ? "" : "s"}`;
+        if (L.tkl) d += ` · <b>${L.tkl}</b> tackle${L.tkl > 1 ? "s" : ""}`;
+        if (L.calledIt) d += ` · <b>${L.calledIt}</b> called it`;
         if (L.sack) d += ` · <b>${L.sack}</b> sack${L.sack > 1 ? "s" : ""}`;
         if (L.take) d += ` · <b>${L.take}</b> takeaway${L.take > 1 ? "s" : ""}`;
         segs.push(d);
@@ -10718,7 +11082,7 @@ function renderRosters() {
 function lgFor(name) {
   if (!G.ledger[name])
     G.ledger[name] = { off: [], def: [], touches: 0, fum: 0, intFor: 0, take: 0, sack: 0, sackOn: 0,
-                       bat: 0, pbu: 0,
+                       bat: 0, pbu: 0, tkl: 0, calledIt: 0,
                        finYds: 0, passYds: 0, tdFor: 0, tdAllowed: 0 };
   return G.ledger[name];
 }
@@ -10744,7 +11108,7 @@ function computeGameGrades() {
     for (const p of T.players) {
       const L = G.ledger[p.name] ||
         { off: [], def: [], touches: 0, fum: 0, intFor: 0, take: 0, sack: 0, sackOn: 0,
-          bat: 0, pbu: 0,
+          bat: 0, pbu: 0, tkl: 0, calledIt: 0,
           finYds: 0, passYds: 0, tdFor: 0, tdAllowed: 0 };
       const margins = [...L.off, ...L.def];
       const snaps = margins.length;
@@ -10774,15 +11138,18 @@ function computeGameGrades() {
       const crushes = margins.filter((m) => m >= 2).length;
       score += 2 * crushes + 5 * tds + 10 * L.take + 6 * L.sack
              + 4 * (L.bat || 0) + 4 * (L.pbu || 0)
+             + 2 * (L.tkl || 0) + 3 * (L.calledIt || 0)
              - 12 * L.fum - 10 * L.intFor - 6 * L.sackOn - 5 * (L.tdAllowed || 0);
       if (L.tdAllowed) parts.push(`${L.tdAllowed} TD allowed`);
       if (L.sack) parts.push(`${L.sack} sack${L.sack > 1 ? "s" : ""}`);
       if (L.bat) parts.push(`${L.bat} batted down`);
       if (L.pbu) parts.push(`${L.pbu} broken up`);
+      if (L.tkl) parts.push(`${L.tkl} tackle${L.tkl > 1 ? "s" : ""}`);
+      if (L.calledIt) parts.push(`called it ${L.calledIt}x`);
       if (L.take) parts.push(`${L.take} takeaway${L.take > 1 ? "s" : ""}`);
       if (L.fum) parts.push("lost a fumble");
       if (L.intFor) parts.push(`${L.intFor} interception${L.intFor > 1 ? "s" : ""} thrown`);
-      const vol = snaps + L.touches;
+      const vol = snaps + L.touches + (L.tkl || 0);
       if (vol === 0) { score = 25; parts.length = 0; parts.push("did not feature"); }
       let g = "D";
       for (const [letter, edge] of GG_BANDS) if (score >= edge) { g = letter; break; }
@@ -10894,7 +11261,7 @@ function renderAll() {
         const p = slots[sp];
         return `<div data-act="key" data-spot="${sp}" class="${D5.keySpot === sp ? "sel" : ""}">${d5Card(p, "SF", "")}<div class="tile-name" style="text-align:center">${sp.replace("_", " ")}</div></div>`;
       }).join("") + `</div>` +
-      (D5.keyCall ? `<div class="shadeinfo">Key: <b>${slots[D5.keySpot].name}</b> shades to <b>${D5.keyCall}</b>. ${DEF_CALL_INFO[D5.keyCall][0]} Concedes: ${DEF_CALL_INFO[D5.keyCall][1]}</div>` : "") +
+      (D5.keyCall ? `<div class="shadeinfo">Key: <b>${slots[D5.keySpot].name}</b> shades to <b>${D5.keyCall}</b>. ${DEF_CALL_INFO[D5.keyCall][0]} Concedes: ${DEF_CALL_INFO[D5.keyCall][1]} If he makes the play, you called it.</div>` : "") +
       `<button class="bigbtn snapbtn" ${D5.keyCall ? "" : "disabled"} onclick="d5SnapDefense()">SNAP</button>`;
   } else if (G.phase === "pat") {
     const k = kickerOf(off);
@@ -11045,6 +11412,13 @@ function snap(pn, dc, designId) {
        and a pass broken up in coverage */
     if (res.batBy) lgFor(res.batBy.name).bat += 1;
     if (res.pbuBy) lgFor(res.pbuBy.name).pbu += 1;
+    /* the tackle (defense-distance-spec): a play made like
+       any other, with the keyed man's CALLED IT credit riding
+       on top of it when the call named the man who finished */
+    if (res.tackBy) {
+      lgFor(res.tackBy.name).tkl += 1;
+      if (res.calledIt) lgFor(res.tackBy.name).calledIt += 1;
+    }
   }
   /* the stat line's counting book, on the same standing play:
      a run attempt for the man the engine names as carrier
@@ -11057,6 +11431,10 @@ function snap(pn, dc, designId) {
     if (kind === "run") {
       if (res.credit) stFor(res.credit[0].name).rushAtt += 1;
       else if (res.fumBy) stFor(res.fumBy.name).rushAtt += 1;
+    } else if (res.credit && res.credit[1] === "rush") {
+      /* a scramble under pressure: a rush attempt for the
+         quarterback, no throw and no target (pass-time-spec) */
+      stFor(res.credit[0].name).rushAtt += 1;
     } else {
       const tgtP = (res.credit && res.credit[1] === "recv") ? res.credit[0] : res.tgt;
       if (tgtP) {
@@ -11121,6 +11499,12 @@ function snap(pn, dc, designId) {
   if (res.note === "incomplete") out = `Incomplete. No gain.${flagNote}`;
   else if (res.note) out = `${res.note}: ${res.yds} yards.${flagNote}`;
   else out = `${gainText(res)}${flagNote}`;
+  if (res.tackBy) {
+    out += ` Tackle by ${res.tackBy.name}.`;
+    if (res.calledIt)
+      out += defKey === "SF" ? " CALLED IT: your key made the play."
+                             : " CALLED IT: their key had him.";
+  }
   if (isFourth && res.fourthP !== undefined)
     out += ` The 4th-down book had the try at ${Math.round(res.fourthP * 100)}% (${Math.round(res.fourthBase * 100)}% at this distance, moved by the fights): ${res.yds >= preTogo ? "converted" : "stopped short"}.`;
   if (res.yds >= preTogo) { G.down = 1; G.togo = Math.min(10, 100 - G.ballOn); }
@@ -11325,13 +11709,20 @@ function newGame() {
    field up the screen (spec 1A), deals the cards, and drives the
    same engine through them. */
 const D5 = { feat: null, play: null, playIdx: 0, keySpot: null, keyCall: null,
+             keyPlayer: null,
              scene: null, anim: null, resQ: [], flipped: {}, flipAt: 0,
              pendingCall: null, animMs: 1150, kickMs: 900 };
 /* observation only: the resolver's own results, kept so the field
    can play the snap out. Engine returns and books untouched. */
 const _d5ResolvePlay = resolvePlay;
 resolvePlay = function () {
+  /* the user's keyed defender rides into the resolver so the
+     distance draw can pay the CALLED IT credit (the key spot
+     itself is cleared by the snap button before this runs;
+     d5SnapDefense stashes the man himself) */
+  DD_KEY = (arguments[1] === TEAMS.SF && D5.keyPlayer) ? D5.keyPlayer : null;
   const r = _d5ResolvePlay.apply(null, arguments);
+  DD_KEY = null;
   D5.resQ.push({ play: arguments[4], res: r });
   return r;
 };
@@ -11535,7 +11926,26 @@ function d5TrayHTML() {
       `<div class="traymid"><div class="trayline">${line}</div><div class="trayvs">LINE</div></div>` +
       `<div class="traycard">${d5Card(dp, defKey, "")}<div class="traylab">${ABBR[dl] || dl} <b class="g${dp.ab[dl].official.g}">${dp.ab[dl].official.g}</b></div></div></div>`;
   }).join("");
-  return `<div class="trayhead">${D5.play} · featuring ${fslot(off, P.fin).name} <span class="trayhint">tap his card again for another of his plays</span></div>` + rows;
+  let timeLine = "";
+  if (P.kind === "pass") {
+    /* PASS TIME on the tray (pass-time-spec section 5): the
+       race as a chance against the league rush mix, moved by
+       the protection pair's expected margin; the defensive
+       call itself stays hidden. */
+    const need = ptNeed(D5.play, P);
+    let shift = 0;
+    if (P.primary[1] === "PASS BLOCK" && P.primary[3] === "PASS RUSH") {
+      const op = fslot(off, P.primary[0]), dp = defAnswerer(deff, P.primary[2], G.defPkg);
+      const dl = defLabel(dp, P.primary[3]);
+      const az = clamp(pickLine(G.sheets[offKey].o, op, P.primary[1]).z + pkgOffMod(D5.play, G.offPkg, 0), 1, 5);
+      const dz = clamp(pickLine(G.sheets[defKey].d, dp, dl).z + pkgDefMod(D5.play, G.defPkg, 0, dl, G.offPkg, P.primary[2]), 1, 5);
+      const bp = bandProbs(az, dz);
+      shift = PT_STEP * (-2 * bp.STUFF - bp.HELD + bp.EDGE + 2 * bp.CRUSH) / 100;
+    }
+    const pc = [[4, 0.71], [5, 0.20], [6, 0.09]].reduce((a, rw) => a + rw[1] * ptPressure(need, rw[0], shift), 0);
+    timeLine = `<div class="traytime">needs ${need.toFixed(1)} · pressure beats it about ${Math.round(pc * 100)}%</div>`;
+  }
+  return `<div class="trayhead">${D5.play} · featuring ${fslot(off, P.fin).name} <span class="trayhint">tap his card again for another of his plays</span></div>` + rows + timeLine;
 }
 /* ---- the hand ---- */
 const D5_SLOT_PLAYS = { QB: ["QB KEEPER"],
@@ -11598,6 +12008,8 @@ function d5SnapCommon(engineCall) {
     anim.ballName = fin ? fin.name : fslot(off, "QB").name;
     anim.toYard = clamp(anim.ballOn0 + (res.yds || 0), 0.5, 101.5);
     anim.converge = (res.fights || []).map((fd) => ({ name: fd.dp.name, yard: clamp(anim.ballOn0 + Math.max(0, Math.min(res.yds || 0, 9)) + 0.5, 0, 100) }));
+    /* the tackler's token closes to the finish spot */
+    if (res.tackBy) anim.converge.push({ name: res.tackBy.name, yard: clamp(anim.ballOn0 + (res.yds || 0), 0, 100) });
   }
   if (res.takeBy) anim.takeName = res.takeBy.name;
   if (G.scores[offKey] > anim.score0 || G.scores[defKey] > anim.scoreD0) anim.td = true;
@@ -11615,6 +12027,7 @@ function d5SnapDefense() {
   if (!D5.keyCall || D5.anim) return;
   d5ClearScene();
   const call = D5.keyCall;
+  D5.keyPlayer = D5.keySpot ? (d5DefSlots(TEAMS.SF, G.defPkg)[D5.keySpot] || null) : null;
   D5.keySpot = null; D5.keyCall = null;
   d5SnapCommon(() => pickDefCall(call));
 }
