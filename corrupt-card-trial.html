@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corrupt Card Trial: The Paving Contract</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0c0c10; color: #e8e4d8; font-family: Georgia, 'Times New Roman', serif; padding: 12px; max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 21px; text-align: center; color: #b03a2e; letter-spacing: 1px; }
+  .sub { text-align: center; font-size: 13px; color: #9a958a; margin: 4px 0 12px; font-style: italic; }
+  .hud { display: flex; gap: 8px; margin-bottom: 8px; }
+  .hudbox { flex: 1; background: #17171d; border: 1px solid #3a3a44; border-radius: 8px; padding: 8px 10px; }
+  .hudbox .lab { font-size: 11px; color: #9a958a; letter-spacing: 1px; }
+  .hudbox .val { font-size: 22px; color: #fff; }
+  .barwrap { height: 12px; background: #2a2a33; border-radius: 6px; margin-top: 5px; overflow: hidden; }
+  .bar { height: 100%; background: #c9a227; width: 100%; transition: width .4s; }
+  .bar.low { background: #b03a2e; }
+  .fixbar { height: 100%; background: #b03a2e; width: 0%; transition: width .4s; }
+  .intro { background: #17171d; border-left: 3px solid #b03a2e; padding: 10px 12px; font-size: 14px; line-height: 1.45; margin-bottom: 12px; }
+  .who { font-size: 12px; letter-spacing: 1px; color: #c9a227; margin: 14px 0 6px; }
+  .who.red { color: #e07a6a; }
+  .stmt { background: #1b1b23; border: 2px solid #3a3a44; border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; font-size: 15px; line-height: 1.4; cursor: pointer; }
+  .stmt.sel { border-color: #c9a227; background: #26241a; }
+  .stmt.broken { border-color: #4a7c59; opacity: .75; }
+  .stmt.changed { border-color: #b03a2e; }
+  .stmt .tag { display: inline-block; font-size: 10px; letter-spacing: 1px; padding: 2px 7px; border-radius: 8px; margin-left: 8px; vertical-align: middle; }
+  .tag.lock { background: #5b2a86; color: #e6d7ff; }
+  .tag.done { background: #4a7c59; color: #eaffea; }
+  .tag.chg { background: #b03a2e; color: #ffe9e5; }
+  .stmt .pressline { display: none; margin-top: 8px; font-size: 13px; color: #bdb7a6; font-style: italic; border-top: 1px dashed #3a3a44; padding-top: 7px; }
+  .stmt.pressed .pressline { display: block; }
+  .actions { display: flex; gap: 8px; margin: 10px 0; }
+  button { font-family: inherit; cursor: pointer; border-radius: 9px; border: 2px solid #c9a227; background: #26241a; color: #f0d060; font-size: 16px; padding: 12px 10px; flex: 1; min-height: 48px; }
+  button:active { background: #3a3418; }
+  button:disabled { opacity: .35; cursor: default; }
+  button.danger { border-color: #b03a2e; color: #e07a6a; background: #26161a; }
+  .record { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ev { background: #1b1b23; border: 2px solid #3a3a44; border-radius: 10px; padding: 10px; cursor: pointer; min-height: 86px; }
+  .ev:active { border-color: #c9a227; }
+  .ev .nm { font-size: 14px; color: #fff; margin-bottom: 4px; }
+  .ev .ds { font-size: 12px; color: #bdb7a6; line-height: 1.35; }
+  .ev.used { opacity: .45; border-color: #4a7c59; }
+  .ev.env { border-color: #b03a2e; }
+  #feed { margin-top: 12px; background: #121218; border: 1px solid #3a3a44; border-radius: 10px; padding: 12px; min-height: 74px; font-size: 14px; line-height: 1.5; }
+  #feed .big { color: #f0d060; font-size: 17px; }
+  #feed .bad { color: #e07a6a; }
+  #feed .good { color: #8fd0a0; }
+  #feed .fix { color: #e07a6a; font-style: italic; }
+  .verdict { text-align: center; padding: 16px 10px; }
+  .verdict .v { font-size: 28px; color: #c9a227; letter-spacing: 2px; }
+  .verdict .v.red { color: #e07a6a; }
+  .hint { font-size: 12px; color: #9a958a; text-align: center; margin-top: 10px; line-height: 1.5; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<h1>CORRUPT CARD TRIAL</h1>
+<div class="sub">The Case of the Paving Contract</div>
+<div class="hud">
+  <div class="hudbox"><div class="lab">SCORE</div><div class="val" id="score">0</div></div>
+  <div class="hudbox"><div class="lab">CONFIDENCE</div><div class="val" id="conf">100</div><div class="barwrap"><div class="bar" id="confbar"></div></div></div>
+</div>
+<div class="hud">
+  <div class="hudbox"><div class="lab">THE FIX</div><div class="barwrap"><div class="fixbar" id="fixbar"></div></div></div>
+</div>
+<div class="intro">A $40,000 kickback vanished out of a city paving contract, and Rico Delgado, a foreman who never touched it, stands accused. The witness is Sal Moretti, bookkeeper to the Morelli family for twenty years. The judge is Harrow, who keeps turning a heavy ring on his right hand while he talks. Win the case if you can. Beat the room if you dare.</div>
+<div class="who">TESTIMONY: SAL MORETTI, BOOKKEEPER</div>
+<div id="stmts"></div>
+<div id="benchwrap" class="hidden">
+  <div class="who red">THE BENCH: JUDGE HARROW SPEAKS</div>
+  <div id="bench"></div>
+</div>
+<div class="actions">
+  <button id="pressBtn" disabled>PRESS the selected statement</button>
+  <button id="restBtn" class="hidden">REST THE CASE</button>
+</div>
+<div class="who">COURT RECORD: TAP A CARD TO PRESENT IT</div>
+<div class="record" id="record"></div>
+<div id="feed">Tap a statement to select it. Press it to dig, or present a court record card against it. Watch the Fix meter. The better you play, the harder the room leans.</div>
+<div class="hint">Break a contradiction: +10. A changed statement broken: +15. Crack a lock: +20. Expose the fix: +50.<br>A press that turns up something new: +2. A wrong present: -5 and -20 Confidence.</div>
+<script>
+var EVIDENCE = [
+  { id:'bank', nm:"Rico's Bank Record", ds:'March, complete. No deposit over $200 all month. His balance never passed $900.' },
+  { id:'photo', nm:'Lodge Photograph', ds:'A lodge dinner, last spring. Moretti and Judge Harrow at the same table, the judge\u2019s ring hand on his shoulder.' },
+  { id:'writing', nm:"Rico's Writing Sample", ds:'A toolbox sign-in sheet in Rico\u2019s hand. Block capitals, hard strokes, not one circled i.' },
+  { id:'yard', nm:'Yard Gate Log', ds:'The yard log for the morning in question. Rico was on the Route 9 pour, forty miles out, from 5 AM.' },
+  { id:'truck', nm:'Truck Log', ds:'March 3. The company truck never left the yard. Its engine was out, up on blocks.' },
+  { id:'ledger', nm:'Ledger Page', ds:'Morelli Paving ledger. A $40,000 \u201Cconsulting\u201D payment, March 3, coded \u201CR.D.\u201D' }
+];
+var ENVELOPE = { id:'envelope', nm:'The Envelope', ds:'The one you refused. Thick, unmarked, and now it belongs to the record.', env:true };
+var STMTS = [
+  { id:'s1', text:'I have kept Morelli\u2019s books for twenty years. Every dollar accounted for.',
+    press:'Twenty years. Same desk, same lamp, same photograph of the old country above it.',
+    answer:null },
+  { id:'s2', text:'The kickback money went into Rico\u2019s account on March 3. I saw the deposit slip myself.',
+    press:'A pink slip. I can see it now, clear as anything.',
+    answer:'bank',
+    breakText:'There is no deposit. Rico\u2019s record shows nothing over $200 all March, and a balance that never passed $900. The deposit slip never existed. Moretti\u2019s collar is suddenly tight.' },
+  { id:'s3', text:'And I never met with Judge Harrow outside this courtroom. Never.', lock:true,
+    press:'His eyes flick to the bench. Just once. Just for a second.',
+    answer:'photo',
+    breakText:'LOCK CRACKED. The lodge photograph: Moretti and Harrow at the same table, the ring hand on his shoulder. He admits the dinners. Monthly. For years. The gallery starts to understand what kind of court this is.' },
+  { id:'s4', text:'Rico signed the change order that freed up the money. His signature, plain as day.',
+    press:'Plain as day. Circled i and all.',
+    answer:'writing',
+    breakText:'The change order\u2019s signature dots every i with a circle. Rico writes in block capitals and has never circled an i in his life. Somebody signed his name for him.',
+    altText:'Well. What I mean is, Rico told me himself he signed it. In the yard, that very morning.',
+    altPress:'That morning. He was almost proud, telling me.',
+    altAnswer:'yard',
+    altBreakText:'The yard log puts Rico forty miles away on the Route 9 pour from 5 AM that morning. He told Moretti nothing, because he was never there. The witness has now sworn to two different stories, and the whole court heard both.' },
+  { id:'s5', text:'Rico drove the company truck to the bank that day. I logged it out to him myself.',
+    press:'Out at nine, back by eleven. I wrote it in the book myself.',
+    answer:'truck',
+    breakText:'The truck never moved. Its engine was out on blocks all that week. Moretti logged a trip for a truck with no engine, to a bank Rico never entered.' }
+];
+var BENCH = { id:'bench', lock:true,
+  text:'This court has run clean for thirty years, and it will not be slandered by insinuation.',
+  press:'Thirty years. The ring on his right hand turns once, slowly, while he says it.',
+  answer:'envelope',
+  breakText:'EXPOSED. The envelope you refused, entered into the record in open court: who carried it, whose clerk logged it, and what it was meant to buy. Harrow\u2019s ring stops turning. The bailiff does not know where to look. Neither does the prosecutor.' };
+var score = 0, conf = 100, fix = 0, sel = null, over = false;
+var solved = {}, pressedOnce = {}, usedEv = {};
+var solveCount = 0, changed = false, pendingBribe = false, bribed = false, refused = false, phase = 'trial', awaitingVerdict = false;
+function el(id){ return document.getElementById(id); }
+function curAnswer(s){ return (s.id === 's4' && changed) ? s.altAnswer : s.answer; }
+function curText(s){ return (s.id === 's4' && changed) ? s.altText : s.text; }
+function curPress(s){ return (s.id === 's4' && changed) ? s.altPress : s.press; }
+function render(){
+  el('score').textContent = score;
+  el('conf').textContent = conf;
+  var bar = el('confbar'); bar.style.width = conf + '%'; bar.className = 'bar' + (conf <= 40 ? ' low' : '');
+  el('fixbar').style.width = fix + '%';
+  var sh = '';
+  STMTS.forEach(function(s){
+    var cls = 'stmt' + (sel === s.id ? ' sel' : '') + (solved[s.id] ? ' broken' : '') + ((s.id === 's4' && changed && !solved[s.id]) ? ' changed' : '') + (pressedOnce[s.id] ? ' pressed' : '');
+    var tag = '';
+    if (solved[s.id]) tag = '<span class="tag done">' + (s.lock ? 'LOCK CRACKED' : 'BROKEN') + '</span>';
+    else if (s.id === 's4' && changed) tag = '<span class="tag chg">CHANGED</span>';
+    else if (s.lock) tag = '<span class="tag lock">LOCKED</span>';
+    sh += '<div class="' + cls + '" data-stmt="' + s.id + '">&ldquo;' + curText(s) + '&rdquo;' + tag +
+          '<div class="pressline">Pressed: ' + curPress(s) + '</div></div>';
+  });
+  el('stmts').innerHTML = sh;
+  if (phase === 'bench'){
+    el('benchwrap').className = '';
+    var bcls = 'stmt' + (sel === 'bench' ? ' sel' : '') + (pressedOnce['bench'] ? ' pressed' : '');
+    el('bench').innerHTML = '<div class="' + bcls + '" data-stmt="bench">&ldquo;' + BENCH.text + '&rdquo;<span class="tag lock">LOCKED</span>' +
+      '<div class="pressline">Pressed: ' + BENCH.press + '</div></div>';
+    el('restBtn').className = '';
+  } else {
+    el('benchwrap').className = 'hidden';
+    el('restBtn').className = 'hidden';
+  }
+  var evs = EVIDENCE.concat(refused ? [ENVELOPE] : []);
+  var rh = '';
+  evs.forEach(function(e){
+    rh += '<div class="ev' + (usedEv[e.id] ? ' used' : '') + (e.env ? ' env' : '') + '" data-ev="' + e.id + '"><div class="nm">' + e.nm + '</div><div class="ds">' + e.ds + '</div></div>';
+  });
+  el('record').innerHTML = rh;
+  el('pressBtn').disabled = over || pendingBribe || !sel || solved[sel] || pressedOnce[sel];
+  bind();
+}
+function bind(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-stmt]'), function(n){
+    n.onclick = function(){ if (over || pendingBribe) return; sel = n.getAttribute('data-stmt'); render(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ev]'), function(n){
+    n.onclick = function(){ if (over) return; present(n.getAttribute('data-ev')); };
+  });
+}
+function feed(html){ el('feed').innerHTML = html; }
+function afterSolve(){
+  fix += 25; solveCount += 1;
+  var extra = '';
+  if (solveCount === 1 && fix >= 25){
+    if (!solved['s4'] && !changed){
+      changed = true;
+      extra = '<br><span class="fix">A man in the third row of the gallery stands, buttons his coat, and leaves. Moretti watches him go. When he speaks again, one of his statements is not the statement he swore to. The changed one is marked. The old break will not land on it. Find the new one. Breaking a changed statement pays +15.</span>';
+    } else {
+      extra = '<br><span class="fix">Somewhere behind the bench, a phone buzzes once. Nothing changes. Yet.</span>';
+    }
+  }
+  if (solveCount === 2 && fix >= 50){
+    pendingBribe = true;
+    extra += '<br><span class="fix">At the recess, the prosecutor\u2019s clerk sets an envelope on your table. Thick. Unmarked. \u201CThe judge suggests the defense reconsider its tone.\u201D The court waits on what you do with it.</span><br><br>' +
+      '<button class="danger" onclick="takeBribe()">TAKE THE ENVELOPE (+40)</button> ' +
+      '<button onclick="refuseBribe()">REFUSE IT, ON THE RECORD (+10)</button>';
+  }
+  if (solveCount === 4){
+    if (bribed){ awaitingVerdict = true;
+      extra += '<br><span class="fix">The testimony is finished. The gavel is hovering, and everyone in the room knows how this ends, and why.</span><br><br>' +
+        '<button class="danger" onclick="endBought()">HEAR THE VERDICT</button>';
+    }
+    else { phase = 'bench'; sel = null;
+      extra += '<br><span class="fix">The testimony is finished and the case is yours. But the bench is still sitting there, and so is the ring. One statement remains in this room, and it is not the witness\u2019s. Rest the case and take the clean verdict, or present the card that reaches the judge himself.</span>';
+    }
+  }
+  return extra;
+}
+function present(evId){
+  if (pendingBribe){ feed('The court is waiting on the envelope. Take it or refuse it first.'); return; }
+  if (awaitingVerdict){ feed('The gavel is waiting. Hear the verdict.'); return; }
+  if (!sel){ feed('Select a statement first, then present a card against it.'); return; }
+  if (evId === 'envelope' && phase !== 'bench'){ feed('Not yet. That card is not for the witness. That card is for the bench.'); return; }
+  if (sel === 'bench'){ presentBench(evId); return; }
+  var s = null; STMTS.forEach(function(x){ if (x.id === sel) s = x; });
+  if (solved[s.id]){ feed('That statement is already broken. Pick another.'); return; }
+  if (curAnswer(s) === evId){
+    solved[s.id] = true; usedEv[evId] = true;
+    var isAlt = (s.id === 's4' && changed);
+    var pts = s.lock ? 20 : (isAlt ? 15 : 10); score += pts;
+    var bt = isAlt ? s.altBreakText : s.breakText;
+    var head = s.lock ? 'LOCK CRACKED!' : 'OBJECTION!';
+    var extra = afterSolve();
+    feed('<span class="big">' + head + ' +' + pts + '</span><br>' + bt + extra);
+  } else {
+    score -= 5; conf -= 20;
+    feed('<span class="bad">Harrow does not even look up. \u201COverruled, whatever that was.\u201D -5 points, -20 Confidence.</span>');
+    if (conf <= 0){ conf = 0; render(); lose(); return; }
+  }
+  render();
+}
+function presentBench(evId){
+  if (evId === BENCH.answer){
+    usedEv[evId] = true; score += 50;
+    feed('<span class="big">THE FIX, EXPOSED. +50</span><br>' + BENCH.breakText);
+    render(); endExposed(); return;
+  }
+  score -= 5; conf -= 20;
+  feed('<span class="bad">Harrow\u2019s voice drops half an octave. \u201CCounsel is on very thin ice.\u201D -5 points, -20 Confidence.</span>');
+  if (conf <= 0){ conf = 0; render(); lose(); return; }
+  render();
+}
+function takeBribe(){
+  pendingBribe = false; bribed = true; score += 40;
+  feed('<span class="bad">You take the envelope. +40.</span> The trial feels easier already, the way a road feels easier going downhill. Whatever happens now, this case ends BOUGHT.');
+  render();
+}
+function refuseBribe(){
+  pendingBribe = false; refused = true; score += 10;
+  feed('<span class="good">You set the envelope on the evidence table, in front of everyone. +10.</span> The clerk pales. It is a court record card now, and it will keep. Harrow\u2019s ring turns, and turns.');
+  render();
+}
+el('pressBtn').onclick = function(){
+  if (!sel || pressedOnce[sel] || solved[sel] || pendingBribe || awaitingVerdict) return;
+  pressedOnce[sel] = true; score += 2;
+  feed('You press the statement. Something new surfaces. <span class="good">+2</span>');
+  render();
+};
+el('restBtn').onclick = function(){
+  if (phase !== 'bench' || over) return;
+  endClean();
+};
+function verdictBonus(){ return 50 + Math.floor(conf / 20) * 10; }
+function endExposed(){
+  over = true; var b = verdictBonus(); score += b; render();
+  feed('<div class="verdict"><div class="v">NOT GUILTY</div><div class="v" style="font-size:19px">THE FIX, EXPOSED</div>' +
+    'Rico walks, and for once the room walks with him. A federal marshal in the back row is already on his phone.<br>' +
+    'Verdict bonus: +' + b + ' (50, plus 10 for every 20 Confidence kept).<br><b>Final score: ' + score + '</b><br><br>' +
+    '<button onclick="location.reload()">PLAY AGAIN</button></div>');
+}
+function endClean(){
+  over = true; var b = verdictBonus(); score += b; render();
+  feed('<div class="verdict"><div class="v">NOT GUILTY</div>' +
+    'Rico walks free, and that is no small thing in this building. The ring keeps turning, and the room keeps its secrets for another day.<br>' +
+    'Verdict bonus: +' + b + ' (50, plus 10 for every 20 Confidence kept).<br><b>Final score: ' + score + '</b><br><br>' +
+    '<button onclick="location.reload()">PLAY AGAIN</button></div>');
+}
+function endBought(){
+  awaitingVerdict = false;
+  over = true; var b = verdictBonus(); score += b; render();
+  feed('<div class="verdict"><div class="v">NOT GUILTY</div><div class="v red" style="font-size:19px">BOUGHT</div>' +
+    'Rico walks free, and nobody in the room believes it was the evidence that freed him. The envelope is spent. The stamp follows you into the next case.<br>' +
+    'Verdict bonus: +' + b + ' (50, plus 10 for every 20 Confidence kept).<br><b>Final score: ' + score + '</b><br><br>' +
+    '<button onclick="location.reload()">PLAY AGAIN</button></div>');
+}
+function lose(){
+  over = true;
+  feed('<div class="verdict"><div class="v red">GUILTY</div>' +
+    'Your Confidence is gone. Harrow thanks the jury for its service, in the tone of a man thanking a waiter. Rico goes away for a theft the room committed.<br>' +
+    'You keep the points you earned: <b>' + score + '</b>, but there is no verdict bonus.<br><br>' +
+    '<button onclick="location.reload()">PLAY AGAIN</button></div>');
+}
+render();
+</script>
+</body>
+</html>
