@@ -196,15 +196,35 @@
 .fcard.takeaway .tile, .fcard.takeaway .front-img { outline: 3px solid #d84f4f; }
 /* the field tokens (Shane's phone verdict: cards are too much on the
    field, show them as X/O): chalkboard men, O for the offense, X for
-   the defense, spot and overall grade riding under the letter. */
-.tok { display: block; width: max-content; min-width: 32px; margin: 0 auto; text-align: center;
+   the defense. Readability pass (2026-12-26): the letter is the hero,
+   the position rides under it, and the grade is a small corner mark,
+   not a second line. The box is a fixed 38x40 so formation spots can
+   be audited for overlap from the coordinates themselves. */
+.tok { display: block; position: relative; width: 38px; height: 40px; margin: 0 auto; text-align: center;
   background: rgba(15,17,21,.88); border: 2px solid #f5f1e6; border-radius: 9px;
-  padding: 3px 4px 4px; color: #f5f1e6; box-sizing: border-box; }
+  padding: 2px 0 0; color: #f5f1e6; box-sizing: border-box; }
 .tok.def { border-color: #ef9a9a; color: #f6c9c9; }
 .tok-xo { display: block; font-size: 17px; font-weight: 800; line-height: 1; }
-.tok-lab { display: block; font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.tok-lab { display: block; font-size: 11px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.tok-grd { position: absolute; top: 0; right: 3px; font-size: 11px; font-weight: 800; line-height: 1.3; }
 .tok.feat { background: #e8c268; border-color: #e8c268; color: #191b1f; }
-.tok.feat .tok-lab b { color: #191b1f; }
+.tok.feat .tok-grd { color: #191b1f; }
+/* the play shows itself: a fading trail behind the ball carrier, a
+   ring on the spot where the play ended, a dotted stem off the
+   featured man before the snap. CSS transitions only. */
+.trail { position: absolute; width: 4px; margin-left: -2px; border-radius: 2px; z-index: 2;
+  background: linear-gradient(to top, rgba(232,194,104,.15), rgba(232,194,104,.9));
+  opacity: .9; pointer-events: none;
+  transition: height .95s ease, opacity .9s ease 1.15s; }
+.spotring { position: absolute; width: 36px; height: 36px; border: 3px solid #e8c268; border-radius: 50%;
+  transform: translate(-50%,-50%); z-index: 2; pointer-events: none; opacity: 0;
+  box-shadow: 0 0 0 2px rgba(0,0,0,.35); transition: opacity .35s ease; }
+.spotring.on { opacity: 1; }
+.stem { position: absolute; width: 0; margin-left: -1.5px; z-index: 1; pointer-events: none;
+  border-left: 3px dotted rgba(245,241,230,.5); }
+.callsummary { font-size: 13px; font-weight: 700; color: #ece5cf; background: #202329;
+  border: 1px solid #33373e; border-left: 4px solid #e8c268; border-radius: 6px;
+  padding: 6px 10px; margin-bottom: 8px; }
 .fcard.ballcarrier .tok { outline: 3px solid #e8c268; }
 .fcard.takeaway .tok { outline: 3px solid #d84f4f; }
 .fcard.ballcarrier .balldot { right: calc(50% - 27px); top: -7px; }
@@ -10961,6 +10981,20 @@ function renderField() {
   const dSlots = anim ? anim.dSlots : d5DefSlots(deff, dPkg);
   h += d5FormationHTML(offKey, oSlots, oPkg, true, B);
   h += d5FormationHTML(defKey, dSlots, null, false, B);
+  if (!anim && G.phase === "offCall" && D5.play && PLAYS[D5.play]) {
+    /* the featured man's stem: a faint dotted line in his play
+       direction, his alone, shown before the snap */
+    const fin = PLAYS[D5.play].fin;
+    const xy = (D5_OFF_PKG_POS[oPkg] || {})[fin] || D5_OFF_POS[fin];
+    if (xy) h += `<div class="stem" style="left:${xy[0]}%;top:${d5Y(B, B + xy[1] + 3.4).toFixed(1)}%;height:${(3.4 / D5_WIN * 100).toFixed(1)}%"></div>`;
+  }
+  if (!anim && D5.lastSpot && D5.lastSpot.offKey === G.offKey &&
+      D5.lastSpot.ballOnAfter === G.ballOn && D5.lastSpot.drive === G.drive) {
+    /* the ring stays on the spot where the last play ended until
+       the next setup replaces it */
+    const rt = d5Y(B, D5.lastSpot.yard);
+    if (rt > -5 && rt < 105) h += `<div class="spotring on" style="left:${D5.lastSpot.x}%;top:${rt.toFixed(1)}%;transition:none"></div>`;
+  }
   h += `<div class="pkgchip chip-t">${off.name} ball · ${["", "1st", "2nd", "3rd", "4th"][shownDown] || shownDown} and ${shownTogo}</div>`;
   h += `<div class="pkgchip chip-b">${deff.name}${G.defPkg ? " · " + G.defPkg : ""}</div>`;
   f.innerHTML = h;
@@ -11239,7 +11273,7 @@ function renderAll() {
     P.innerHTML = `<b>${G.offPkg} is on the field.</b> Tap a card to feature him, tap him again for his next play, then SNAP.`;
     $("legend").textContent = "ACC accuracy · ARM arm · RTE route · HND hands · RCV receiving · YAC per catch · RBL run block · PBL pass block · LEG legs · SCR scores";
     T.innerHTML = d5TrayHTML();
-    C.innerHTML = `<div class="ctl-label">YOUR HAND: TAP TO FEATURE</div><div class="hand">` +
+    C.innerHTML = `<div class="callsummary">${d5CallSummary()}</div><div class="ctl-label">YOUR HAND: TAP TO FEATURE</div><div class="hand">` +
       d5HandSlots().map((sl) => {
         const p = fslot(off, sl);
         return `<div data-act="feat" data-slot="${sl}" class="${D5.feat === sl ? "sel" : ""}">${d5Card(p, G.offKey, "")}<div class="tile-name" style="text-align:center">${sl}</div></div>`;
@@ -11256,7 +11290,7 @@ function renderAll() {
   } else if (G.phase === "defCall") {
     P.innerHTML = `<b>Key one card.</b> His shade is your call. Their featured man stays hidden until the snap.`;
     const slots = d5DefSlots(TEAMS.SF, G.defPkg);
-    C.innerHTML = `<div class="ctl-label">TAP A CARD TO KEY HIM</div><div class="keyrow">` +
+    C.innerHTML = `<div class="callsummary">${d5CallSummary()}</div><div class="ctl-label">TAP A CARD TO KEY HIM</div><div class="keyrow">` +
       Object.keys(slots).map((sp) => {
         const p = slots[sp];
         return `<div data-act="key" data-spot="${sp}" class="${D5.keySpot === sp ? "sel" : ""}">${d5Card(p, "SF", "")}<div class="tile-name" style="text-align:center">${sp.replace("_", " ")}</div></div>`;
@@ -11709,9 +11743,9 @@ function newGame() {
    field up the screen (spec 1A), deals the cards, and drives the
    same engine through them. */
 const D5 = { feat: null, play: null, playIdx: 0, keySpot: null, keyCall: null,
-             keyPlayer: null,
+             keyPlayer: null, lastSpot: null,
              scene: null, anim: null, resQ: [], flipped: {}, flipAt: 0,
-             pendingCall: null, animMs: 1150, kickMs: 900 };
+             pendingCall: null, animMs: 2000, kickMs: 900 };
 /* observation only: the resolver's own results, kept so the field
    can play the snap out. Engine returns and books untouched. */
 const _d5ResolvePlay = resolvePlay;
@@ -11791,7 +11825,7 @@ const D5_TOK_LAB = { WR1: "WR", WR2: "WR", WR3: "WR", CB1: "CB", CB2: "CB",
   DE1: "DE", DE2: "DE", DT_STRONG: "DT", DT_WEAK: "DT", MIKE: "LB", JUMBO: "TE" };
 function d5Tok(p, spot, isOff, feat) {
   const lab = D5_TOK_LAB[spot] || spot || p.pos;
-  return `<div class="tok ${isOff ? "off" : "def"}${feat ? " feat" : ""}"><span class="tok-xo">${isOff ? "O" : "X"}</span><span class="tok-lab">${lab} <b class="g${p.ovr}">${p.ovr}</b></span></div>`;
+  return `<div class="tok ${isOff ? "off" : "def"}${feat ? " feat" : ""}"><span class="tok-xo">${isOff ? "O" : "X"}</span><span class="tok-grd g${p.ovr}">${p.ovr}</span><span class="tok-lab">${lab}</span></div>`;
 }
 function d5OffSlots(T, pkg) {
   const s = { LT: T.slot("LT"), LG: T.slot("LG"), C: T.slot("C"), RG: T.slot("RG"), RT: T.slot("RT"),
@@ -11805,13 +11839,24 @@ function d5DefSlots(T, pkg) {
     s[sp] = defAnswerer(T, sp, pkg || "BASE");
   return s;
 }
-const D5_OFF_POS = { LT: [27, -0.4], LG: [39, -0.4], C: [50, -0.4], RG: [61, -0.4], RT: [73, -0.4],
-  TE: [85.5, -0.9], WR1: [6.5, -1.1], WR2: [93.5, -1.1], WR3: [18, -2.4], JUMBO: [62, -6.6],
-  QB: [50, -4.8], RB: [35, -7.2] };
-const D5_OFF_PKG_POS = { SPREAD: { TE: [86, -3.6], RB: [65, -5.4], WR3: [20, -1.6] },
-                         EMPTY: { RB: [89, -2.2], QB: [50, -5.8] } };
-const D5_DEF_POS = { DE1: [27, 1.1], DT_STRONG: [42, 1.1], DT_WEAK: [58, 1.1], DE2: [73, 1.1],
-  MIKE: [50, 4.6], WILL: [30, 4], SAM: [70, 4], CB1: [6.5, 2], CB2: [93.5, 2], SS: [68, 9.5], FS: [38, 12] };
+/* formation spots, readability pass (2026-12-26): [left %, yards
+   from the line]. The line spreads across the field's width, backs
+   sit in their own row, linebackers and safeties in visibly separate
+   rows of their own. Spacing is set so the fixed 38x40 token boxes
+   never overlap in any package; the audit recomputes every token
+   rectangle from these tables. */
+const D5_OFF_POS = { LT: [20, -2.6], LG: [32.5, -2.6], C: [45, -2.6], RG: [57.5, -2.6], RT: [70, -2.6],
+  TE: [82, -2.6], WR1: [6, -2.2], WR2: [94, -2.2], WR3: [16, -7.6], JUMBO: [82, -2.6],
+  QB: [45, -7.4], RB: [30, -11.8] };
+const D5_OFF_PKG_POS = { HEAVY: { TE: [13, -7.8] },
+                         SPREAD: { TE: [88, -7.4], RB: [63, -7.6] },
+                         EMPTY: { RB: [93, -7.8], QB: [47, -8.2] } };
+const D5_DEF_POS = { DE1: [24, 2.6], DT_STRONG: [37, 2.6], DT_WEAK: [63, 2.6], DE2: [76, 2.6],
+  MIKE: [50, 8], WILL: [72, 8], SAM: [28, 8], CB1: [6.5, 3.4], CB2: [93.5, 3.4], SS: [66, 13.2], FS: [36, 14.6] };
+/* kick scene spots: [left %, yards from the kick line A]; the
+   returner's yard is absolute (100), not A-relative. */
+const D5_KICK_POS = { K: [38, -10.5], HOLD: [52, -7], DE1: [10, 1.6], DE2: [90, 1.6],
+  DT1: [36, 1.6], DT2: [64, 1.6], LB: [50, 6.8], RET: [78, 100] };
 const D5_LINE_SLOTS = { LT: 1, LG: 1, C: 1, RG: 1, RT: 1, DE1: 1, DE2: 1, DT_STRONG: 1, DT_WEAK: 1 };
 function d5FormationHTML(teamKey, slots, pkg, isOff, B) {
   let h = "";
@@ -11838,17 +11883,18 @@ function d5KickSceneHTML(kickKey, type, call, reveal) {
   h += `<div class="ez" style="top:0;height:${(((d5WinTop(A) - 100) / D5_WIN) * 100).toFixed(1)}%"><span>${defT.name.toUpperCase()} END ZONE</span></div>`;
   h += `<div class="posts" style="left:50%;top:${(d5Y(A, 102.5)).toFixed(1)}%"></div>`;
   h += `<div class="los" style="top:${d5Y(A, A).toFixed(1)}%"></div>`;
-  h += `<div class="fcard" data-name="${k.name}" style="left:44%;top:${d5Y(A, A - 2).toFixed(1)}%">${d5Tok(k, "K", true, false)}</div>`;
+  const KP = D5_KICK_POS, kat = (key, abs) => `left:${KP[key][0]}%;top:${d5Y(A, abs ? KP[key][1] : A + KP[key][1]).toFixed(1)}%`;
+  h += `<div class="fcard" data-name="${k.name}" style="${kat("K")}">${d5Tok(k, "K", true, false)}</div>`;
   const holder = (kickT.byPos["QB"] || [])[1] || kickT.slot("QB");
-  h += `<div class="fcard" data-name="${holder.name}" style="left:57%;top:${d5Y(A, A - 0.6).toFixed(1)}%">${d5Tok(holder, "HOLD", true, false)}</div>`;
-  h += `<div class="fcard defc" data-name="${u.e1.name}" style="left:14%;top:${d5Y(A, A + 1.2).toFixed(1)}%">${d5Tok(u.e1, "DE", false, false)}</div>`;
-  h += `<div class="fcard defc" data-name="${u.e2.name}" style="left:86%;top:${d5Y(A, A + 1.2).toFixed(1)}%">${d5Tok(u.e2, "DE", false, false)}</div>`;
-  h += `<div class="fcard defc" data-name="${u.dt.name}" style="left:43%;top:${d5Y(A, A + 1.4).toFixed(1)}%">${d5Tok(u.dt, "DT", false, false)}</div>`;
-  h += `<div class="fcard defc" data-name="${u.dt2.name}" style="left:57%;top:${d5Y(A, A + 1.4).toFixed(1)}%">${d5Tok(u.dt2, "DT", false, false)}</div>`;
-  h += `<div class="fcard defc" data-name="${u.lb.name}" style="left:50%;top:${d5Y(A, A + 3.4).toFixed(1)}%">${d5Tok(u.lb, "LB", false, false)}</div>`;
+  h += `<div class="fcard" data-name="${holder.name}" style="${kat("HOLD")}">${d5Tok(holder, "HOLD", true, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.e1.name}" style="${kat("DE1")}">${d5Tok(u.e1, "DE", false, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.e2.name}" style="${kat("DE2")}">${d5Tok(u.e2, "DE", false, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.dt.name}" style="${kat("DT1")}">${d5Tok(u.dt, "DT", false, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.dt2.name}" style="${kat("DT2")}">${d5Tok(u.dt2, "DT", false, false)}</div>`;
+  h += `<div class="fcard defc" data-name="${u.lb.name}" style="${kat("LB")}">${d5Tok(u.lb, "LB", false, false)}</div>`;
   if (type === "FG" && reveal && call === "RETURN") {
     const ret = d5Returner(defT);
-    if (ret) h += `<div class="fcard defc" data-name="${ret.name}" style="left:50%;top:${d5Y(A, 99).toFixed(1)}%">${d5Tok(ret, ret.pos, false, false)}</div>`;
+    if (ret) h += `<div class="fcard defc" data-name="${ret.name}" style="${kat("RET", true)}">${d5Tok(ret, ret.pos, false, false)}</div>`;
   }
   if (reveal && D5.scene && D5.scene.result) {
     const res = D5.scene.result;
@@ -11890,9 +11936,19 @@ function d5PlayAnim(anim) {
   raf(() => raf(() => {
     const ballEl = d5ElByName(anim.ballName);
     if (ballEl) {
+      const x0 = parseFloat(ballEl.style.left), y0 = parseFloat(ballEl.style.top), y1 = yOf(anim.toYard);
+      /* the trail follows the carrier from his snap spot to the
+         finish, then fades; the ring lights on the finish spot as
+         he arrives and stays for the next setup */
+      const tr = document.createElement("div"); tr.className = "trail";
+      tr.style.left = x0 + "%"; tr.style.top = Math.min(y0, y1) + "%"; tr.style.height = "0%";
+      f.appendChild(tr);
+      const rg = document.createElement("div"); rg.className = "spotring";
+      rg.style.left = x0 + "%"; rg.style.top = y1 + "%"; f.appendChild(rg);
+      setTimeout(() => { tr.style.height = Math.abs(y1 - y0) + "%"; tr.style.opacity = "0"; rg.style.transitionDelay = ".95s"; rg.classList.add("on"); }, 30);
       ballEl.classList.add("ballcarrier");
       const d = document.createElement("span"); d.className = "balldot"; ballEl.appendChild(d);
-      ballEl.style.top = yOf(anim.toYard) + "%";
+      ballEl.style.top = y1 + "%";
     }
     for (const cv of anim.converge || []) {
       const el = d5ElByName(cv.name);
@@ -11946,6 +12002,26 @@ function d5TrayHTML() {
     timeLine = `<div class="traytime">needs ${need.toFixed(1)} · pressure beats it about ${Math.round(pc * 100)}%</div>`;
   }
   return `<div class="trayhead">${D5.play} · featuring ${fslot(off, P.fin).name} <span class="trayhint">tap his card again for another of his plays</span></div>` + rows + timeLine;
+}
+/* ---- your call, in words: one line in the control area that
+   states the call as it stands, updated on every selection ---- */
+const D5_PLAY_PHRASE = { "QB KEEPER": "keeper", "INSIDE RUN": "run behind him",
+  "OUTSIDE RUN": "run to the edge", "PITCH": "pitch outside", "DRAW": "draw up the middle",
+  "SCREEN": "screen", "QUICK PASS": "quick pass", "CROSSER": "crosser over the middle",
+  "INTERMEDIATE": "intermediate route", "DEEP SHOT": "deep shot",
+  "PLAY ACTION": "play action deep", "FLEA FLICKER": "flea flicker" };
+function d5CallSummary() {
+  if (G.phase === "offCall") {
+    if (!D5.play || !PLAYS[D5.play]) return `${G.offPkg} · tap a card to feature him`;
+    const fin = fslot(TEAMS[G.offKey], PLAYS[D5.play].fin);
+    return `${G.offPkg} · feature ${lastName(fin)} · ${D5_PLAY_PHRASE[D5.play] || D5.play.toLowerCase()}`;
+  }
+  if (G.phase === "defCall") {
+    if (!D5.keyCall || !D5.keySpot) return "key a defender · his shade is your call";
+    const p = d5DefSlots(TEAMS.SF, G.defPkg)[D5.keySpot];
+    return p ? `key ${lastName(p)} · shades to ${D5.keyCall}` : "";
+  }
+  return "";
 }
 /* ---- the hand ---- */
 const D5_SLOT_PLAYS = { QB: ["QB KEEPER"],
@@ -12014,6 +12090,16 @@ function d5SnapCommon(engineCall) {
   if (res.takeBy) anim.takeName = res.takeBy.name;
   if (G.scores[offKey] > anim.score0 || G.scores[defKey] > anim.scoreD0) anim.td = true;
   renderField();
+  /* the finish spot, kept for the ring the next setup draws */
+  let spotX = 50;
+  for (const sp of Object.keys(anim.oSlots)) {
+    if (anim.oSlots[sp] && anim.oSlots[sp].name === anim.ballName) {
+      const xy = (D5_OFF_PKG_POS[anim.oPkg] || {})[sp] || D5_OFF_POS[sp];
+      if (xy) spotX = xy[0];
+      break;
+    }
+  }
+  D5.lastSpot = { x: spotX, yard: anim.toYard, offKey, ballOnAfter: G.ballOn, drive: G.drive };
   setTimeout(() => { D5.anim = null; renderAll(); }, D5.animMs);
 }
 function d5SnapOffense() {
@@ -12039,12 +12125,14 @@ function d5ArmSceneClear() {
 }
 function d5Punt() {
   if (D5.anim) return;
+  D5.lastSpot = null;
   D5.scene = { punt: "SF" };
   userPunt();
   d5ArmSceneClear();
 }
 function d5KickFG() {
   if (D5.anim) return;
+  D5.lastSpot = null;
   const dist = (100 - G.ballOn) + 17;
   D5.pendingCall = d5CpuKickDef("FG", dist);
   D5.scene = { kick: "SF", type: "FG", call: D5.pendingCall, reveal: false };
@@ -12054,6 +12142,7 @@ function d5KickFG() {
 }
 function d5PatKick() {
   if (D5.anim) return;
+  D5.lastSpot = null;
   D5.pendingCall = d5CpuKickDef("PAT", 0);
   D5.scene = { kick: "SF", type: "PAT", call: D5.pendingCall, reveal: false };
   D5.anim = { sceneOnly: true };
