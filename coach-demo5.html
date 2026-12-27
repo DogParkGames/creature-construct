@@ -278,6 +278,23 @@ button.pkgbtn.sel { border-color: #e8c268; color: #ece5cf; box-shadow: 0 0 0 1px
 .shadeinfo { font-size: 13px; color: #d7d9dc; background: #262a31; border: 1px solid #33373e;
   border-radius: 6px; padding: 7px 9px; margin-top: 7px; line-height: 1.4; }
 .shadeinfo b { color: #ece5cf; }
+.playsheet, .callsheet { margin-top: 2px; }
+.sheethead { font-size: 13px; font-weight: 700; color: #ece5cf; background: #262a31;
+  border: 1px solid #33373e; border-radius: 6px; padding: 6px 9px; margin-top: 7px; }
+.sheetgrp { font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #aeb4bc; margin: 7px 0 3px; }
+.playrow, .callrow { display: flex; align-items: baseline; gap: 8px; min-height: 44px;
+  box-sizing: border-box; padding: 7px 9px; margin-bottom: 4px; cursor: pointer;
+  background: #202329; border: 1px solid #33373e; border-radius: 6px; color: #d7d9dc; }
+.playrow .playname, .callrow .playname { font-size: 14px; font-weight: 800; color: #ece5cf; white-space: nowrap; }
+.playrow .playtests, .callrow .playtests { font-size: 11.5px; color: #aeb4bc; line-height: 1.3; }
+.playrow.sel, .callrow.sel { border-color: #e8c268; box-shadow: 0 0 0 1px #e8c268 inset; background: #262a31; }
+.playrow:active, .callrow:active { background: #2c313a; }
+.calledit-banner { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+  z-index: 12; pointer-events: none; background: #e8c268; color: #191b1f;
+  font-size: 24px; font-weight: 800; letter-spacing: 3px; padding: 8px 20px;
+  border-radius: 8px; box-shadow: 0 2px 14px rgba(0,0,0,.55); animation: cib .5s ease; }
+@keyframes cib { 0% { transform: translate(-50%, -50%) scale(.7); opacity: 0; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 button.bigbtn { display: block; width: 100%; min-height: 52px; font-size: 15px; font-weight: 700; margin-top: 7px; }
 button.snapbtn { background: #e8c268; color: #191b1f; border-color: #e8c268; font-size: 18px; font-weight: 800; letter-spacing: 2px; }
 button.snapbtn:disabled { background: #33373e; color: #777d85; border-color: #33373e; }
@@ -301,7 +318,7 @@ button.callbtn.sel { border-color: #e8c268; color: #ece5cf; box-shadow: 0 0 0 1p
 <body>
 <div id="app">
   <h1>CREATURE CONSTRUCT <span class="gold">COACH DEMO 5</span></h1>
-  <p id="howto">The game on the cards. Pick your personnel, tap the card you want to feature, read the two fights in the tray, then snap it. On defense, tap one of your cards to key him: his shade is the call. San Francisco (you) against Kansas City.</p>
+  <p id="howto">The game on the cards. Pick your personnel, tap the card you want to feature, pick the play on his sheet, read the two fights in the tray, then snap it. Swipe a card sideways to swap the man at that spot. On defense, call the defense from the sheet, and key a man inside the call if you want the bet: if he makes the play, you called it. San Francisco (you) against Kansas City.</p>
 
   <div id="strip">
     <div class="sb-team" id="sbTeamSF">
@@ -9526,6 +9543,15 @@ function buildTeam(key) {
               WR: pool("WR1", "WR2", "WR3", "WR4", "WR5", "WR6"),
               DE: pool("DE"), DT: pool("DT"), LB: pool("LB"),
               CB: pool("CB1", "CB2", "CB3", "CB4"), S: pool("FS", "SS") };
+  /* the fullback (2026-12-26): the roster's real fullback where
+     one is dressed (the no-spot man the twelve-call book could
+     not field), else the second tight end fills the spot as an
+     H-back. He is a formation man in BASE and HEAVY, not a
+     rotation spot: the same man leads every series. */
+  const realFb = players.find((p) => p.noSpot &&
+    (p.flags || []).some((f) => /fullback/i.test(f)));
+  T.fb = realFb || (byPos["TE"] || [])[1] || (byPos["TE"] || [])[0] || null;
+  T.fbReal = !!realFb;
   T.startersNotches = players.slice(0, 22).reduce((a, p) => a + p.notches, 0);
   /* the jumbo: the defensive tackle who is not the strong rusher */
   T.jumbo = dts.find((p) => p !== T.dtStrong);
@@ -9637,6 +9663,7 @@ function rollOffense(T) {
   off.RB = wpick(T, "RB", T.depth.RB, 1)[0];
   wpick(T, "WR", T.depth.WR, 3).forEach((p, i) => { off["WR" + (i + 1)] = p; });
   off.TE = wpick(T, "TE", T.depth.TE, 1)[0];
+  off.FB = T.fb;
   return off;
 }
 function rollDefense(T) {
@@ -9673,6 +9700,7 @@ function starterField(T) {
   off.RB = T.depth.RB[0];
   T.depth.WR.slice(0, 3).forEach((p, i) => { off["WR" + (i + 1)] = p; });
   off.TE = T.depth.TE[0];
+  off.FB = T.fb;
   def.DE1 = T.depth.DE[0]; def.DE2 = T.depth.DE[1];
   const dts = T.depth.DT.slice(0, 2);
   let s = dts.reduce((a, b) => (a.ab["PASS RUSH"].official.z >= b.ab["PASS RUSH"].official.z ? a : b));
@@ -9762,7 +9790,40 @@ const PLAYS = {
   "DEEP SHOT":   { kind: "pass", style: "deep",   primary: ["RT", "PASS BLOCK", "DE2", "PASS RUSH"],    secondary: ["WR1", "YARDAGE", "CB1", "COVERAGE"], fin: "WR1" },
   "PLAY ACTION": { kind: "pass", style: "deep",   primary: ["RB", "RUSH", "MIKE", "RUN FIT"],           secondary: ["WR2", "YARDAGE", "FS", "COVERAGE"], fin: "WR2" },
   "SCREEN":      { kind: "pass", style: "screen", primary: ["RB", "HANDS", "SAM", "COVERAGE"],          secondary: ["RB", "RECEIVING", "SS", "TACKLING"], fin: "RB" },
-  "FLEA FLICKER":{ kind: "pass", style: "deep",   primary: ["WR1", "ROUTE", "CB1", "COVERAGE"],         secondary: ["WR2", "YARDAGE", "FS", "COVERAGE"], fin: "WR2" }
+  "FLEA FLICKER":{ kind: "pass", style: "deep",   primary: ["WR1", "ROUTE", "CB1", "COVERAGE"],         secondary: ["WR2", "YARDAGE", "FS", "COVERAGE"], fin: "WR2" },
+  /* ---- the full book (2026-12-26): every added play is
+     templated from its family in the twelve above: the same
+     two-test structure, the family's time needed and finish
+     band. BUBBLE rides the quick game, not the screen book:
+     a receiver's card carries no HANDS or RECEIVING line for
+     the screen gain table to read, so its tests price the
+     catch and the run after it on ROUTE and YARDAGE. The FB
+     plays ask the fullback's own labels; a tight end filling
+     the spot as an H-back answers on his card's labels
+     instead (fbAskLabel). ---- */
+  "DIVE":        { kind: "run",  primary: ["LG", "RUN BLOCK", "DT_STRONG", "RUN STUFF"],   secondary: ["RB", "RUSH", "MIKE", "RUN FIT"], fin: "RB" },
+  "OFF TACKLE":  { kind: "run",  primary: ["RG", "RUN BLOCK", "DT_WEAK", "RUN STUFF"],     secondary: ["RB", "RUSH", "SAM", "RUN FIT"], fin: "RB" },
+  "STRETCH":     { kind: "run",  primary: ["LT", "RUN BLOCK", "DE1", "RUN STUFF"],         secondary: ["RB", "RUSH", "WILL", "RUN FIT"], fin: "RB" },
+  "COUNTER":     { kind: "run",  primary: ["RB", "RUSH", "MIKE", "RUN FIT"],               secondary: ["LG", "RUN BLOCK", "DT_WEAK", "RUN STUFF"], fin: "RB" },
+  "TOSS":        { kind: "run",  primary: ["RB", "RUSH", "CB1", "TACKLING"],               secondary: ["RT", "RUN BLOCK", "DE2", "RUN STUFF"], fin: "RB" },
+  "JET SWEEP":   { kind: "run",  primary: ["WR2", "YARDAGE", "SS", "RUN SUPPORT"],         secondary: ["LT", "RUN BLOCK", "DE1", "RUN STUFF"], fin: "WR2" },
+  "QB SNEAK":    { kind: "run",  primary: ["C", "RUN BLOCK", "DT_STRONG", "RUN STUFF"],    secondary: ["QB", "LEGS", "MIKE", "RUN FIT"], fin: "QB" },
+  "FB DIVE":     { kind: "run",  primary: ["FB", "RUSH", "DT_WEAK", "RUN STUFF"],          secondary: ["C", "RUN BLOCK", "MIKE", "RUN FIT"], fin: "FB" },
+  "SLANT":       { kind: "pass", style: "quick",  primary: ["WR1", "ROUTE", "CB1", "COVERAGE"],      secondary: ["QB", "ACCURACY", "MIKE", "COVERAGE"], fin: "WR1" },
+  "HITCH":       { kind: "pass", style: "quick",  primary: ["QB", "ACCURACY", "CB1", "COVERAGE"],    secondary: ["WR1", "ROUTE", "SS", "COVERAGE"], fin: "WR1" },
+  "OUT":         { kind: "pass", style: "quick",  primary: ["WR1", "ROUTE", "CB1", "COVERAGE"],      secondary: ["QB", "ACCURACY", "WILL", "COVERAGE"], fin: "WR1" },
+  "FLAT":        { kind: "pass", style: "quick",  primary: ["RB", "HANDS", "SAM", "COVERAGE"],       secondary: ["QB", "ACCURACY", "WILL", "COVERAGE"], fin: "RB" },
+  "FB FLAT":     { kind: "pass", style: "quick",  primary: ["FB", "HANDS", "SAM", "COVERAGE"],       secondary: ["QB", "ACCURACY", "MIKE", "COVERAGE"], fin: "FB" },
+  "BUBBLE":      { kind: "pass", style: "quick",  primary: ["WR2", "ROUTE", "CB2", "COVERAGE"],      secondary: ["WR2", "YARDAGE", "SS", "TACKLING"], fin: "WR2" },
+  "CURL":        { kind: "pass", style: "mid",    primary: ["C", "PASS BLOCK", "DT_STRONG", "PASS RUSH"], secondary: ["WR2", "ROUTE", "CB2", "COVERAGE"], fin: "WR2" },
+  "DIG":         { kind: "pass", style: "mid",    primary: ["LT", "PASS BLOCK", "DE1", "PASS RUSH"],    secondary: ["WR2", "ROUTE", "FS", "COVERAGE"], fin: "WR2" },
+  "COMEBACK":    { kind: "pass", style: "mid",    primary: ["RT", "PASS BLOCK", "DE2", "PASS RUSH"],    secondary: ["WR1", "ROUTE", "CB1", "COVERAGE"], fin: "WR1" },
+  "SEAM":        { kind: "pass", style: "mid",    primary: ["C", "PASS BLOCK", "DT_STRONG", "PASS RUSH"], secondary: ["TE", "YARDAGE", "SS", "COVERAGE"], fin: "TE" },
+  "WHEEL":       { kind: "pass", style: "mid",    primary: ["LT", "PASS BLOCK", "DE1", "PASS RUSH"],    secondary: ["RB", "RECEIVING", "WILL", "COVERAGE"], fin: "RB" },
+  "POST":        { kind: "pass", style: "deep",   primary: ["LT", "PASS BLOCK", "DE1", "PASS RUSH"],    secondary: ["WR1", "YARDAGE", "FS", "COVERAGE"], fin: "WR1" },
+  "CORNER":      { kind: "pass", style: "deep",   primary: ["RT", "PASS BLOCK", "DE2", "PASS RUSH"],    secondary: ["WR2", "YARDAGE", "SS", "COVERAGE"], fin: "WR2" },
+  "GO":          { kind: "pass", style: "deep",   primary: ["C", "PASS BLOCK", "DT_STRONG", "PASS RUSH"], secondary: ["WR1", "YARDAGE", "CB1", "COVERAGE"], fin: "WR1" },
+  "DOUBLE MOVE": { kind: "pass", style: "deep",   primary: ["WR2", "ROUTE", "CB2", "COVERAGE"],         secondary: ["WR2", "YARDAGE", "FS", "COVERAGE"], fin: "WR2" }
 };
 const OFF_PLAYS = Object.keys(PLAYS);
 const PASS_PLAYS = OFF_PLAYS.filter((p) => PLAYS[p].kind === "pass");
@@ -9774,13 +9835,42 @@ const HUNTS = {
   "QB KEEPER": "defense's turned backs", "QUICK PASS": "linebackers in space",
   "CROSSER": "the second corner", "INTERMEDIATE": "safety on tight end",
   "DEEP SHOT": "single coverage deep", "PLAY ACTION": "a biting linebacker",
-  "SCREEN": "a rushing defense", "FLEA FLICKER": "a swarming run look"
+  "SCREEN": "a rushing defense", "FLEA FLICKER": "a swarming run look",
+  "DIVE": "a soft interior", "OFF TACKLE": "a weak tackle",
+  "STRETCH": "a slow edge", "COUNTER": "an overpursuing front",
+  "TOSS": "corner tackling in space", "JET SWEEP": "a defense turned inside",
+  "QB SNEAK": "a light interior", "FB DIVE": "a light interior",
+  "SLANT": "inside leverage", "HITCH": "a corner playing off",
+  "OUT": "outside leverage", "FLAT": "a backer in space",
+  "FB FLAT": "a backer in space", "BUBBLE": "a corner playing off",
+  "CURL": "a soft zone", "DIG": "the middle third",
+  "COMEBACK": "a corner turned deep", "SEAM": "a safety on a tight end",
+  "WHEEL": "a backer in space", "POST": "the deep middle",
+  "CORNER": "the back pylon", "GO": "single coverage deep",
+  "DOUBLE MOVE": "a biting corner"
 };
+/* the added book (2026-12-26): the original twelve keep their
+   printed prices exactly; the new plays and the two new calls
+   are priced by extension in callMods and finishShift below */
+const NEW_PLAYS = new Set(["DIVE", "OFF TACKLE", "STRETCH", "COUNTER", "TOSS",
+  "JET SWEEP", "QB SNEAK", "FB DIVE", "SLANT", "HITCH", "OUT", "FLAT",
+  "FB FLAT", "BUBBLE", "CURL", "DIG", "COMEBACK", "SEAM", "WHEEL",
+  "POST", "CORNER", "GO", "DOUBLE MOVE"]);
+const NEW_DEEP_PLAYS = ["POST", "CORNER", "GO", "DOUBLE MOVE"];
+function isDeepPlay(pn) { return DEEP_PLAYS.includes(pn) || NEW_DEEP_PLAYS.includes(pn); }
+/* a protection play is any whose first test is the line's pass
+   block against the rush: exactly PROTECTION_PLAYS on the
+   original book, and the same shape on the new one */
+function isProtPlay(pn) {
+  const P = PLAYS[pn];
+  return P.primary[1] === "PASS BLOCK" && P.primary[3] === "PASS RUSH";
+}
 /* the ten scheme calls (spec section 4 as amended: NICKEL and DIME
    are personnel now, section 10.3) */
 const DEF_CALL_LIST = ["BASE", "COVER 1 MAN", "COVER 2", "COVER 3",
                        "BLITZ EDGE", "BLITZ SAFETY", "STACK",
-                       "DOUBLE STAR", "SPY", "PREVENT"];
+                       "DOUBLE STAR", "SPY", "PREVENT",
+                       "COVER 4", "BLITZ 6"];
 const DEF_CALL_INFO = {
   "BASE":        ["nothing moves", "nothing conceded"],
   "COVER 1 MAN": ["target man +1 zone", "deep help gone"],
@@ -9791,12 +9881,16 @@ const DEF_CALL_INFO = {
   "STACK":       ["run answers +1", "coverage -1 zone"],
   "DOUBLE STAR": ["WR1 doubled +2", "everyone else single"],
   "SPY":         ["keeper answered +2", "quick middle opens"],
-  "PREVENT":     ["deep answers +1", "everything short free"]
+  "PREVENT":     ["deep answers +1", "everything short free"],
+  "COVER 4":     ["deep quarters +1", "underneath and the run leak"],
+  "BLITZ 6":     ["protection +2 zones", "screens, draws and hot reads feast"]
 };
-function callMods(playName, call, idx, dlabel, finisher) {
+function callModsBook(playName, call, idx, dlabel, finisher) {
   /* full-roster-sim's call_mods, exact, for the ten calls and for
      STACK in the two-point book. (Its NICKEL and DIME branches are
-     superseded by the package column in pkgDefMod, spec 10.3.) */
+     superseded by the package column in pkgDefMod, spec 10.3.)
+     The 2026-12-26 wrapper below routes through this unchanged:
+     the original book's prices are never repriced. */
   const P = PLAYS[playName];
   const isCov = (dlabel === "COVERAGE");
   if (call === "BASE") return 0;
@@ -9846,11 +9940,67 @@ function callMods(playName, call, idx, dlabel, finisher) {
   }
   return 0;
 }
+/* the call sheet, whole (2026-12-26): the coach calls the
+   defense now, the key is an emphasis inside the call. The two
+   new calls are priced here for every play; the original ten
+   calls price the original twelve plays in callModsBook above,
+   untouched, and the new plays get their gaps against those
+   calls from callModsNewAdj, in the book's own shapes. */
+function callModsNewAdj(playName, call, idx, dlabel, finisher) {
+  const P = PLAYS[playName];
+  const isCov = dlabel === "COVERAGE";
+  switch (call) {
+    case "COVER 1 MAN":
+      /* man free answers the target a zone, except the double
+         move, which is built to beat it */
+      return (idx === 1 && isCov && P.kind === "pass")
+        ? (playName === "DOUBLE MOVE" ? -1 : 1) : 0;
+    case "COVER 2":
+      return (idx === 0 && (P.style === "quick" || P.style === "screen")) ? -1
+           : (idx === 1 && isDeepPlay(playName)) ? 1 : 0;
+    case "COVER 3":
+      return idx === 1 ? (playName === "GO" ? 1
+           : (["POST", "SEAM", "CURL"].includes(playName) ? -1 : 0)) : 0;
+    case "BLITZ EDGE":
+      return (idx === 0 && isProtPlay(playName)) ? 1 : 0;
+    case "BLITZ SAFETY":
+      return (idx === 1 && playName === "SEAM") ? -1 : 0;
+    case "SPY":
+      return (playName === "QB SNEAK" && idx === 0) ? 1 : 0;
+    case "PREVENT":
+      /* the book's blanket -1 stands; a deep answer nets the
+         same +1 the original deep plays get */
+      return (idx === 1 && isDeepPlay(playName)) ? 2 : 0;
+    default: return 0;
+  }
+}
+function callMods(playName, call, idx, dlabel, finisher) {
+  const P = PLAYS[playName];
+  if (call === "COVER 4") {
+    /* four deep quarters: the deep answer gains a zone, the
+       underneath and the run leak */
+    if (idx === 1 && dlabel === "COVERAGE" && isDeepPlay(playName)) return 1;
+    if (P.kind === "run") return -1;
+    return 0;
+  }
+  if (call === "BLITZ 6") {
+    /* six rushers: the protection fight is two zones harder,
+       the quick ball is hurried, runs catch a light box */
+    if (P.kind === "run") return -1;
+    if (idx === 0 && isProtPlay(playName)) return 2;
+    if (idx === 0 && P.style === "quick") return 1;
+    return 0;
+  }
+  const base = callModsBook(playName, call, idx, dlabel, finisher);
+  if (!NEW_PLAYS.has(playName)) return base;
+  return base + callModsNewAdj(playName, call, idx, dlabel, finisher);
+}
 function finishShift(playName, call, m1) {
   let s = 0.0;
-  if (call === "PREVENT" && DEEP_PLAYS.includes(playName)) s -= 0.08;
+  if (call === "PREVENT" && isDeepPlay(playName)) s -= 0.08;
+  if (call === "COVER 4" && isDeepPlay(playName)) s -= 0.04;
   if (call === "COVER 1 MAN" && playName === "DEEP SHOT") s += 0.04;
-  if (call === "BLITZ EDGE" && PROTECTION_PLAYS.includes(playName) && m1 > 0) s += 0.06;
+  if ((call === "BLITZ EDGE" || call === "BLITZ 6") && isProtPlay(playName) && m1 > 0) s += 0.06;
   return s;
 }
 
@@ -9870,10 +10020,16 @@ function finishShift(playName, call, m1) {
    already priced in the call mods and the finish shift. */
 const PT_SD = 0.7;
 const PT_MEAN = { 3: 3.38, 4: 3.15, 5: 2.91, 6: 2.78 };
-const PT_RUSH = { "BLITZ EDGE": 5, "BLITZ SAFETY": 5, "PREVENT": 3 };
+const PT_RUSH = { "BLITZ EDGE": 5, "BLITZ SAFETY": 5, "PREVENT": 3, "BLITZ 6": 6 };
 const PT_STEP = 0.20;
-const PT_DEEP_NEED = { "DEEP SHOT": 3.2, "PLAY ACTION": 3.2, "FLEA FLICKER": 3.3 };
+const PT_DEEP_NEED = { "DEEP SHOT": 3.2, "PLAY ACTION": 3.2, "FLEA FLICKER": 3.3,
+                       "POST": 3.2, "CORNER": 3.2, "GO": 3.2, "DOUBLE MOVE": 3.3 };
+/* the full book's longer standard routes (2026-12-26): the dig,
+   the comeback, the seam and the wheel develop past the standard
+   2.5 before the ball can come out */
+const PT_NEED = { "DIG": 2.7, "COMEBACK": 2.8, "SEAM": 2.8, "WHEEL": 2.8 };
 function ptNeed(playName, P) {
+  if (PT_NEED[playName]) return PT_NEED[playName];
   if (P.style === "quick" || P.style === "screen") return 2.0;
   if (P.style === "deep") return PT_DEEP_NEED[playName] || 3.2;
   return 2.5;
@@ -9902,12 +10058,22 @@ const PT_TA_SHARE = 0.18, PT_CD_OFF = -0.03;
 const OFF_PKGS = {
   "BASE":   { opens: OFF_PLAYS.slice() },
   "HEAVY":  { opens: ["INSIDE RUN", "OUTSIDE RUN", "DRAW", "QB KEEPER",
-                      "INTERMEDIATE", "PLAY ACTION", "QUICK PASS"] },
+                      "INTERMEDIATE", "PLAY ACTION", "QUICK PASS",
+                      "DIVE", "OFF TACKLE", "STRETCH", "COUNTER", "TOSS",
+                      "QB SNEAK", "FB DIVE", "SLANT", "FLAT", "FB FLAT",
+                      "SEAM", "SCREEN"] },
   "SPREAD": { opens: ["DRAW", "QB KEEPER", "QUICK PASS", "CROSSER",
                       "INTERMEDIATE", "DEEP SHOT", "PLAY ACTION", "SCREEN",
-                      "FLEA FLICKER"] },
+                      "FLEA FLICKER",
+                      "STRETCH", "COUNTER", "TOSS", "JET SWEEP", "SLANT",
+                      "HITCH", "OUT", "BUBBLE", "CURL", "DIG", "COMEBACK",
+                      "SEAM", "WHEEL", "FLAT", "POST", "CORNER", "GO",
+                      "DOUBLE MOVE"] },
   "EMPTY":  { opens: ["QB KEEPER", "QUICK PASS", "CROSSER",
-                      "INTERMEDIATE", "DEEP SHOT"] }
+                      "INTERMEDIATE", "DEEP SHOT",
+                      "QB SNEAK", "JET SWEEP", "SLANT", "HITCH", "OUT",
+                      "BUBBLE", "CURL", "DIG", "COMEBACK", "SEAM", "WHEEL",
+                      "FLAT", "POST", "CORNER", "GO", "DOUBLE MOVE"] }
 };
 const OFF_PKG_LIST = Object.keys(OFF_PKGS);
 const DEF_PKG_LIST = ["BASE", "NICKEL", "DIME", "HEAVY"];
@@ -9937,9 +10103,47 @@ function pkgDefMod(playName, defPkg, idx, dlabel, offPkg, defSpotName) {
       (defSpotName === "MIKE" || defSpotName === "SAM") && dlabel === "COVERAGE") m -= 1;
   if (offPkg === "HEAVY" && (defPkg === "NICKEL" || defPkg === "DIME") &&
       P.kind === "run" && idx === 1) m -= 1;
-  /* EMPTY's concession (10.2): no back home to pick up the rush. */
-  if (offPkg === "EMPTY" && PROTECTION_PLAYS.includes(playName) && idx === 0) m += 1;
+  /* EMPTY's concession (10.2): no back home to pick up the rush.
+     Priced on the protection shape, which is PROTECTION_PLAYS
+     exactly on the original book (2026-12-26). */
+  if (offPkg === "EMPTY" && isProtPlay(playName) && idx === 0) m += 1;
   return m;
+}
+
+/* ================= the fullback's work (2026-12-26) =================
+   BASE is 21 personnel and HEAVY carries him too; SPREAD and
+   EMPTY do not field him. His card carries no blocking line, so
+   his lead block and his protection chip are priced off the
+   run-game grade his card does carry: RUSH on a back's card,
+   YARDAGE on a tight end's (the H-back). Three jobs:
+   (1) LEAD BLOCKER: on runs the back finishes, his grade edge
+   against the Mike he has to reach shifts the run's blocking
+   test a zone either way, inside the two-test structure: he
+   strengthens or weakens the blocking test, he never adds a
+   third roll. (2) PROTECTION: with him in, a protection play
+   gains his chip when his grade says he can hold one: the
+   protection fight eases a zone and the route fight pays it
+   back, the MAX PROTECT shape, one less route runner. His own
+   two plays ask the labels his card type carries (fbAskLabel). */
+function fbInPkg(offPkg) { return offPkg === "BASE" || offPkg === "HEAVY"; }
+function fbOf(off) {
+  const F = fieldOf(off);
+  return (F && F.off.FB) || off.fb || null;
+}
+function fbGradeZ(fb) { return fb ? zoneOf(fb, fb.pos === "TE" ? "YARDAGE" : "RUSH") : 0; }
+function fbRunShift(off, deff, defPkg) {
+  const fb = fbOf(off);
+  if (!fb) return 0;
+  const edge = fbGradeZ(fb) - defZone(defAnswerer(deff, "MIKE", defPkg), "RUN FIT");
+  return edge >= 2 ? 1 : edge <= -3 ? -1 : 0;
+}
+function fbChipOn(off) { return fbGradeZ(fbOf(off)) >= 3; }
+function fbAskLabel(playName, finP) {
+  if (finP && finP.pos === "TE") {
+    if (playName === "FB DIVE") return "YARDAGE";
+    if (playName === "FB FLAT") return "ROUTE";
+  }
+  return PLAYS[playName].primary[1];
 }
 
 /* ================= play designs (full-roster-spec 11.2) =================
@@ -10064,7 +10268,12 @@ function passGain(off, fin, style, net, stuff, goalLine, ballOn) {
     if (stuff) yds = -2;
     yds = pyr(yds);
   } else {
-    const avg = value(fin, "PER CATCH");
+    /* a back finishing a quick or mid route (FLAT, WHEEL,
+       2026-12-26) carries no PER CATCH line: his per-catch
+       average is his receiving line over his hands line, the
+       same ratio the screen book reads */
+    const avg = fin.ab["PER CATCH"] ? value(fin, "PER CATCH")
+                : value(fin, "RECEIVING") / Math.max(1.0, value(fin, "HANDS"));
     if (goalLine && style === "quick") yds = pyr(gain(2.2, 1.4, 0, 6));
     else {
       const base = style === "quick" ? 0.82 + 0.11 * net : 0.88 + 0.13 * net;
@@ -10094,7 +10303,9 @@ const FOURTH_SLOPE = 0.045;
 function fourthBase(togo, playName) {
   let base = 0.22;
   for (const [top, p] of FOURTH_BASE) if (togo <= top) { base = p; break; }
-  if (playName === "QB KEEPER") {
+  if (playName === "QB KEEPER" || playName === "QB SNEAK") {
+    /* the sneak play (2026-12-26) carries the keeper's sneak
+       rate: it is the same push, priced from the interior */
     if (togo === 1) return FOURTH_SNEAK_1;
     if (togo === 2) return base + 0.08;
   }
@@ -10148,7 +10359,7 @@ function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
   if (P.kind === "run") {
     if (stuff && ballOn <= 1 && Math.random() < 0.5)
       return { yds: 0, safety: true, texts, shorts, fights, note: "stuffed in the end zone" };
-  } else if (PROTECTION_PLAYS.includes(playName) && m1 <= -2 && ballOn <= 2 && Math.random() < 0.35) {
+  } else if (isProtPlay(playName) && m1 <= -2 && ballOn <= 2 && Math.random() < 0.35) {
     return { yds: 0, safety: true, texts, shorts, fights, note: `SACK in the end zone by ${dp1.name} (${da1})`, sackBy: dp1, sackOn: op1, stopMode: "SACK" };
   }
   const base = fourthBase(togo, playName);
@@ -10213,7 +10424,7 @@ function resolveFourth(off, P, playName, fin, qb, net, wins, crush, stuff, m1,
   const ar = answerer.stops;
   const modes = [[STOP_W_PLAIN, "PLAIN"], [STOP_W_INT * ar.int, "INT"],
                  [STOP_W_PBU * ar.pd, "PBU"], [STOP_W_FFC * ar.ff, "FF_CATCH"]];
-  if (PROTECTION_PLAYS.includes(playName)) {
+  if (isProtPlay(playName)) {
     if (m1 <= -2) modes.push([STOP_W_SACK, "SACK"]);
     modes.push([STOP_W_BAT * dp1.stops.pd, "BATTED"]);
   }
@@ -10344,7 +10555,7 @@ const DD_SPOTS = ["DE1", "DT_STRONG", "DT_WEAK", "DE2", "MIKE", "WILL", "SAM",
 const DD_DEF_POS = { DE1: [30, 1], DT_STRONG: [44, 1], DT_WEAK: [56, 1], DE2: [70, 1],
                      MIKE: [50, 4.5], WILL: [34, 4], SAM: [66, 4],
                      CB1: [8, 1.5], CB2: [92, 1.5], SS: [62, 8], FS: [42, 12] };
-const DD_OFF_POS = { QB: [50, -5], RB: [50, -7], TE: [74, -0.5],
+const DD_OFF_POS = { QB: [50, -5], RB: [50, -7], TE: [74, -0.5], FB: [60, -3],
                      WR1: [8, -0.5], WR2: [92, -0.5], WR3: [24, -1],
                      LT: [38, 0], LG: [44, 0], C: [50, 0], RG: [56, 0], RT: [62, 0] };
 const DD_SPD = { DL: 7.3, LB: 8.35, DB: 9.65 };        /* yards a second, by group */
@@ -10361,6 +10572,11 @@ const DD_PASS_EFF = { DL: 0.30, LB: 0.85, DB: 0.90 };   /* pursuit efficiency wh
 const DD_CATCH = { quick: 5, screen: -1, mid: 9, deep: 24 };
 const DD_FIN_BOOST = 2.1, DD_TEST_BOOST = 1.32;
 let DD_KEY = null;   /* the user's keyed defender for this snap (set by the Demo 5 wrapper) */
+let DD_KEY_SET = false;  /* the defense on this snap is the user's: his key (or his
+                            empty key) rules, never the CPU's key logic (2026-12-26) */
+const DD_KEY_MULT = 1.5;   /* CALLED IT pays (2026-12-26): keying a man multiplies
+                              his make-the-play weight in this draw by 1.5: the
+                              read makes him play up */
 let DD_LAST = null;  /* the last draw's bookkeeping, for the calibration battery */
 function ddGroup(p) {
   if (p.pos === "DE" || p.pos === "DT") return "DL";
@@ -10481,11 +10697,17 @@ function ddTackle(deff, defPkg, defCall, o) {
      space least. The race runs on the detained arrivals. */
   const det = o.kind === "run" ? DD_DETAIN_RUN : DD_DETAIN_PASS;
   for (const r of rows) r.arrEff = r.arr + det[r.grp] * Math.max(0, dur - r.arr);
+  /* the keyed man, settled before the draw: when the defense is
+     the user's, his key (set or empty) rules; against the
+     computer, its own key logic names its man. Either way the
+     keyed man's weight carries the CALLED IT multiplier. */
+  const keyed = DD_KEY_SET ? DD_KEY : ddCpuKey(deff, defPkg, defCall, o.dpA, o.dpB);
   const tau = o.kind === "run" ? DD_TAU_RUN : DD_TAU_PASS;
   const minArr = rows.reduce((a, r) => Math.min(a, r.arrEff), Infinity);
   for (const r of rows) {
     const fade = Math.exp(-(r.arrEff - minArr) / tau);
-    r.w = r.gradeF * r.boost * (r.arr <= dur + 0.35 ? fade
+    r.w = r.gradeF * r.boost * (keyed && r.p === keyed ? DD_KEY_MULT : 1)
+        * (r.arr <= dur + 0.35 ? fade
           : r.arr <= dur + 1.1 ? 0.05 * fade : 0);
   }
   const tot = rows.reduce((a, r) => a + r.w, 0);
@@ -10507,7 +10729,6 @@ function ddTackle(deff, defPkg, defCall, o) {
     const t = L2 > 0 ? clamp(((win.ax - startPt.x) * vx + (win.ay - startPt.y) * vy) / L2, 0, 1) : 1;
     out.ybc = startPt.y + t * vy;
   }
-  const keyed = DD_KEY || ddCpuKey(deff, defPkg, defCall, o.dpA, o.dpB);
   if (keyed && keyed === win.p) out.calledIt = true;
   DD_LAST = { winner: win.p.name, winnerSpot: win.spot, dist: win.dist, arr: win.arrEff, dur,
               calledIt: !!out.calledIt, keyed: keyed ? keyed.name : null,
@@ -10577,18 +10798,35 @@ function resolvePlay(off, deff, osh, dsh, playName, defCall, ballOn, offPkg, def
       if (Math.random() < 0.5) ds2 = "SAM";   /* either edge backer answers (12.3) */
     }
   }
+  /* the fullback's own plays ask the labels his card type
+     carries (2026-12-26): a back's RUSH and HANDS, an H-back
+     tight end's YARDAGE and ROUTE */
+  if (finName === "FB") { const fbp = fbOf(off); if (fbp) oa1 = fbAskLabel(playName, fbp); }
   const op1 = fslot(off, os1), op2 = fslot(off, os2);
   const dp1 = defAnswerer(deff, ds1, defPkg), dp2 = defAnswerer(deff, ds2, defPkg);
   const fin = fslot(off, finName);
+  /* the fullback's work, priced before the fights: his lead
+     block shifts the run's blocking test, his chip eases the
+     protection fight and taxes the route fight (2026-12-26) */
+  let fbOff0 = 0, fbOff1 = 0, fbDef0 = 0, fbDef1 = 0;
+  if (fbInPkg(offPkg) && fbOf(off)) {
+    if (P.kind === "run" && finName === "RB") {
+      const s = fbRunShift(off, deff, defPkg);
+      if (oa1 === "RUN BLOCK") fbOff0 = s; else if (oa2 === "RUN BLOCK") fbOff1 = s;
+    }
+    if (P.kind === "pass" && oa1 === "PASS BLOCK" && da1 === "PASS RUSH" && fbChipOn(off)) {
+      fbDef0 = -1; fbDef1 = 1;
+    }
+  }
   const r1 = matchup(osh, op1, oa1, dsh, dp1, da1,
-                     pkgOffMod(playName, offPkg, 0),
+                     pkgOffMod(playName, offPkg, 0) + fbOff0,
                      callMods(playName, defCall, 0, da1, finName) +
-                     pkgDefMod(playName, defPkg, 0, da1, offPkg, ds1) + dmod(0));
+                     pkgDefMod(playName, defPkg, 0, da1, offPkg, ds1) + dmod(0) + fbDef0);
   let mod2 = callMods(playName, defCall, 1, da2, finName) +
-             pkgDefMod(playName, defPkg, 1, da2, offPkg, ds2) + dmod(1);
+             pkgDefMod(playName, defPkg, 1, da2, offPkg, ds2) + dmod(1) + fbDef1;
   if (playName === "PLAY ACTION" && !(D && D.noBite) && r1.m > 0) mod2 -= 1;   /* the bite */
   const r2 = matchup(osh, op2, oa2, dsh, dp2, da2,
-                     pkgOffMod(playName, offPkg, 1), mod2);
+                     pkgOffMod(playName, offPkg, 1) + fbOff1, mod2);
   const texts = [r1.text, r2.text];
   const shorts = [r1.short, r2.short];
   const m1 = r1.m, m2 = r2.m;
@@ -10769,33 +11007,45 @@ function flowChain(off, finisher, kind, offPkg) {
 
 /* ================= the computer coaches ================= */
 function candidates(down, togo) {
-  if (togo <= 2) return ["INSIDE RUN", "QB KEEPER", "DRAW"];
-  if (down >= 3 && togo >= 9) return ["DEEP SHOT", "QUICK PASS"];
+  if (togo <= 2) return ["INSIDE RUN", "QB KEEPER", "QB SNEAK", "DIVE", "DRAW"];
+  if (down >= 3 && togo >= 9) return ["DEEP SHOT", "QUICK PASS", "POST", "GO", "DIG"];
   if (down === 1) return ["INSIDE RUN", "QUICK PASS", "SCREEN",
-                          "OUTSIDE RUN", "CROSSER", "PLAY ACTION"];
+                          "OUTSIDE RUN", "CROSSER", "PLAY ACTION",
+                          "OFF TACKLE", "SLANT", "COUNTER"];
   /* 4th down goes from the same situational book as any other
      down (spec 13): the go-for-it decision is the coach's, the
      play is the caller's */
   return ["QUICK PASS", "OUTSIDE RUN", "SCREEN", "DEEP SHOT",
-          "CROSSER", "INTERMEDIATE", "PITCH", "PLAY ACTION"];
+          "CROSSER", "INTERMEDIATE", "PITCH", "PLAY ACTION",
+          "TOSS", "WHEEL", "CURL", "OUT", "STRETCH", "COMEBACK"];
 }
 const TENDENCY_COUNTER = { "QUICK PASS": "DOUBLE STAR", "SCREEN": "DOUBLE STAR",
   "DEEP SHOT": "PREVENT", "FLEA FLICKER": "PREVENT", "INSIDE RUN": "STACK",
   "OUTSIDE RUN": "STACK", "PITCH": "STACK", "DRAW": "STACK",
   "QB KEEPER": "SPY", "PLAY ACTION": "COVER 2",
-  "CROSSER": "COVER 3", "INTERMEDIATE": "COVER 3" };
+  "CROSSER": "COVER 3", "INTERMEDIATE": "COVER 3",
+  "DIVE": "STACK", "OFF TACKLE": "STACK", "STRETCH": "STACK",
+  "COUNTER": "STACK", "TOSS": "STACK", "QB SNEAK": "STACK",
+  "FB DIVE": "STACK", "JET SWEEP": "COVER 1 MAN",
+  "SLANT": "COVER 1 MAN", "HITCH": "COVER 1 MAN", "OUT": "COVER 1 MAN",
+  "FLAT": "COVER 1 MAN", "BUBBLE": "COVER 1 MAN", "FB FLAT": "COVER 1 MAN",
+  "CURL": "COVER 3", "DIG": "COVER 3", "COMEBACK": "COVER 2",
+  "SEAM": "COVER 2", "WHEEL": "COVER 2", "POST": "COVER 2",
+  "CORNER": "COVER 2", "GO": "PREVENT", "DOUBLE MOVE": "PREVENT" };
 function cpuDefCall(history, down, togo, ballOn) {
-  /* the sim's reading defense ("read"), on the ten-call book */
+  /* the sim's reading defense ("read"), on the twelve-call sheet
+     since 2026-12-26: COVER 4 joins the long-yardage answers and
+     BLITZ 6 is the change-up gamble */
   if (history.length >= 4) {
     const counts = {};
     for (const h of history) counts[h] = (counts[h] || 0) + 1;
     const top = Object.keys(counts).reduce((a, b) => (counts[a] >= counts[b] ? a : b));
     if (counts[top] / history.length >= 0.6) return TENDENCY_COUNTER[top];
   }
-  if (down >= 3 && togo >= 8) return choice(["DOUBLE STAR", "COVER 2"]);
+  if (down >= 3 && togo >= 8) return choice(["DOUBLE STAR", "COVER 2", "COVER 4"]);
   if (ballOn >= 80) return "PREVENT";
   if (down >= 3 && togo <= 3) return "STACK";
-  return choice(["BASE", "BASE", "COVER 1 MAN", "COVER 3", "BLITZ EDGE", "COVER 2"]);
+  return choice(["BASE", "BASE", "COVER 1 MAN", "COVER 3", "BLITZ EDGE", "COVER 2", "BLITZ 6"]);
 }
 function cpuDefPkg(offPkg, down, togo, ballOn) {
   /* personnel answers personnel first (spec 10.3) */
@@ -10981,6 +11231,8 @@ function renderField() {
   const dSlots = anim ? anim.dSlots : d5DefSlots(deff, dPkg);
   h += d5FormationHTML(offKey, oSlots, oPkg, true, B);
   h += d5FormationHTML(defKey, dSlots, null, false, B);
+  if (anim && anim.calledIt)
+    h += `<div class="calledit-banner">CALLED IT</div>`;
   if (!anim && G.phase === "offCall" && D5.play && PLAYS[D5.play]) {
     /* the featured man's stem: a faint dotted line in his play
        direction, his alone, shown before the snap */
@@ -11172,8 +11424,11 @@ function computeGameGrades() {
       const crushes = margins.filter((m) => m >= 2).length;
       score += 2 * crushes + 5 * tds + 10 * L.take + 6 * L.sack
              + 4 * (L.bat || 0) + 4 * (L.pbu || 0)
-             + 2 * (L.tkl || 0) + 3 * (L.calledIt || 0)
+             + 2 * (L.tkl || 0) + 10 * (L.calledIt || 0)
              - 12 * L.fum - 10 * L.intFor - 6 * L.sackOn - 5 * (L.tdAllowed || 0);
+      /* CALLED IT pays like a play (2026-12-26): a called play
+         made is a takeaway-tier event, +10, on top of the tackle's
+         own +2 above */
       if (L.tdAllowed) parts.push(`${L.tdAllowed} TD allowed`);
       if (L.sack) parts.push(`${L.sack} sack${L.sack > 1 ? "s" : ""}`);
       if (L.bat) parts.push(`${L.bat} batted down`);
@@ -11254,8 +11509,9 @@ function renderAll() {
   T.innerHTML = "";
   if (D5.anim) { P.textContent = ""; C.innerHTML = ""; return; }
   const off = TEAMS[G.offKey], deff = TEAMS[oppKey(G.offKey)];
+  d5ApplySwaps();
   if (G.phase !== "offCall") { D5.feat = null; D5.play = null; }
-  if (G.phase !== "defCall") { D5.keySpot = null; D5.keyCall = null; }
+  if (G.phase !== "defCall") { D5.keySpot = null; D5.defCall = null; }
   if (G.phase === "off4th") {
     P.innerHTML = `<b>${off.name} ball, ${downText()}.</b> 4th down at your table.`;
     C.innerHTML = `
@@ -11270,7 +11526,7 @@ function renderAll() {
         return `<button class="pkgbtn" onclick="pickOffPkg('${pn}')"><span class="pn">${pn}</span><span class="pd">${c[1]}</span></button>`;
       }).join("") + `</div>`;
   } else if (G.phase === "offCall") {
-    P.innerHTML = `<b>${G.offPkg} is on the field.</b> Tap a card to feature him, tap him again for his next play, then SNAP.`;
+    P.innerHTML = `<b>${G.offPkg} is on the field.</b> Tap a card to feature him, pick the play on his sheet, then SNAP. Swipe a card sideways to swap the man at that spot.`;
     $("legend").textContent = "ACC accuracy · ARM arm · RTE route · HND hands · RCV receiving · YAC per catch · RBL run block · PBL pass block · LEG legs · SCR scores";
     T.innerHTML = d5TrayHTML();
     C.innerHTML = `<div class="callsummary">${d5CallSummary()}</div><div class="ctl-label">YOUR HAND: TAP TO FEATURE</div><div class="hand">` +
@@ -11278,6 +11534,7 @@ function renderAll() {
         const p = fslot(off, sl);
         return `<div data-act="feat" data-slot="${sl}" class="${D5.feat === sl ? "sel" : ""}">${d5Card(p, G.offKey, "")}<div class="tile-name" style="text-align:center">${sl}</div></div>`;
       }).join("") + `</div>` +
+      d5SheetHTML(off) +
       `<button class="bigbtn snapbtn" ${D5.play ? "" : "disabled"} onclick="d5SnapOffense()">SNAP${D5.play ? ": " + D5.play : ""}</button>` +
       `<button class="bigbtn" onclick="d5ChangePkg()">CHANGE PERSONNEL</button>`;
   } else if (G.phase === "defPkg") {
@@ -11288,15 +11545,18 @@ function renderAll() {
         return `<button class="pkgbtn" onclick="pickDefPkg('${pn}')"><span class="pn">${pn}</span><span class="pd">${c[1]}</span></button>`;
       }).join("") + `</div>`;
   } else if (G.phase === "defCall") {
-    P.innerHTML = `<b>Key one card.</b> His shade is your call. Their featured man stays hidden until the snap.`;
+    P.innerHTML = `<b>Call the defense.</b> Pick a call from the sheet, key a man inside it if you want the bet, then SNAP. Their call stays hidden until the snap. Swipe a card sideways to swap the man at that spot.`;
     const slots = d5DefSlots(TEAMS.SF, G.defPkg);
-    C.innerHTML = `<div class="callsummary">${d5CallSummary()}</div><div class="ctl-label">TAP A CARD TO KEY HIM</div><div class="keyrow">` +
+    const keyP = D5.keySpot ? slots[D5.keySpot] : null;
+    C.innerHTML = `<div class="callsummary">${d5CallSummary()}</div><div class="ctl-label">YOUR CALL</div><div class="callsheet">` +
+      D5_CALL_SHEET.map((c) => `<div data-act="call" data-call="${c}" class="callrow${D5.defCall === c ? " sel" : ""}"><span class="playname">${c}</span><span class="playtests">${DEF_CALL_INFO[c][0]} · gives up: ${DEF_CALL_INFO[c][1]}</span></div>`).join("") + `</div>` +
+      `<div class="ctl-label">KEY (OPTIONAL): TAP A CARD TO KEY HIM</div><div class="keyrow">` +
       Object.keys(slots).map((sp) => {
         const p = slots[sp];
         return `<div data-act="key" data-spot="${sp}" class="${D5.keySpot === sp ? "sel" : ""}">${d5Card(p, "SF", "")}<div class="tile-name" style="text-align:center">${sp.replace("_", " ")}</div></div>`;
       }).join("") + `</div>` +
-      (D5.keyCall ? `<div class="shadeinfo">Key: <b>${slots[D5.keySpot].name}</b> shades to <b>${D5.keyCall}</b>. ${DEF_CALL_INFO[D5.keyCall][0]} Concedes: ${DEF_CALL_INFO[D5.keyCall][1]} If he makes the play, you called it.</div>` : "") +
-      `<button class="bigbtn snapbtn" ${D5.keyCall ? "" : "disabled"} onclick="d5SnapDefense()">SNAP</button>`;
+      (D5.defCall ? `<div class="shadeinfo">Call: <b>${D5.defCall}</b>. ${DEF_CALL_INFO[D5.defCall][0]} Concedes: ${DEF_CALL_INFO[D5.defCall][1]}${keyP ? ` Key: <b>${keyP.name}</b>: if he makes the play, you called it, a takeaway-tier grade event, and the read makes him play up.` : ` No key set: tap a card to key him.`}</div>` : "") +
+      `<button class="bigbtn snapbtn" ${D5.defCall ? "" : "disabled"} onclick="d5SnapDefense()">SNAP${D5.defCall ? ": " + D5.defCall : ""}</button>`;
   } else if (G.phase === "pat") {
     const k = kickerOf(off);
     P.innerHTML = `<b>Touchdown, ${off.name}.</b> ${k.name} and the unit, or go for two. Kansas City's FG unit call is hidden.`;
@@ -11742,9 +12002,10 @@ function newGame() {
    grades above are Demo 4's, untouched. This block renders the
    field up the screen (spec 1A), deals the cards, and drives the
    same engine through them. */
-const D5 = { feat: null, play: null, playIdx: 0, keySpot: null, keyCall: null,
+const D5 = { feat: null, play: null, keySpot: null, defCall: null,
              keyPlayer: null, lastSpot: null,
-             scene: null, anim: null, resQ: [], flipped: {}, flipAt: 0,
+             scene: null, anim: null, resQ: [],
+             swaps: { off: {}, def: {} }, lastG: null, swipeAt: 0,
              pendingCall: null, animMs: 2000, kickMs: 900 };
 /* observation only: the resolver's own results, kept so the field
    can play the snap out. Engine returns and books untouched. */
@@ -11753,10 +12014,14 @@ resolvePlay = function () {
   /* the user's keyed defender rides into the resolver so the
      distance draw can pay the CALLED IT credit (the key spot
      itself is cleared by the snap button before this runs;
-     d5SnapDefense stashes the man himself) */
+     d5SnapDefense stashes the man himself). When the defense is
+     San Francisco the user's key rules the draw, set or empty;
+     against Kansas City the draw runs its own key logic. */
   DD_KEY = (arguments[1] === TEAMS.SF && D5.keyPlayer) ? D5.keyPlayer : null;
+  DD_KEY_SET = arguments[1] === TEAMS.SF;
   const r = _d5ResolvePlay.apply(null, arguments);
   DD_KEY = null;
+  DD_KEY_SET = false;
   D5.resQ.push({ play: arguments[4], res: r });
   return r;
 };
@@ -11804,12 +12069,9 @@ function d5CapHTML(p, teamKey) {
 function d5TileFront(p, teamKey) {
   return `<div class="tile" data-name="${p.name}"><div class="tile-top"><img class="tile-mark" src="${d5Mark(teamKey)}" alt=""><span class="tile-pos">${p.pos}</span><span class="tile-ovr g${p.ovr}">${p.ovr}</span></div><div class="tile-name">${p.name}</div></div>`;
 }
-function d5TileBack(p) {
-  const rows = p.order.slice(0, 4).map((l) => `<div class="ab-row"><span>${ABBR[l] || l}</span><b class="g${p.ab[l].official.g}">${p.ab[l].official.g}</b></div>`).join("");
-  return `<div class="tile back" data-name="${p.name}"><div class="tile-name">${lastName(p).toUpperCase()}</div>${rows}</div>`;
-}
 function d5Card(p, teamKey, cls) {
-  if (D5.flipped[p.name]) return d5TileBack(p);
+  /* the long-press flip is gone (2026-12-26): swipes swap men
+     now, and a featured man's grades ride his play sheet */
   const f = D5_FRONTS[p.name];
   if (f) return `<div class="tile hasfront" data-name="${p.name}"><img class="front-img" src="${f}" alt="${p.name} game card front"></div>`;
   return d5TileFront(p, teamKey);
@@ -11830,7 +12092,9 @@ function d5Tok(p, spot, isOff, feat) {
 function d5OffSlots(T, pkg) {
   const s = { LT: T.slot("LT"), LG: T.slot("LG"), C: T.slot("C"), RG: T.slot("RG"), RT: T.slot("RT"),
               QB: T.slot("QB"), RB: fslot(T, "RB"), WR1: fslot(T, "WR1"), WR2: fslot(T, "WR2"), TE: fslot(T, "TE") };
-  if (pkg === "HEAVY") s.JUMBO = T.jumbo; else s.WR3 = fslot(T, "WR3");
+  if (pkg === "BASE") s.FB = fslot(T, "FB");   /* 21 personnel (2026-12-26): the fullback in, the third receiver out */
+  else if (pkg === "HEAVY") { s.FB = fslot(T, "FB"); s.JUMBO = T.jumbo; delete s.WR2; }
+  else s.WR3 = fslot(T, "WR3");
   return s;
 }
 function d5DefSlots(T, pkg) {
@@ -11847,7 +12111,7 @@ function d5DefSlots(T, pkg) {
    rectangle from these tables. */
 const D5_OFF_POS = { LT: [20, -2.6], LG: [32.5, -2.6], C: [45, -2.6], RG: [57.5, -2.6], RT: [70, -2.6],
   TE: [82, -2.6], WR1: [6, -2.2], WR2: [94, -2.2], WR3: [16, -7.6], JUMBO: [82, -2.6],
-  QB: [45, -7.4], RB: [30, -11.8] };
+  QB: [45, -7.4], RB: [30, -11.8], FB: [58, -9.6] };
 const D5_OFF_PKG_POS = { HEAVY: { TE: [13, -7.8] },
                          SPREAD: { TE: [88, -7.4], RB: [63, -7.6] },
                          EMPTY: { RB: [93, -7.8], QB: [47, -8.2] } };
@@ -11964,6 +12228,22 @@ function d5PlayAnim(anim) {
    The line is computed with the engine's own pickLine, with the
    package mods and without the hidden call: exactly what the
    coach can know before the snap. ---- */
+function d5AskLabel(off, pn, P, idx) {
+  /* the label a test actually asks: the fullback's own plays ask
+     the labels his card type carries (2026-12-26) */
+  if (idx === 0 && P.fin === "FB") return fbAskLabel(pn, fbOf(off));
+  return (idx === 0 ? P.primary : P.secondary)[1];
+}
+function d5FbTray(off, deff, P, idx, oa) {
+  /* the fullback's work as the tray prices it: the same shifts
+     the resolver applies, so the tray stays honest (2026-12-26) */
+  if (!fbInPkg(G.offPkg) || !fbOf(off)) return { off: 0, def: 0 };
+  if (P.kind === "run" && P.fin === "RB" && oa === "RUN BLOCK")
+    return { off: fbRunShift(off, deff, G.defPkg), def: 0 };
+  if (P.kind === "pass" && isProtPlay(D5.play) && fbChipOn(off))
+    return idx === 0 ? { off: 0, def: -1 } : { off: 0, def: 1 };
+  return { off: 0, def: 0 };
+}
 function d5TrayHTML() {
   if (G.phase !== "offCall" || !D5.play) return "";
   const offKey = G.offKey, defKey = oppKey(offKey);
@@ -11971,14 +12251,16 @@ function d5TrayHTML() {
   const P = PLAYS[D5.play];
   const rows = [0, 1].map((idx) => {
     const tr = idx === 0 ? P.primary : P.secondary;
+    const oa = d5AskLabel(off, D5.play, P, idx);
     const op = fslot(off, tr[0]), dp = defAnswerer(deff, tr[2], G.defPkg);
     const dl = defLabel(dp, tr[3]);
-    const aL = pickLine(G.sheets[offKey].o, op, tr[1]);
+    const aL = pickLine(G.sheets[offKey].o, op, oa);
     const dL = pickLine(G.sheets[defKey].d, dp, dl);
-    const az = clamp(aL.z + pkgOffMod(D5.play, G.offPkg, idx), 1, 5);
-    const dz = clamp(dL.z + pkgDefMod(D5.play, G.defPkg, idx, tr[3], G.offPkg, tr[2]), 1, 5);
+    const fbt = d5FbTray(off, deff, P, idx, oa);
+    const az = clamp(aL.z + pkgOffMod(D5.play, G.offPkg, idx) + fbt.off, 1, 5);
+    const dz = clamp(dL.z + pkgDefMod(D5.play, G.defPkg, idx, tr[3], G.offPkg, tr[2]) + fbt.def, 1, 5);
     const line = Math.round(100 - bandProbs(az, dz).CRUSH);
-    return `<div class="traypair"><div class="traycard">${d5Card(op, offKey, "")}<div class="traylab">${ABBR[tr[1]] || tr[1]} <b class="g${op.ab[tr[1]].official.g}">${op.ab[tr[1]].official.g}</b></div></div>` +
+    return `<div class="traypair"><div class="traycard">${d5Card(op, offKey, "")}<div class="traylab">${ABBR[oa] || oa} <b class="g${op.ab[oa].official.g}">${op.ab[oa].official.g}</b></div></div>` +
       `<div class="traymid"><div class="trayline">${line}</div><div class="trayvs">LINE</div></div>` +
       `<div class="traycard">${d5Card(dp, defKey, "")}<div class="traylab">${ABBR[dl] || dl} <b class="g${dp.ab[dl].official.g}">${dp.ab[dl].official.g}</b></div></div></div>`;
   }).join("");
@@ -11994,14 +12276,15 @@ function d5TrayHTML() {
       const op = fslot(off, P.primary[0]), dp = defAnswerer(deff, P.primary[2], G.defPkg);
       const dl = defLabel(dp, P.primary[3]);
       const az = clamp(pickLine(G.sheets[offKey].o, op, P.primary[1]).z + pkgOffMod(D5.play, G.offPkg, 0), 1, 5);
-      const dz = clamp(pickLine(G.sheets[defKey].d, dp, dl).z + pkgDefMod(D5.play, G.defPkg, 0, dl, G.offPkg, P.primary[2]), 1, 5);
+      let dz = clamp(pickLine(G.sheets[defKey].d, dp, dl).z + pkgDefMod(D5.play, G.defPkg, 0, dl, G.offPkg, P.primary[2]), 1, 5);
+      if (fbInPkg(G.offPkg) && fbChipOn(off)) dz = clamp(dz - 1, 1, 5);   /* the fullback's chip moves the clock too */
       const bp = bandProbs(az, dz);
       shift = PT_STEP * (-2 * bp.STUFF - bp.HELD + bp.EDGE + 2 * bp.CRUSH) / 100;
     }
     const pc = [[4, 0.71], [5, 0.20], [6, 0.09]].reduce((a, rw) => a + rw[1] * ptPressure(need, rw[0], shift), 0);
     timeLine = `<div class="traytime">needs ${need.toFixed(1)} · pressure beats it about ${Math.round(pc * 100)}%</div>`;
   }
-  return `<div class="trayhead">${D5.play} · featuring ${fslot(off, P.fin).name} <span class="trayhint">tap his card again for another of his plays</span></div>` + rows + timeLine;
+  return `<div class="trayhead">${D5.play} · featuring ${fslot(off, P.fin).name} <span class="trayhint">pick the play on his sheet below</span></div>` + rows + timeLine;
 }
 /* ---- your call, in words: one line in the control area that
    states the call as it stands, updated on every selection ---- */
@@ -12009,7 +12292,15 @@ const D5_PLAY_PHRASE = { "QB KEEPER": "keeper", "INSIDE RUN": "run behind him",
   "OUTSIDE RUN": "run to the edge", "PITCH": "pitch outside", "DRAW": "draw up the middle",
   "SCREEN": "screen", "QUICK PASS": "quick pass", "CROSSER": "crosser over the middle",
   "INTERMEDIATE": "intermediate route", "DEEP SHOT": "deep shot",
-  "PLAY ACTION": "play action deep", "FLEA FLICKER": "flea flicker" };
+  "PLAY ACTION": "play action deep", "FLEA FLICKER": "flea flicker",
+  "DIVE": "dive up the middle", "OFF TACKLE": "off tackle", "STRETCH": "stretch outside",
+  "COUNTER": "counter back inside", "TOSS": "toss to the edge", "QB SNEAK": "sneak",
+  "JET SWEEP": "jet sweep", "FB DIVE": "fullback dive", "SLANT": "slant",
+  "HITCH": "hitch", "OUT": "out route", "FLAT": "flat to the back",
+  "FB FLAT": "fullback in the flat", "BUBBLE": "bubble screen", "CURL": "curl",
+  "DIG": "dig over the middle", "COMEBACK": "comeback", "SEAM": "seam up the middle",
+  "WHEEL": "wheel down the sideline", "POST": "post deep", "CORNER": "corner route",
+  "GO": "go route deep", "DOUBLE MOVE": "double move" };
 function d5CallSummary() {
   if (G.phase === "offCall") {
     if (!D5.play || !PLAYS[D5.play]) return `${G.offPkg} · tap a card to feature him`;
@@ -12017,49 +12308,146 @@ function d5CallSummary() {
     return `${G.offPkg} · feature ${lastName(fin)} · ${D5_PLAY_PHRASE[D5.play] || D5.play.toLowerCase()}`;
   }
   if (G.phase === "defCall") {
-    if (!D5.keyCall || !D5.keySpot) return "key a defender · his shade is your call";
-    const p = d5DefSlots(TEAMS.SF, G.defPkg)[D5.keySpot];
-    return p ? `key ${lastName(p)} · shades to ${D5.keyCall}` : "";
+    if (!D5.defCall) return "pick a call from the sheet · key a man for the bet";
+    const p = D5.keySpot ? d5DefSlots(TEAMS.SF, G.defPkg)[D5.keySpot] : null;
+    return p ? `${D5.defCall} · key ${lastName(p)}: if he makes the play, you called it`
+             : `${D5.defCall} · no key set`;
   }
   return "";
 }
-/* ---- the hand ---- */
-const D5_SLOT_PLAYS = { QB: ["QB KEEPER"],
-  RB: ["INSIDE RUN", "OUTSIDE RUN", "PITCH", "DRAW", "SCREEN"],
-  WR1: ["QUICK PASS", "DEEP SHOT"], WR2: ["CROSSER", "PLAY ACTION", "FLEA FLICKER"],
-  TE: ["INTERMEDIATE"] };
+/* ---- the hand and the play sheet (2026-12-26) ---- */
+const D5_SLOT_PLAYS = { QB: ["QB KEEPER", "QB SNEAK"],
+  RB: ["INSIDE RUN", "DIVE", "OFF TACKLE", "OUTSIDE RUN", "STRETCH",
+       "COUNTER", "PITCH", "TOSS", "DRAW", "SCREEN", "FLAT", "WHEEL"],
+  FB: ["FB DIVE", "FB FLAT"],
+  WR1: ["QUICK PASS", "SLANT", "HITCH", "OUT", "COMEBACK", "POST", "GO", "DEEP SHOT"],
+  WR2: ["CROSSER", "CURL", "DIG", "CORNER", "DOUBLE MOVE", "BUBBLE",
+        "PLAY ACTION", "FLEA FLICKER", "JET SWEEP"],
+  TE: ["INTERMEDIATE", "SEAM"] };
 function d5PlaysFor(slot) {
   const opens = (OFF_PKGS[G.offPkg] || OFF_PKGS.BASE).opens;
   return (D5_SLOT_PLAYS[slot] || []).filter((pn) => opens.includes(pn) && !(pn === "FLEA FLICKER" && G.flea[G.offKey]));
 }
-function d5HandSlots() { return ["QB", "RB", "WR1", "WR2", "TE"].filter((sl) => d5PlaysFor(sl).length > 0); }
+function d5HandSlots() { return ["QB", "RB", "FB", "WR1", "WR2", "TE"].filter((sl) => d5PlaysFor(sl).length > 0); }
 function d5Feature(slot) {
-  if (D5.anim || Date.now() - D5.flipAt < 350) return;
+  if (D5.anim || Date.now() - D5.swipeAt < 400) return;
   const plays = d5PlaysFor(slot);
   if (!plays.length) return;
   d5ClearScene();
-  if (D5.feat === slot) D5.playIdx = (D5.playIdx + 1) % plays.length;
-  else { D5.feat = slot; D5.playIdx = 0; }
-  D5.play = plays[D5.playIdx];
+  D5.feat = slot;
+  D5.play = plays[0];   /* featuring a man arms his sheet's first play */
   renderAll();
+}
+function d5ArmPlay(pn) {
+  if (D5.anim || Date.now() - D5.swipeAt < 400) return;
+  if (!PLAYS[pn]) return;
+  d5ClearScene();
+  D5.play = pn;
+  renderAll();
+}
+function d5SheetHTML(off) {
+  if (!D5.feat) return "";
+  const p = fslot(off, D5.feat);
+  const plays = d5PlaysFor(D5.feat);
+  if (!p || !plays.length) return "";
+  /* the featured man's four grades, on a plain line where the
+     flip used to hide them (2026-12-26) */
+  const abline = p.order.slice(0, 4).map((l) => `${ABBR[l] || l} ${p.ab[l].official.g}`).join(" · ");
+  const row = (pn) => {
+    const P = PLAYS[pn];
+    const t = [0, 1].map((idx) => {
+      const tr = idx === 0 ? P.primary : P.secondary;
+      const oa = d5AskLabel(off, pn, P, idx);
+      const op = fslot(off, tr[0]);
+      return `${lastName(op)} ${ABBR[oa] || oa} ${op.ab[oa].official.g}`;
+    }).join(" · ");
+    const need = P.kind === "pass" ? ` · needs ${ptNeed(pn, P).toFixed(1)}` : "";
+    return `<div data-act="play" data-play="${pn}" class="playrow${D5.play === pn ? " sel" : ""}"><span class="playname">${pn}</span><span class="playtests">${t}${need}</span></div>`;
+  };
+  const runs = plays.filter((pn) => PLAYS[pn].kind === "run");
+  const passes = plays.filter((pn) => PLAYS[pn].kind === "pass");
+  let h = `<div class="playsheet"><div class="sheethead">${p.name} · ${abline}</div>`;
+  if (runs.length) h += `<div class="sheetgrp">RUN</div>` + runs.map(row).join("");
+  if (passes.length) h += `<div class="sheetgrp">PASS</div>` + passes.map(row).join("");
+  return h + `</div>`;
 }
 function d5GoForIt() { d5ClearScene(); G.phase = "offPkg"; renderAll(); }
 function d5ChangePkg() { D5.feat = null; D5.play = null; G.phase = "offPkg"; renderAll(); }
-/* ---- the shade: one keyed card is the call ---- */
-function d5CallForPlayer(p, spot) {
-  if (spot === "FS") return "COVER 2";
-  if (p.pos === "DE") return "BLITZ EDGE";
-  if (p.pos === "DT" || p.pos === "LB") return "STACK";
-  return "COVER 1 MAN";
+/* ---- the call sheet (2026-12-26): the coach calls the defense,
+   the key is an emphasis inside the call ---- */
+const D5_CALL_SHEET = ["BASE", "COVER 1 MAN", "COVER 2", "COVER 3", "COVER 4",
+  "STACK", "SPY", "DOUBLE STAR", "BLITZ EDGE", "BLITZ SAFETY", "BLITZ 6", "PREVENT"];
+function d5PickCall(call) {
+  if (D5.anim || Date.now() - D5.swipeAt < 400) return;
+  if (!DEF_CALL_INFO[call]) return;
+  d5ClearScene();
+  D5.defCall = call;
+  renderAll();
 }
 function d5KeySpot(spot) {
-  if (D5.anim || Date.now() - D5.flipAt < 350) return;
+  if (D5.anim || Date.now() - D5.swipeAt < 400) return;
   d5ClearScene();
   const p = d5DefSlots(TEAMS.SF, G.defPkg)[spot];
   if (!p) return;
-  D5.keySpot = spot;
-  D5.keyCall = d5CallForPlayer(p, spot);
+  D5.keySpot = D5.keySpot === spot ? null : spot;   /* tap again to clear the key */
   renderAll();
+}
+/* ---- swipes swap players (2026-12-26) ----
+   A horizontal swipe on a hand card, a key card, or a field
+   token cycles the man at that spot through his position
+   group: one way for the next man, the other way back. If the
+   incoming man holds another spot in the same unit, the two
+   spots trade men; otherwise he takes the spot and the man he
+   replaces goes to the bench. The swap is recorded and
+   re-applied over the rotation's re-deals, so the coach's men
+   stay where he put them until he swaps again. On defense the
+   key names a spot, so a swapped keyed spot keeps its key. */
+function d5OffGroup(T, spot) {
+  if (spot === "QB") return { pool: (T.byPos["QB"] || []).slice() };
+  if (spot === "RB") return { pool: T.depth.RB.slice() };
+  if (spot === "FB") return { pool: [T.fb, ...T.depth.TE.slice(1)].filter((p, i, a) => p && a.indexOf(p) === i) };
+  if (spot === "WR1" || spot === "WR2" || spot === "WR3") return { pool: T.depth.WR.slice() };
+  if (spot === "TE") return { pool: T.depth.TE.slice() };
+  return null;
+}
+function d5DefGroup(T, spot) {
+  const M = { DE1: "DE", DE2: "DE", DT_STRONG: "DT", DT_WEAK: "DT",
+              MIKE: "LB", WILL: "LB", SAM: "LB", CB1: "CB", CB2: "CB",
+              FS: "S", SS: "S" };
+  const g = M[spot];
+  return g ? { pool: T.depth[g].slice() } : null;
+}
+function d5SetSpot(unit, spot, man) {
+  const F = G.fields.SF[unit];
+  let other = null;
+  for (const sp of Object.keys(F)) if (sp !== spot && F[sp] === man) { other = sp; break; }
+  const displaced = F[spot];
+  F[spot] = man;
+  if (other) F[other] = displaced;
+  D5.swaps[unit][spot] = man.name;
+  if (other && displaced) D5.swaps[unit][other] = displaced.name;
+}
+function d5Cycle(unit, spot, dir) {
+  const T = TEAMS.SF;
+  const g = unit === "off" ? d5OffGroup(T, spot) : d5DefGroup(T, spot);
+  if (!g || g.pool.length < 2) return false;
+  const cur = unit === "off" ? G.fields.SF.off[spot] : defAnswerer(T, spot, G.defPkg);
+  let i = g.pool.indexOf(cur);
+  if (i < 0) i = 0;
+  const nxt = g.pool[(i + dir + g.pool.length) % g.pool.length];
+  if (!nxt || nxt === cur) return false;
+  d5SetSpot(unit, spot, nxt);
+  return true;
+}
+function d5ApplySwaps() {
+  if (D5.lastG !== G) { D5.lastG = G; D5.swaps = { off: {}, def: {} }; return; }
+  for (const unit of ["off", "def"]) {
+    const F = G.fields.SF[unit], rec = D5.swaps[unit];
+    for (const spot of Object.keys(rec)) {
+      const want = TEAMS.SF.players.find((p) => p.name === rec[spot]);
+      if (want && F[spot] !== want) d5SetSpot(unit, spot, want);
+    }
+  }
 }
 /* ---- the snap, played out on the field ---- */
 function d5SnapCommon(engineCall) {
@@ -12088,6 +12476,7 @@ function d5SnapCommon(engineCall) {
     if (res.tackBy) anim.converge.push({ name: res.tackBy.name, yard: clamp(anim.ballOn0 + (res.yds || 0), 0, 100) });
   }
   if (res.takeBy) anim.takeName = res.takeBy.name;
+  if (res.calledIt) anim.calledIt = true;   /* the banner moment (2026-12-26) */
   if (G.scores[offKey] > anim.score0 || G.scores[defKey] > anim.scoreD0) anim.td = true;
   renderField();
   /* the finish spot, kept for the ring the next setup draws */
@@ -12110,11 +12499,11 @@ function d5SnapOffense() {
   d5SnapCommon(() => pickPlay(play));
 }
 function d5SnapDefense() {
-  if (!D5.keyCall || D5.anim) return;
+  if (!D5.defCall || D5.anim) return;
   d5ClearScene();
-  const call = D5.keyCall;
+  const call = D5.defCall;
   D5.keyPlayer = D5.keySpot ? (d5DefSlots(TEAMS.SF, G.defPkg)[D5.keySpot] || null) : null;
-  D5.keySpot = null; D5.keyCall = null;
+  D5.keySpot = null; D5.defCall = null;
   d5SnapCommon(() => pickDefCall(call));
 }
 /* ---- scenes ---- */
@@ -12334,12 +12723,14 @@ function d5FGDef(call) {
   showReadout(head, r.texts, out); logEnt(head, r.texts, out);
   d5AfterKick("KC", "FG", call, r, dist);
 }
-/* ---- touch wiring: taps, field keys, long-press flips ---- */
+/* ---- touch wiring: taps, field keys, swipes (2026-12-26) ---- */
 $("controls").addEventListener("click", (e) => {
   const el = e.target.closest("[data-act]");
   if (!el) return;
   if (el.dataset.act === "feat") d5Feature(el.dataset.slot);
   else if (el.dataset.act === "key") d5KeySpot(el.dataset.spot);
+  else if (el.dataset.act === "play") d5ArmPlay(el.dataset.play);
+  else if (el.dataset.act === "call") d5PickCall(el.dataset.call);
 });
 $("field").addEventListener("click", (e) => {
   if (G.phase !== "defCall") return;
@@ -12348,17 +12739,44 @@ $("field").addEventListener("click", (e) => {
   const slots = d5DefSlots(TEAMS.SF, G.defPkg);
   for (const sp of Object.keys(slots)) if (slots[sp].name === el.dataset.name) { d5KeySpot(sp); return; }
 });
-let d5PressTimer = 0;
-const d5PressStart = (e) => {
+/* a horizontal swipe on a card or a token swaps the man at that
+   spot (2026-12-26); the click that follows a swipe is swallowed
+   by the swipeAt guards on the tap handlers */
+let d5Ptr = null;
+function d5PtrDown(e) {
+  d5Ptr = null;
+  if (D5.anim || !e.target.closest) return;
+  if (e.currentTarget.id === "controls") {
+    const el = e.target.closest("[data-act]");
+    if (!el) return;
+    if (el.dataset.act === "feat") d5Ptr = { x: e.clientX, y: e.clientY, unit: "off", spot: el.dataset.slot };
+    else if (el.dataset.act === "key") d5Ptr = { x: e.clientX, y: e.clientY, unit: "def", spot: el.dataset.spot };
+    return;
+  }
   const el = e.target.closest("[data-name]");
   if (!el) return;
-  const name = el.dataset.name;
-  clearTimeout(d5PressTimer);
-  d5PressTimer = setTimeout(() => { D5.flipped[name] = !D5.flipped[name]; D5.flipAt = Date.now(); renderAll(); }, 450);
-};
-$("controls").addEventListener("pointerdown", d5PressStart);
-$("tray").addEventListener("pointerdown", d5PressStart);
-document.addEventListener("pointerup", () => clearTimeout(d5PressTimer));
+  if (G.phase === "offCall" && G.offKey === "SF") {
+    const slots = d5OffSlots(TEAMS.SF, G.offPkg || "BASE");
+    for (const sp of Object.keys(slots))
+      if (slots[sp] && slots[sp].name === el.dataset.name) { d5Ptr = { x: e.clientX, y: e.clientY, unit: "off", spot: sp }; return; }
+  } else if (G.phase === "defCall") {
+    const slots = d5DefSlots(TEAMS.SF, G.defPkg);
+    for (const sp of Object.keys(slots))
+      if (slots[sp] && slots[sp].name === el.dataset.name) { d5Ptr = { x: e.clientX, y: e.clientY, unit: "def", spot: sp }; return; }
+  }
+}
+function d5PtrUp(e) {
+  if (!d5Ptr) return;
+  const dx = e.clientX - d5Ptr.x, dy = e.clientY - d5Ptr.y;
+  const t = d5Ptr; d5Ptr = null;
+  if (Math.abs(dx) < 28 || Math.abs(dx) <= Math.abs(dy)) return;
+  D5.swipeAt = Date.now();
+  if (d5Cycle(t.unit, t.spot, dx < 0 ? 1 : -1)) { d5ClearScene(); renderAll(); }
+}
+$("controls").addEventListener("pointerdown", d5PtrDown);
+$("field").addEventListener("pointerdown", d5PtrDown);
+document.addEventListener("pointerup", d5PtrUp);
+document.addEventListener("pointercancel", () => { d5Ptr = null; });
 
 /* test hooks: the playtest driver drives the same internals */
 window.__D4 = { get G() { return G; }, TEAMS, SF, KC, PLAYS, DESIGNS, designsFor,
@@ -12373,7 +12791,8 @@ window.__D4 = { get G() { return G; }, TEAMS, SF, KC, PLAYS, DESIGNS, designsFor
                 kickerOf, patProb, fgProb, fgMake, fourthBase, cpuTry, bestOffCall };
 window.__D5 = { D5, ST, d5Feature, d5SnapOffense, d5KeySpot, d5SnapDefense,
   d5KickFG, d5PatKick, d5Punt, d5TryDef, d5FGDef, d5KickResolve, d5BlockProb,
-  d5Returner, fakeTry, d5TrayHTML, d5HandSlots, d5PlaysFor };
+  d5Returner, fakeTry, d5TrayHTML, d5HandSlots, d5PlaysFor,
+  d5ArmPlay, d5PickCall, d5Cycle, D5_CALL_SHEET, D5_SLOT_PLAYS };
 newGame();
 </script>
 </body>
