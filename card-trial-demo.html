@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card Trial: The Case of the Golden Gourd</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #101014; color: #e8e4d8; font-family: Georgia, 'Times New Roman', serif; padding: 12px; max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 21px; text-align: center; color: #c9a227; letter-spacing: 1px; }
+  .sub { text-align: center; font-size: 13px; color: #9a958a; margin: 4px 0 12px; font-style: italic; }
+  .hud { display: flex; gap: 8px; margin-bottom: 10px; }
+  .hudbox { flex: 1; background: #1a1a20; border: 1px solid #3a3a44; border-radius: 8px; padding: 8px 10px; }
+  .hudbox .lab { font-size: 11px; color: #9a958a; letter-spacing: 1px; }
+  .hudbox .val { font-size: 22px; color: #fff; }
+  .barwrap { height: 12px; background: #2a2a33; border-radius: 6px; margin-top: 5px; overflow: hidden; }
+  .bar { height: 100%; background: #c9a227; width: 100%; transition: width .4s; }
+  .bar.low { background: #b03a2e; }
+  .intro { background: #1a1a20; border-left: 3px solid #c9a227; padding: 10px 12px; font-size: 14px; line-height: 1.45; margin-bottom: 12px; }
+  .who { font-size: 12px; letter-spacing: 1px; color: #c9a227; margin: 14px 0 6px; }
+  .stmt { background: #1e1e26; border: 2px solid #3a3a44; border-radius: 10px; padding: 11px 12px; margin-bottom: 8px; font-size: 15px; line-height: 1.4; cursor: pointer; }
+  .stmt.sel { border-color: #c9a227; background: #26241a; }
+  .stmt.broken { border-color: #4a7c59; opacity: .75; }
+  .stmt .tag { display: inline-block; font-size: 10px; letter-spacing: 1px; padding: 2px 7px; border-radius: 8px; margin-left: 8px; vertical-align: middle; }
+  .tag.lock { background: #5b2a86; color: #e6d7ff; }
+  .tag.done { background: #4a7c59; color: #eaffea; }
+  .stmt .pressline { display: none; margin-top: 8px; font-size: 13px; color: #bdb7a6; font-style: italic; border-top: 1px dashed #3a3a44; padding-top: 7px; }
+  .stmt.pressed .pressline { display: block; }
+  .actions { display: flex; gap: 8px; margin: 10px 0; }
+  button { font-family: inherit; cursor: pointer; border-radius: 9px; border: 2px solid #c9a227; background: #26241a; color: #f0d060; font-size: 16px; padding: 12px 10px; flex: 1; min-height: 48px; }
+  button:active { background: #3a3418; }
+  button:disabled { opacity: .35; cursor: default; }
+  .record { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ev { background: #1e1e26; border: 2px solid #3a3a44; border-radius: 10px; padding: 10px; cursor: pointer; min-height: 86px; }
+  .ev:active { border-color: #c9a227; }
+  .ev .nm { font-size: 14px; color: #fff; margin-bottom: 4px; }
+  .ev .ds { font-size: 12px; color: #bdb7a6; line-height: 1.35; }
+  .ev.used { opacity: .45; border-color: #4a7c59; }
+  #feed { margin-top: 12px; background: #141419; border: 1px solid #3a3a44; border-radius: 10px; padding: 12px; min-height: 74px; font-size: 14px; line-height: 1.5; }
+  #feed .big { color: #f0d060; font-size: 17px; }
+  #feed .bad { color: #e07a6a; }
+  #feed .good { color: #8fd0a0; }
+  .verdict { text-align: center; padding: 16px 10px; }
+  .verdict .v { font-size: 30px; color: #c9a227; letter-spacing: 2px; }
+  .hint { font-size: 12px; color: #9a958a; text-align: center; margin-top: 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<h1>CARD TRIAL</h1>
+<div class="sub">The Case of the Golden Gourd</div>
+<div class="hud">
+  <div class="hudbox"><div class="lab">SCORE</div><div class="val" id="score">0</div></div>
+  <div class="hudbox"><div class="lab">CONFIDENCE</div><div class="val" id="conf">100</div><div class="barwrap"><div class="bar" id="confbar"></div></div></div>
+</div>
+<div class="intro">The Golden Gourd, the fair's prize trophy, vanished from its display case last night. Danny the night janitor stands accused: his mop bucket was found beside the case. You hold the court record. The witness is Mabel Rusk, who sells the tickets and locked up the fair. Break her testimony, and Danny walks.</div>
+<div class="who">TESTIMONY: MABEL RUSK, TICKET SELLER</div>
+<div id="stmts"></div>
+<div class="actions"><button id="pressBtn" disabled>PRESS the selected statement</button></div>
+<div class="who">COURT RECORD: TAP A CARD TO PRESENT IT</div>
+<div class="record" id="record"></div>
+<div id="feed">Tap a statement above to select it. Press it to dig, or present a court record card against it.</div>
+<div class="hint">Break a contradiction: +10. Crack a lock: +20. A press that turns up something new: +2.<br>A wrong present: -5 and -20 Confidence. Empty Confidence and the verdict goes against you.</div>
+<script>
+var EVIDENCE = [
+  { id:'photo', nm:'Photo of the Case', ds:'Posted by the fair at 9:10 PM. The display case stands empty in the background.' },
+  { id:'key', nm:'Key Register', ds:'One key to the case exists. Signed out at 9:05 PM by M. Vale, the fair manager.' },
+  { id:'cup', nm:'Coffee Cup', ds:'A paper cup marked M.R., still warm when found, inside the display hall by the case.' },
+  { id:'print', nm:'Boot Print', ds:'A muddy print photographed by the case. A size 13 work boot.' },
+  { id:'shoes', nm:"Danny's Shoes", ds:"The defendant's own shoes. Size 9 sneakers, clean and dry." }
+];
+var STMTS = [
+  { id:'s1', text:'The fair closed at nine, and I locked the display hall right after.',
+    press:'The hall door takes a padlock. It is the case itself that needs the key.',
+    answer:null },
+  { id:'s2', text:'The Golden Gourd was sitting in its case, plain as day, when I locked up.',
+    press:'It gleamed behind the glass. Like always, I suppose.',
+    answer:'photo',
+    breakText:'The fair\u2019s own photo, posted at 9:10 PM, shows the case already empty, twenty minutes before she locked up. Mabel pales. \u201CI never looked. I just assumed it was there.\u201D' },
+  { id:'s3', text:'And I never set foot inside that hall all night. Not once.', lock:true,
+    press:'Her eyes keep dropping to the evidence table. To one item on it.',
+    answer:'cup',
+    breakText:'LOCK CRACKED. Her own cup, still warm, sat inside the hall by the case. She breaks: she slipped in for it at 9:20, saw the case already empty, and kept quiet for fear of the blame.' },
+  { id:'s4', text:'Besides, Danny is the only soul with a key to that case.',
+    press:'Everyone knows the night man keeps the keys around here.',
+    answer:'key',
+    breakText:'The register says otherwise. The only key was signed out at 9:05 PM by Vale, the fair manager, hours before Danny\u2019s shift. The courtroom murmurs.' },
+  { id:'s5', text:'His big muddy boots tracked prints all round that case. I saw them myself.',
+    press:'Great big prints. Bigger than my mop bucket, they were.',
+    answer:'shoes',
+    breakText:'The print is a size 13 work boot. Danny wears size 9 sneakers, and they were clean and dry. Whoever stood at that case, it was not Danny.' }
+];
+var score = 0, conf = 100, sel = null, over = false;
+var solved = {}, pressedOnce = {}, usedEv = {};
+function el(id){ return document.getElementById(id); }
+function render(){
+  el('score').textContent = score;
+  el('conf').textContent = conf;
+  var bar = el('confbar'); bar.style.width = conf + '%'; bar.className = 'bar' + (conf <= 40 ? ' low' : '');
+  var sh = '';
+  STMTS.forEach(function(s){
+    var cls = 'stmt' + (sel === s.id ? ' sel' : '') + (solved[s.id] ? ' broken' : '') + (pressedOnce[s.id] ? ' pressed' : '');
+    var tag = '';
+    if (solved[s.id]) tag = '<span class="tag done">' + (s.lock ? 'LOCK CRACKED' : 'BROKEN') + '</span>';
+    else if (s.lock) tag = '<span class="tag lock">LOCKED</span>';
+    sh += '<div class="' + cls + '" data-stmt="' + s.id + '">&ldquo;' + s.text + '&rdquo;' + tag +
+          '<div class="pressline">Pressed: ' + s.press + '</div></div>';
+  });
+  el('stmts').innerHTML = sh;
+  var rh = '';
+  EVIDENCE.forEach(function(e){
+    rh += '<div class="ev' + (usedEv[e.id] ? ' used' : '') + '" data-ev="' + e.id + '"><div class="nm">' + e.nm + '</div><div class="ds">' + e.ds + '</div></div>';
+  });
+  el('record').innerHTML = rh;
+  el('pressBtn').disabled = over || !sel || solved[sel] || pressedOnce[sel];
+  bind();
+}
+function bind(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-stmt]'), function(n){
+    n.onclick = function(){ if (over) return; sel = n.getAttribute('data-stmt'); render(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ev]'), function(n){
+    n.onclick = function(){ if (over) return; present(n.getAttribute('data-ev')); };
+  });
+}
+function feed(html){ el('feed').innerHTML = html; }
+function present(evId){
+  if (!sel){ feed('Select a statement first, then present a card against it.'); return; }
+  var s = null; STMTS.forEach(function(x){ if (x.id === sel) s = x; });
+  if (solved[s.id]){ feed('That statement is already broken. Pick another.'); return; }
+  if (s.answer === evId){
+    solved[s.id] = true; usedEv[evId] = true;
+    var pts = s.lock ? 20 : 10; score += pts;
+    feed('<span class="big">' + (s.lock ? 'LOCK CRACKED!' : 'OBJECTION!') + ' +' + pts + '</span><br>' + s.breakText);
+    if (Object.keys(solved).length === 4) win();
+  } else {
+    score -= 5; conf -= 20;
+    feed('<span class="bad">The judge shakes his head. That proves nothing. -5 points, -20 Confidence.</span>');
+    if (conf <= 0){ conf = 0; lose(); }
+  }
+  render();
+}
+el('pressBtn').onclick = function(){
+  if (!sel || pressedOnce[sel] || solved[sel]) return;
+  pressedOnce[sel] = true; score += 2;
+  feed('You press the statement. Something new surfaces. <span class="good">+2</span>');
+  render();
+};
+function win(){
+  over = true;
+  var bonus = 50 + Math.floor(conf / 20) * 10; score += bonus;
+  feed('<div class="verdict"><div class="v">NOT GUILTY</div>' +
+    'Mabel tells it all: Vale took the Gourd with his own key at 9:05 to sell it, and her silence nearly buried an innocent man.<br>' +
+    'Verdict bonus: +' + bonus + ' (50, plus 10 for every 20 Confidence kept).<br><b>Final score: ' + score + '</b><br><br>' +
+    '<button onclick="location.reload()">PLAY AGAIN</button></div>');
+}
+function lose(){
+  over = true;
+  feed('<div class="verdict"><div class="v" style="color:#e07a6a">GUILTY</div>' +
+    'Your Confidence is gone and the judge has heard enough. Danny takes the fall for a theft he did not commit.<br>' +
+    'You keep the points you earned: <b>' + score + '</b>, but there is no verdict bonus.<br><br>' +
+    '<button onclick="location.reload()">PLAY AGAIN</button></div>');
+}
+render();
+</script>
+</body>
+</html>
